@@ -1,7 +1,7 @@
 import {all, element, note, select} from './dom.js';
 import {api, tab} from './integration-api.js';
 import {connectEditor, connectResult} from './integration-reading.js';
-import {connectAuth, connectJournal} from './integration-account.js';
+import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
 import {connectBilling} from './integration-billing.js';
 
 const accountScreens = new Set(['signin','save-signin','sent','save-sent']);
@@ -15,8 +15,7 @@ export async function setupIntegration(context) {
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
-    // Only the live AI editor needs a session before the first submission.
-    const state = context.contentOnly && !select('#deepseek-consent') ? {
+    const state = context.contentOnly && !select('#deepseek-consent, #google-login') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
     const integrated = {...context,state};
@@ -31,12 +30,13 @@ export async function setupIntegration(context) {
     if (state.account) {
       for (const anchor of all('header [data-target=signin]')) {
         anchor.textContent = 'Account';
-        anchor.href = url('journal');
+        anchor.href = url(state.mode==='production'?'signin':'journal');
       }
     }
     if (location.pathname === '/') connectEditor(integrated);
     if (location.pathname === '/dream-interpretation') await connectResult(integrated);
-    if (accountScreens.has(id) && (state.mode !== 'production' || state.services.email)) connectAuth(integrated);
+    if (select('#google-login')) connectGoogle(integrated);
+    else if (accountScreens.has(id) && (state.mode !== 'production' || state.services.email)) connectAuth(integrated);
     if (journalScreens.has(id)) await connectJournal(integrated);
     if ((state.mode !== 'production' || state.services.stripe) && (billingScreens.has(id) || id.startsWith('pending-') || id.startsWith('failed-'))) {
       await connectBilling(integrated);

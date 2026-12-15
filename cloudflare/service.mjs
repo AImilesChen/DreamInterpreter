@@ -21,7 +21,7 @@ function accountId(identity) {
 }
 
 export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,
-  sendLogin, stripe, production=false, dailyLimit=100, staffEmails = new Set(), now = Date.now} = {}) {
+  sendLogin, stripe, google, production=false, dailyLimit=100, staffEmails = new Set(), now = Date.now} = {}) {
   async function identify(visitorId, token) {
     const old = /^[a-f0-9-]{36}$/.test(visitorId || '') && await db.one('SELECT id FROM visitors WHERE id=?', visitorId);
     const visitor = old?.id || newId();
@@ -70,6 +70,25 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     assert(results[0].meta.changes,400,'invalid_login','This sign-in link expired or was already used.');
     return session;
   }
+  async function finishGoogle(identity,flow,params) {
+    assert(google && !identity.account,400,'invalid_login','Please restart sign-in.');
+    // This single-use marker expires with the existing daily rate window cleanup.
+    const profile=await google.finish(identity.visitor,flow,params,(marker,issued)=>
+      db.exec('INSERT OR IGNORE INTO rate_windows VALUES (?,?,1)','google:'+marker,issued));
+    if (!profile) return null;
+    const email=emailAddress(profile.email);
+    const id='google-'+await digest('https://accounts.google.com:'+profile.subject);
+    const time=now(), token=secretToken();
+    // Never merge a different Google identity on the basis of an email match.
+    // A conflicting email rolls back the whole transaction.
+    await db.batch([
+      ['INSERT INTO accounts(id,email,created_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET email=excluded.email',id,email,time],
+      ['DELETE FROM sessions WHERE visitor_id=?',identity.visitor],
+      ['INSERT INTO sessions VALUES (?,?,?,?)',await digest(token),id,identity.visitor,time+7*day],
+      ["UPDATE interpretations SET account_id=? WHERE visitor_id=? AND account_id IS NULL AND status IN ('processing','ready')",id,identity.visitor],
+    ]);
+    return token;
+  }
   async function clearSession(token) {
     if (token) await db.exec('DELETE FROM sessions WHERE digest=?',await digest(token));
   }
@@ -108,7 +127,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
-      services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe)}};
+      services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(google?{google:true}:{})}};
   }
 
   async function find(identity,id,byKey = false) {
@@ -282,7 +301,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id));},
     async getRequestResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id,true));}};
 }

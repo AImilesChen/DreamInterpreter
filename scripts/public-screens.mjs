@@ -30,6 +30,7 @@ function policyPage($,sections) {
 
 export function preparePublicScreen($,id,routes,settings) {
   const ai=settings.DREAM_AI_ENABLED==='1';
+  const google=settings.DREAM_GOOGLE_ENABLED==='1';
   $('form').attr('action',routes[id].path);
   $('input[type=email]').removeAttr('value');
   if (id==='privacy'||id==='terms') {
@@ -43,10 +44,16 @@ export function preparePublicScreen($,id,routes,settings) {
       sections[2]=['Your content','You keep your rights to your writing. Only submit text you can share. We process it with DeepSeek to generate a reading. AI can make mistakes. Use the result for reflection only. Avoid sensitive or identifying details.'];
       sections[3]=['Availability','One complete AI reading is free per visitor, subject to daily capacity. Results are available in the same tab for 24 hours. Dictionary entries, guides and the sample remain free. Accounts and subscriptions are not open.'];
     }
+    if (google && id==='privacy') {
+      sections.push(['Google sign-in','Signing in is optional. When you choose Google, we use your verified email and a hashed identifier based on your Google account ID to create and secure your account, carry over your free reading usage and respond to support requests. Google handles authentication. We do not send your dream to Google, access your mail or retain Google tokens.']);
+      sections.push(['Account storage','Cloudflare hosts account data. Our operator in mainland China can access account data to support the service. A sign-in cookie lasts up to seven days and a temporary security cookie up to ten minutes. Signing in links recent guest readings in this browser to your account. The same 24-hour access and daily text cleanup apply. We keep your email, account identifier and successful use records while your account is active. To request account deletion, select Privacy request under Contact.']);
+    }
+    if (google && id==='terms') sections[3]=['Availability','Google sign-in is optional. Signing in links your recent usage to the account and does not grant another free reading. One free AI reading is available subject to daily capacity. Results are available in the original tab for 24 hours. Paid subscriptions are not open.'];
     policyPage($,sections);
     if (ai && id==='privacy') $('.reader article').append('<p><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek Privacy Policy</a></p>');
   }
   if (id==='cookies') $('main p').first().text('Essential storage keeps your draft in this tab and protects access to readings and support. Optional analytics are off.');
+  if (google && id==='cookies') $('main p').first().text('Essential cookies protect Google sign-in, your session and free reading access. Drafts stay in this tab. Optional analytics are off.');
   if (id==='contact'||id==='contact-privacy') {
     $('form textarea').empty().attr('maxlength','2000');
     $('main .note div').text('For adults 18+. This form sends your email and message to the site operator. See the Privacy Policy for details.');
@@ -54,7 +61,24 @@ export function preparePublicScreen($,id,routes,settings) {
   }
   if (id==='received') $('main p').text('Your message has been saved for review.');
   if (id==='cookie-confirm') $('main p').text('You can change your choice at any time.');
-  if (settings.DREAM_EMAIL_ENABLED!=='1') {
+  if (google) {
+    if (id!=='home') $('header [data-target=signin]').text('Account');
+    $('a[data-target=save-signin]').remove();
+    if (id==='signin') {
+      routes.signin.title='Account · Dream Interpreter';
+      $('main').addClass('google-account').html(`
+        <h1>Sign in</h1>
+        <p class="lead">Use your Google account to keep track of your free reading across devices.</p>
+        <div class="account-panel">
+          <p>For adults 18+. Signing in links recent readings from this browser to your account. It won’t reset your free reading.</p>
+          <button disabled type="button" id="google-login"><img src="/google-signin.png" width="216" height="48" alt="Sign in with Google"></button>
+          <div id="login-status" role="status">Checking sign-in availability…</div>
+          <p class="account-note">We use your verified email and Google account ID. Your dream is never sent to Google.</p>
+          <div class="row"><a href="/privacy-policy">Privacy Policy</a><a href="/terms">Terms of Service</a></div>
+        </div>
+        <a href="/#interpret">Continue without signing in</a>`);
+    }
+  } else if (settings.DREAM_EMAIL_ENABLED!=='1') {
     $('header a[data-target=signin]').attr({'href':'/dream-guides/how-to-interpret-dreams','data-target':'how-to-interpret-dreams'}).text('Guide');
     if (id==='signin') $('main').html('<h1>Sign-in is not open yet</h1><p class="lead">Explore the dictionary and guides without an account.</p><a class="button gold" href="/dream-dictionary">Explore the dictionary</a>');
     $('a[data-target=save-signin]').remove();

@@ -2,6 +2,7 @@ import {ApiError, assert} from './policy.mjs';
 
 const visitorCookie = 'dream_visitor';
 const sessionCookie = 'dream_session';
+const googleCookie = '__Host-dream_google';
 const methods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
 function cookieValue(headers, name) {
   return headers.get('cookie')?.split(';').map(entry => entry.trim())
@@ -30,7 +31,7 @@ async function readBody(request, max) {
   return body + decoder.decode();
 }
 
-export function makeHandler({service, billing, origin, secure = false, local = false}) {
+export function makeHandler({service, billing, origin, secure = false, local = false, production = false, google}) {
   return async function handle(request, parts) {
     const headers = {'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow'};
     const reply = (value, status = 200) => Response.json(value, {status, headers});
@@ -62,7 +63,35 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (visitor !== identity.visitor) headers['Set-Cookie'] = cookie(visitorCookie, identity.visitor, 60 * 60 * 24 * 90, secure);
 
       const action = method + ' ' + path;
+      if (production && identity.account && /^(journal(?:\/|$)|interpretations\/[^/]+\/save$|billing\/|orders\/)/.test(path)) {
+        throw new ApiError(404,'not_found','This feature is unavailable.');
+      }
       switch (action) {
+        case 'POST auth/google/start': {
+          assert(google && secure,503,'google_unavailable','Google sign-in is temporarily unavailable.');
+          assert(!identity.account,409,'already_signed_in','You are signed in. Reload to view your account.');
+          const login=await google.start(identity.visitor);
+          const response=reply({url:login.url});
+          response.headers.append('Set-Cookie',cookie(googleCookie,login.flow,600,true));
+          return response;
+        }
+        case 'GET auth/google/callback': {
+          const response=new Response(null,{status:303,headers:{...headers,'Referrer-Policy':'no-referrer'}});
+          response.headers.append('Set-Cookie',cookie(googleCookie,'',0,true));
+          let outcome='failed';
+          try {
+            if (google && secure && visitor===identity.visitor) {
+              const token=await service.finishGoogle(identity,cookieValue(request.headers,googleCookie),new URL(request.url).searchParams);
+              if (token) {
+                response.headers.append('Set-Cookie',cookie(sessionCookie,token,7*86400,true));
+                response.headers.append('Set-Cookie',cookie(visitorCookie,identity.visitor,90*86400,true));
+                outcome='success';
+              } else outcome='cancelled';
+            }
+          } catch { /* Never return provider errors, codes or tokens to the page. */ }
+          response.headers.set('Location','/account?google='+outcome);
+          return response;
+        }
         case 'GET session': return reply(await service.status(identity));
         case 'POST auth/request': return reply(await service.requestLogin(identity, body.email), 202);
         case 'POST auth/confirm': {

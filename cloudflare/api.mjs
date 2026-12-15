@@ -5,9 +5,10 @@ import {connectD1} from './d1.mjs';
 import {createD1Service} from './service.mjs';
 import {createD1Billing} from './billing.mjs';
 import {openAiModel,deepSeekModel,cloudflareMailer} from './providers.mjs';
+import {googleProvider} from './google.mjs';
 
 const privateHeaders={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
-const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/support',8],['/api/billing/orders',12]]);
+const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/auth/google/start',8],['/api/support',8],['/api/billing/orders',12]]);
 export const loopback = hostname => ['127.0.0.1','localhost','[::1]'].includes(hostname);
 
 async function rateCheck(db,request,env,url,local) {
@@ -38,13 +39,14 @@ export async function handleApi(request,env) {
     const db=connectD1(env.DB);
     await rateCheck(db,request,env,url,local);
     const production=env.DREAM_MODE==='production';
+    const google=production ? googleProvider(env,origin) : null;
     const stripe=production?null:stripeTestAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true});
     const staffEmails=new Set((production?'':env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
-    const options={local,production,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
+    const options={local,production,google,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
     if (!local) options.model=production?deepSeekModel(env):openAiModel(env);
     if (production) options.dailyLimit=Number(env.DREAM_AI_DAILY_LIMIT||100);
     return await makeHandler({service:createD1Service(db,options),billing:createD1Billing(db,options),
-      origin,secure:origin.startsWith('https://'),local})(request,url.pathname.slice(5).split('/').filter(Boolean));
+      origin,secure:origin.startsWith('https://'),local,production,google})(request,url.pathname.slice(5).split('/').filter(Boolean));
   } catch(error) {
     return Response.json({
       code:error instanceof ApiError?error.code:'worker_configuration',
@@ -62,7 +64,7 @@ export async function purge(env) {
     ['DELETE FROM sessions WHERE expires_at<=?',time],
     ['DELETE FROM rate_windows WHERE window_start<=?',time-day],
     ...(env.DREAM_MODE==='production' ? [
-      ['DELETE FROM interpretations WHERE account_id IS NULL AND expires_at IS NOT NULL AND created_at<=?',time-90*day],
+      ['DELETE FROM interpretations WHERE expires_at IS NOT NULL AND created_at<=? AND (account_id IS NULL OR status=?)',time-90*day,'failed'],
       ["DELETE FROM support_requests WHERE type<>'refund' AND created_at<=?",time-30*day],
       [`DELETE FROM visitors WHERE created_at<=?
         AND NOT EXISTS (SELECT 1 FROM support_requests WHERE visitor_id=visitors.id)

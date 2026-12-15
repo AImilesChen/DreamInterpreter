@@ -5,6 +5,8 @@ node_modules/
 .next-integration/
 .open-next/
 .wrangler/
+client_secret_*.json
+google-oauth.json
 .wrangler-artifacts/
 .wrangler-staging.json
 .dev.vars*

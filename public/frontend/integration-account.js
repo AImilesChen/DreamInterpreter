@@ -13,6 +13,59 @@ function submit(form, action) {
   });
 }
 
+export function connectGoogle({state,go,query}) {
+  const main=select('main');
+  const outcome=query.get('google');
+  if (outcome) history.replaceState({},'',location.pathname);
+  // Recheck the session when returning from Google's account chooser or signing out.
+  window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
+  if (state.account) {
+    const panel=element('section',undefined,'account-panel');
+    const signout=element('button','Sign out','button');
+    const available=state.allowance.remaining>0;
+    panel.append(element('p',state.account.email,'account-email'),
+      element('p',available?'You have one free reading available.':'Your free reading has been used.'));
+    const actions=element('div',undefined,'row');
+    if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
+      actions.append(link('/dream-interpretation?view=result','View your reading','button gold'));
+    } else actions.append(link(available?'/#interpret':'/dream-dictionary',available?'Interpret my dream':'Explore the dictionary','button gold'));
+    actions.append(signout);
+    panel.append(actions);
+    main.replaceChildren(element('h1','Your account'),element('p','Signed in with Google','lead'),panel,
+      link('/contact?view=contact-privacy','Privacy and account requests'));
+    signout.addEventListener('click',async()=>{
+      signout.disabled=true;
+      try {
+        await api('auth/signout','POST',{});
+        tab.clear();
+        go('home',{},true);
+      } catch {signout.disabled=false;note(panel,'We could not sign you out. Please try again.','bad');}
+    });
+    return;
+  }
+  const button=select('#google-login'), status=select('#login-status');
+  if (!state.services.google) {
+    status.textContent='Google sign-in is temporarily unavailable. You can still use the interpreter.';
+    return;
+  }
+  status.textContent=outcome==='cancelled'?'Sign-in was cancelled. You can try again.':
+    outcome?'We could not complete sign-in. Allow cookies and try again in the same browser.':'';
+  button.disabled=false;
+  button.addEventListener('click',async()=>{
+    button.disabled=true;
+    status.textContent='Opening Google…';
+    try {
+      const {url}=await api('auth/google/start','POST',{});
+      const target=new URL(url);
+      if (target.origin!=='https://accounts.google.com') throw new Error();
+      location.assign(target.href);
+    } catch (error) {
+      button.disabled=false;
+      status.textContent=error.status?error.message:'Could not open Google. Please try again.';
+    }
+  });
+}
+
 export function connectAuth({id, state, go, query}) {
   const main = select('main');
   if (id === 'signin' || id === 'save-signin') {

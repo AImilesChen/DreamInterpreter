@@ -12,6 +12,15 @@
   flex: none;
 }
 .app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
+.google-account .account-panel {background:#101f38ed; border:1px solid #8293b0; border-radius:20px; padding:clamp(18px,4vw,32px); margin:28px 0 20px}
+.account-panel p {margin:0; line-height:1.55}
+.account-panel .account-email {font-weight:600; color:#ffdfa3; margin-bottom:8px; overflow-wrap:anywhere}
+.account-panel .account-note {font-size:16px; color:#ced9ea}
+.account-panel .row {margin:16px 0 0}
+#google-login {margin:24px 0; border-radius:30px; max-width:100%}
+#google-login img {display:block; max-width:100%; height:auto}
+#google-login:hover {box-shadow:0 0 0 3px #ffdfa380}
+#login-status:not(:empty) {margin-bottom:18px; color:#ffdfa3}
 .app-screen .composer:has(.ai-consent) .hint {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; text-align:left}
 .composer:has(.ai-consent) .hint span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
 .composer label.ai-consent {display:flex; align-items:flex-start; gap:9px; font-size:15px; line-height:1.45; font-weight:400; margin:6px 0 9px; text-align:left}

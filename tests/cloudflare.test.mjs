@@ -8,6 +8,9 @@ import {createD1Billing} from '../cloudflare/billing.mjs';
 import {deepSeekModel,openAiModel,cloudflareMailer} from '../cloudflare/providers.mjs';
 import {agreementVersion} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
+import {googleProvider} from '../cloudflare/google.mjs';
+import {makeHandler} from '../backend/http.mjs';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
@@ -50,6 +53,95 @@ function setup(t,options={}) {
   return {db,service,billing,guest,login};
 }
 const dream = () => ({requestKey:crypto.randomUUID(),dream:'A fictional lake dream.'});
+
+test('Google code flow binds the initiating browser, signs out, and preserves one free use',async t=>{
+  const origin='https://dreaminterpretation.online';
+  const env={DREAM_GOOGLE_ENABLED:'1',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'};
+  assert.equal(googleProvider({...env,GOOGLE_CLIENT_SECRET:''},origin),null);
+  assert.equal(googleProvider(env,'https://preview.example.com'),null);
+  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  const jwk={...publicKey.export({format:'jwk'}),kid:'one',use:'sig',alg:'RS256'};
+  const json=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+  let now=Date.now(), params, calls=0, override={}, tamper=false;
+  const google=googleProvider(env,origin,async (url,init)=>{
+    assert.equal(init.redirect,'manual');
+    if (url==='https://www.googleapis.com/oauth2/v3/certs') return Response.json({keys:[jwk]});
+    assert.equal(url,'https://oauth2.googleapis.com/token');
+    calls++;
+    assert.equal(init.body.get('client_secret'),env.GOOGLE_CLIENT_SECRET);
+    assert.equal(init.body.get('redirect_uri'),origin+'/api/auth/google/callback');
+    assert.equal(createHash('sha256').update(init.body.get('code_verifier')).digest('base64url'),params.get('code_challenge'));
+    const claims={iss:'https://accounts.google.com',aud:'test-id',sub:'original',nonce:params.get('nonce'),
+      iat:Math.floor(now/1000),exp:Math.floor(now/1000)+3600,email:'reader@example.test',email_verified:true,...override};
+    const data=json({kid:'one',alg:'RS256'})+'.'+json(claims);
+    const signature=sign('RSA-SHA256',Buffer.from(data),privateKey).toString('base64url');
+    return Response.json({id_token:data+'.'+(tamper?'AAAA':signature)});
+  },()=>now);
+  const {service,db,guest}=setup(t,{google,production:true,local:false,model:sampleInterpretation,now:()=>now});
+  const handle=makeHandler({service,google,production:true,origin,secure:true});
+  const call=(path,cookie,post=false)=>handle(new Request(origin+'/api/'+path,{method:post?'POST':'GET',
+    headers:{cookie,origin,'Content-Type':'application/json'},body:post?'{}':undefined}),path.split('?')[0].split('/'));
+  const person=await guest();
+  await service.interpret(person,{...dream(),consent:true});
+  const guestCookie='dream_visitor='+person.visitor;
+  let cookies,callback;
+  async function start(visitor=guestCookie) {
+    const response=await call('auth/google/start',visitor,true);
+    const {url}=await response.json();
+    params=new URL(url).searchParams;
+    assert.equal(new URL(url).origin,'https://accounts.google.com');
+    assert.equal(params.get('scope'),'openid email');
+    assert.equal(params.get('code_challenge_method'),'S256');
+    assert.ok(!url.includes(env.GOOGLE_CLIENT_SECRET));
+    const cookie=response.headers.get('set-cookie');
+    assert.match(cookie,/HttpOnly; SameSite=Lax; Max-Age=600; Secure/);
+    cookies=visitor+'; '+cookie.split(';')[0];
+    callback='auth/google/callback?state='+params.get('state')+'&code=mock';
+  }
+  async function finish(expected='failed',path=callback,browser=cookies) {
+    const response=await call(path,browser);
+    assert.equal(response.status,303);
+    assert.equal(response.headers.get('location'),'/account?google='+expected);
+    const session=response.headers.getSetCookie().find(v=>v.startsWith('dream_session='));
+    assert.equal(Boolean(session),expected==='success');
+    return session?.split(';')[0];
+  }
+  await start();
+  await finish('failed',callback+'&state=duplicate');
+  await finish('failed',callback,cookies.replace(person.visitor,(await guest()).visitor));
+  await finish('cancelled',callback.replace('code=mock','error=access_denied'));
+  await start();
+  now+=610000;
+  await finish();
+  assert.equal(calls,0);
+  for (override of [{aud:'wrong'},{iss:'bad'},{exp:1},{email_verified:false},{nonce:'wrong'}]) {
+    await start();
+    await finish();
+  }
+  override={};tamper=true;
+  await start();await finish();
+  tamper=false;
+  assert.equal((await db.one('SELECT count(*) AS n FROM accounts')).n,0);
+  await start();
+  const session=await finish('success');
+  await finish();
+  const signed=guestCookie+'; '+session;
+  const state=await (await call('session',signed)).json();
+  assert.equal(state.account.email,'reader@example.test');
+  assert.equal(state.allowance.remaining,0);
+  assert.equal((await call('journal',signed)).status,404);
+  await call('auth/signout',signed,true);
+  assert.equal((await (await call('session',signed)).json()).account,null);
+  const next='dream_visitor='+(await guest()).visitor;
+  override={sub:'another'};
+  await start(next);await finish();
+  override={email:'updated@example.test'};
+  await start(next);
+  const again=await finish('success');
+  const other=await (await call('session',next+'; '+again)).json();
+  assert.equal(other.account.id,state.account.id);
+  assert.equal(other.allowance.remaining,0);
+});
 
 test('DeepSeek requires consent, preserves credit on errors and bounds daily calls across visitors',async t=>{
   const env={DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'};
