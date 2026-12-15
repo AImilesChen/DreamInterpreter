@@ -88,6 +88,18 @@
 .original-dream {margin-block:22px; border-block:1px solid var(--rule)}
 .original-dream summary {cursor:pointer; color:var(--moon); padding-block:14px}
 .original-dream p {overflow-wrap:anywhere; white-space:pre-wrap}
+.stripe-billing .panel {margin-block:24px}
+.stripe-billing .panel h2 {margin-top:0}
+.stripe-billing .panel dl {margin-bottom:0}
+.stripe-billing .row {margin-block:22px; flex-wrap:wrap}
+.stripe-billing .agree {display:flex; align-items:flex-start; gap:12px; line-height:1.6}
+.stripe-billing .agree input {width:20px; height:20px; flex:none; margin-top:3px; accent-color:var(--moon)}
+.stripe-billing .button {white-space:normal; min-height:48px; height:auto; text-align:center}
+.stripe-billing .back {display:inline-block; margin:12px}
+@media(max-width:540px) {
+  .stripe-billing .button {width:100%}
+  .stripe-billing dl div {flex-wrap:wrap; gap:8px}
+}
 #reading-history {margin:32px 0 20px; padding:20px 24px; background:var(--surface); border:1px solid var(--rule); border-radius:18px}
 #reading-history h2 {margin:0 0 8px; font-size:clamp(23px,4vw,30px)}
 #reading-history a {display:flex; align-items:center; min-height:48px; padding:8px 0}

@@ -16,12 +16,12 @@ export async function setupIntegration(context) {
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
     const privateView=app.dataset.access==='account'||app.dataset.access==='session';
-    const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login') ? {
+    const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login, .tiers button[data-target=monthly]') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
     const integrated = {...context,state};
     if (context.app.dataset.access === 'account' && !state.account) {
-      return go('signin',state.mode==='production'?{next:'journal'}:['monthly','annual'].includes(id) ? {next: id} : {},true);
+      return go('signin',['monthly','annual','billing'].includes(id)?{next:id}:state.mode==='production'?{next:'journal'}:{},true);
     }
     if (state.mode==='production' && (privateView || state.account || id==='home' || id==='signin')) {
       window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
@@ -63,6 +63,9 @@ export async function setupIntegration(context) {
     if (journalScreens.has(id)) await connectJournal(integrated);
     if ((state.mode !== 'production' || state.services.stripe) && (billingScreens.has(id) || id.startsWith('pending-') || id.startsWith('failed-'))) {
       await connectBilling(integrated);
+    } else if(state.mode==='production' && !state.services.stripe && (id==='plans'||billingScreens.has(id)||id.startsWith('pending-'))) {
+      for(const b of main.querySelectorAll('.tiers button[disabled]')) b.textContent='Checkout unavailable';
+      if(id!=='plans')main.replaceChildren(element('h1','Billing is temporarily unavailable'),element('p','Please contact support if you need help with a subscription.'));
     }
     if (id === 'requested') {
       if (!tab.get('refundReceipt')) return go('refund', {}, true);

@@ -12,6 +12,100 @@ import {googleProvider} from '../cloudflare/google.mjs';
 import {makeHandler} from '../backend/http.mjs';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {cloudflareArtist,falArtist,artModels} from '../cloudflare/fal.mjs';
+import {stripeAdapter} from '../backend/stripe.mjs';
+import Stripe from 'stripe';
+
+test('Stripe checkout uses only the selected inclusive price, with a pinned environment and verified signature',async()=>{
+  const env={STRIPE_TEST_SECRET_KEY:'sk_test_mock',STRIPE_TEST_WEBHOOK_SECRET:'whsec_mock',
+    STRIPE_TEST_MONTHLY_PRICE_ID:'price_m',STRIPE_TEST_ANNUAL_PRICE_ID:'price_y',STRIPE_TEST_PORTAL_CONFIGURATION:'bpc_test',
+    DREAM_INTEGRATION_ORIGIN:'https://preview.example.test'};
+  const price={active:true,id:'price_y',livemode:false,currency:'usd',unit_amount:3999,tax_behavior:'inclusive',recurring:{interval:'year',interval_count:1}};
+  let request;
+  const client={prices:{retrieve:async()=>price},checkout:{sessions:{create:async(data,options)=>{
+    request={data,options};return {url:'https://checkout.stripe.com/test',id:'cs_test',livemode:false};
+  }}}};
+  const provider=stripeAdapter(env,{client});
+  const order={id:crypto.randomUUID(),plan:'annual'};
+  await provider.createCheckout(order,'sample@example.test');
+  assert.equal(request.options.idempotencyKey,order.id);
+  assert.deepEqual(request.data.line_items,[{price:'price_y',quantity:1}]);
+  assert.deepEqual(request.data.allowed_payment_method_types,['card']);
+  assert.equal(request.data.subscription_data.metadata.orderId,order.id);
+  assert.equal(request.data.payment_method_types,undefined);
+  assert.equal(request.data.adaptive_pricing.enabled,false);
+  price.tax_behavior='exclusive';
+  await assert.rejects(provider.createCheckout(order,'sample@example.test'),{code:'invalid_stripe_price'});
+  price.tax_behavior='inclusive';price.livemode=true;
+  await assert.rejects(provider.createCheckout(order,'sample@example.test'),{code:'invalid_stripe_price'});
+  const sdk=new Stripe('sk_test_mock');
+  client.webhooks=sdk.webhooks;
+  for (const livemode of [false,true]){
+    const raw=JSON.stringify({id:'evt_test',livemode});
+    const signature=sdk.webhooks.generateTestHeaderString({payload:raw,secret:'whsec_mock'});
+    if (livemode) await assert.rejects(provider.verifyWorker(raw,signature),{code:'invalid_signature'});
+    else assert.equal((await provider.verifyWorker(raw,signature)).id,'evt_test');
+    await assert.rejects(provider.verifyWorker(raw+' ',signature),{code:'invalid_signature'});
+  }
+  assert.equal(stripeAdapter(env,{live:true}),null);
+  assert.throws(()=>stripeAdapter({...env,DREAM_INTEGRATION_ORIGIN:'https://dreaminterpretation.online'}),{code:'invalid_origin'});
+});
+
+test('Stripe D1 billing reconciles invoice first, duplicate events, renewal failure, recovery, cancellation and a full refund',async t=>{
+  const start=Date.UTC(2026,0,15),end=Date.UTC(2026,1,15),next=Date.UTC(2026,2,15);
+  let time=start,remote,portalCustomer,canceled=0;
+  const stripe={provider:'stripe-test',verifyWorker:async raw=>JSON.parse(raw),
+    createCheckout:async()=>({id:'cs_test_1',url:'https://checkout.stripe.com/test'}),
+    verifiedCheckout:async()=>({reference:'sub_test',customer:'cus_owner',anchor:start,end,renews:true}),
+    readSubscription:async()=>remote,
+    cancelSubscription:async()=>{canceled++;},refundSubscription:async()=> 'sub_test',
+    portal:async customer=>{portalCustomer=customer;return {url:'https://billing.stripe.com/test'};}};
+  const {service,billing,login,guest,db}=setup(t,{stripe,now:()=>time});
+  const one=(await login(await guest())).identity;
+  const two=(await login(await guest(),'second@example.test')).identity;
+  const body={plan:'monthly',requestKey:crypto.randomUUID(),consent:true,agreementVersion};
+  await assert.rejects(billing.start(one,{...body,expectedOwner:two.account.id}),{code:'account_changed'});
+  const order=await billing.start(one,body);
+  assert.equal((await billing.pending(one)).id,order.id);
+  assert.equal(await billing.pending(two),null);
+  await assert.rejects(billing.status(two,order.id),{status:404});
+  await assert.rejects(billing.start(one,{...body,plan:'annual'}),{code:'order_conflict'});
+  assert.equal((await service.status(one)).membership,null);
+  const invoice={parent:{subscription_details:{subscription:'sub_test',metadata:{orderId:order.id}}}};
+  const event=(id,type,object)=>billing.webhook(JSON.stringify({id,type,data:{object}}),'fixture');
+  await event('paid','invoice.paid',invoice);
+  await event('paid','invoice.paid',invoice);
+  await event('complete','checkout.session.completed',{id:'cs_test_1'});
+  assert.equal((await billing.status(one,order.id)).status,'paid');
+  assert.equal((await service.status(one)).allowance.remaining,30);
+  await billing.portal(one);
+  assert.equal(portalCustomer,'cus_owner');
+  await assert.rejects(billing.portal(two),{status:404});
+  await assert.rejects(billing.cancel(two),{status:404});
+  await assert.rejects(billing.start(one,{...body,requestKey:crypto.randomUUID()}),{code:'active_subscription'});
+  time=end+1;
+  remote={status:'past_due',customer:'cus_owner',renews:true,paidPeriodEnd:null};
+  await event('failed','invoice.payment_failed',invoice);
+  assert.equal((await service.status(one)).allowance.limit,1);
+  await assert.rejects(billing.start(one,{...body,requestKey:crypto.randomUUID()}),{code:'active_subscription'});
+  remote={...remote,status:'active',paidPeriodEnd:next};
+  await event('recovered','invoice.paid',invoice);
+  await event('stale','invoice.payment_failed',invoice);
+  const active=await service.status(one);
+  assert.equal(active.allowance.remaining,30);assert.equal(active.membership.periodEnd,next);
+  await billing.cancel(one,active.membership.billingVersion);
+  await billing.cancel(one);
+  assert.equal(canceled,1);
+  assert.equal((await service.status(one)).membership.renews,false);
+  assert.equal((await service.status(one)).allowance.limit,30);
+  remote={...remote,status:'past_due',refunded:true,paidPeriodEnd:null,renews:false};
+  await event('refund','charge.refunded',{refunded:true});
+  assert.equal((await service.status(one)).allowance.limit,1);
+  remote={...remote,status:'ended'};
+  await event('deleted','customer.subscription.deleted',{id:'sub_test'});
+  assert.equal((await service.status(one)).membership.status,'ended');
+  assert.equal((await db.one('SELECT count(*) AS n FROM provider_events')).n,7);
+});
+
 
 const fakeJpeg=Buffer.from([255,216,255,...Array(1500).fill(17),255,217]).toString('base64');
 const draw=(entry,tier='free')=>({entryId:entry.id,version:entry.updatedAt,consent:true,style:'moonlight',tier,requestKey:crypto.randomUUID()});

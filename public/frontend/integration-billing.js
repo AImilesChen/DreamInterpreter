@@ -1,8 +1,10 @@
 import {element, formatDate, link, note, select} from './dom.js';
 import {api, resource, tab} from './integration-api.js';
+import {stripeBilling} from './stripe-billing.js';
 const money = value => 'US$' + (value / 100).toFixed(2);
 
 export async function connectBilling({id, state, go, url, query}) {
+  if (state.services.stripe) return stripeBilling({id,state,go,url,query});
   const main = select('main');
   const member = state.membership;
   const checkoutOff = state.mode !== 'local' && !state.services.stripe;

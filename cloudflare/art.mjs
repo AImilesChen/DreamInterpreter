@@ -117,5 +117,8 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     assert(row?.image_data,404,'art_unavailable',unavailable);
     return Buffer.from(row.image_data,'base64');
   }
-  return {enabled,list,read,start,cancel,image};
+  return {enabled,list,read,start,cancel,image,async balance(identity) {
+    const account=owner(identity);
+    return quota(account,now());
+  }};
 }

@@ -78,7 +78,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
             'Content-Disposition':disposition+'; filename="dream-art-ai.jpg"'}});
         }
       }
-      if (production && identity.account && /^(billing\/|orders\/)/.test(path)) {
+      if (production && !billing?.enabled && /^(billing\/|orders\/)/.test(path)) {
         throw new ApiError(404,'not_found','This feature is unavailable.');
       }
       switch (action) {
@@ -136,8 +136,16 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         case 'GET journal': return reply({entries: await service.entries(identity)});
         case 'POST journal': return reply(await service.writeEntry(identity, null, body), 201);
         case 'POST billing/orders': return reply(await billing.start(identity, body));
+        case 'GET billing/pending': {
+          assert(billing?.pending,404,'pending_unavailable','Checkout lookup unavailable.');
+          return reply({order:await billing.pending(identity)});
+        }
         case 'GET billing/last-paid': return reply({order: await billing.latestPaid(identity)});
-        case 'POST billing/cancel': return reply(await billing.cancel(identity));
+        case 'POST billing/cancel': return reply(await billing.cancel(identity,body.expectedSubscription));
+        case 'POST billing/portal': {
+          assert(billing?.portal,404,'portal_unavailable','Billing management is unavailable.');
+          return reply(await billing.portal(identity));
+        }
         case 'POST support': return reply(await service.support(identity, body), 201);
         case 'GET staff/summary': return reply(await service.workspace.summary(identity));
         case 'GET staff/topics': return reply(await service.workspace.queue(identity));

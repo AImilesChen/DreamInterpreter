@@ -19,6 +19,8 @@ export async function connectGoogle({state,go,query,url}) {
   const outcome=query.get('google');
   if (outcome) history.replaceState({},'',location.pathname);
   const pending=tab.get('journalSave');
+  const intent=outcome==='success'?tab.get('afterLogin'):query.get('next');
+  const billingNext=state.services.stripe && ['monthly','annual','billing'].includes(intent)?intent:null;
   const openJournal=query.get('next')==='journal' || (outcome==='success' && tab.get('afterLogin')==='journal');
   const saving=query.get('next')==='save' && pending && pending===tab.get('result');
   if (outcome) tab.drop('afterLogin');
@@ -32,14 +34,17 @@ export async function connectGoogle({state,go,query,url}) {
       } catch {return go('result',{save:'retry'},true);}
     }
     if (saving) return go('result',{},true);
+    if (billingNext) return go(billingNext,{},true);
     if (openJournal) return go('journal',{},true);
     const panel=element('section',undefined,'account-panel');
     const signout=element('button','Sign out','button');
     const available=state.allowance.remaining>0;
     panel.append(element('h1','Your account'),element('p','Signed in with Google','lead'),element('p',state.account.email,'account-email'),
-      element('p',available?'You have one free reading available.':'Your free reading has been used.'));
+      element('p',state.allowance.limit>1?state.allowance.remaining+' of '+state.allowance.limit+' readings left this month.':
+        available?'You have one free reading available.':'Your free reading has been used.'));
     const actions=element('div',undefined,'row');
     actions.append(link(url('journal'),'Dream Journal','button gold'));
+    if(state.services.stripe)actions.append(link(url('billing'),'Billing','button'));
     if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
       actions.append(link('/dream-interpretation?view=result','View your reading','button'));
     } else if (available) actions.append(link('/#interpret','Interpret my dream','button'));
@@ -85,7 +90,8 @@ export async function connectGoogle({state,go,query,url}) {
   if (outcome) status.textContent=messages.get(outcome)||'We couldn’t verify this sign-in. Try again below.';
   button.disabled=false;
   button.addEventListener('click',async()=>{
-    if (openJournal) tab.put('afterLogin','journal');
+    if (billingNext) tab.put('afterLogin',billingNext);
+    else if (openJournal) tab.put('afterLogin','journal');
     else tab.drop('afterLogin');
     if (!saving) tab.drop('journalSave');
     button.disabled=true;
@@ -326,7 +332,7 @@ export async function connectJournal({id, state, go, url, query}) {
   interpret.textContent = entry.interpretations ? 'Reinterpret this dream' : 'Interpret this dream';
   if (state.mode==='production') {
     if (!state.services.ai || !state.allowance.remaining) {
-      interpret.previousElementSibling.textContent=!state.services.ai?'AI readings are temporarily unavailable.':'Your free reading has been used. You can still write and revisit saved dreams for free.';
+      interpret.previousElementSibling.textContent=!state.services.ai?'AI readings are temporarily unavailable.':state.allowance.limit>1?'You have used your monthly readings. Your saved dreams are still available.':'Your free reading has been used. You can still write and revisit saved dreams for free.';
       interpret.replaceWith(link(url('journal'),'Back to my journal','button'));
     } else {
       interpret.href=url('home',{journal:entry.id},'#interpret');

@@ -1,0 +1,178 @@
+import {element,formatDate,link,note,select} from './dom.js';
+import {api,resource,tab} from './integration-api.js';
+
+const price=plan=>'US$'+(plan.amount/100).toFixed(2);
+function destination(raw,hostname) {
+  const url=new URL(raw);
+  if(url.origin!=='https://'+hostname) throw new Error('Unable to open Stripe. Please try again.');
+  location.assign(url.href);
+}
+
+export async function stripeBilling({id,state,go,url,query}) {
+  const main=select('main'),member=state.membership;
+  const test=state.mode!=='production';
+  const subscribed=member && member.status!=='ended';
+  const knownPlan=['monthly','annual'].includes(id);
+  const plansLink=()=>link(url('plans'),'View membership plans','button');
+  const alert=err=>note(main,err.message,'bad');
+  function button(text,action,primary=false) {
+    const b=element('button',text,primary?'button gold':'button');
+    b.type='button';
+    b.addEventListener('click',async()=>{
+      if(b.disabled)return;
+      b.disabled=true;
+      try{await action();}catch(err){alert(err);}finally{b.disabled=false;}
+    });
+    return b;
+  }
+  function summary(rows) {
+    const dl=element('dl');
+    for(const [key,value] of rows) {
+      const row=element('div');
+      row.append(element('dt',key),element('dd',value));
+      dl.append(row);
+    }
+    return dl;
+  }
+  if(id==='plans' || id==='plans-active') {
+    if(test) {
+      main.querySelector('.lead').textContent='Stripe test mode. Prices include applicable tax. No real payment will be taken.';
+      for (const list of main.querySelectorAll('.tiers section:not(:first-child) ul')) {
+        if(!list.textContent.includes('dream images'))list.append(element('li','Generate 30 dream images per month'));
+      }
+    }
+    for (const control of main.querySelectorAll('[data-target=monthly],[data-target=annual]')) {
+      const plan=control.dataset.target;
+      const target=subscribed?url('billing'):state.account?url(plan):url('signin',{next:plan});
+      control.replaceWith(link(target,subscribed?'Manage membership':'Continue with '+plan,'button gold'));
+    }
+    return;
+  }
+  if (!state.account) return go('signin',{next:knownPlan?id:'billing'},true);
+  main.classList.add('narrow','stripe-billing');
+  main.replaceChildren();
+  if(test)main.append(element('p','Stripe test mode · No real payments','eyebrow'));
+  if(knownPlan) {
+    if(subscribed)return go('billing',{},true);
+    const plan=state.plans[id],amount=price(plan),period=plan.interval;
+    const card=element('section',null,'panel');
+    card.append(element('h2',id==='monthly'?'Monthly membership':'Annual membership'),
+      element('p','30 interpretations and 30 dream images every month. Unused credits expire at each monthly reset.'),
+      summary([['Due today',amount],['Applicable tax','Included'],['Automatic renewal',amount+' / '+period]]));
+    const form=element('form');
+    const consent=element('label',null,'agree');
+    const check=element('input');
+    check.type='checkbox';check.required=true;check.autocomplete='off';
+    consent.append(check,element('span','I agree to pay '+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
+    const links=element('div',null,'row');
+    links.append(link('/terms','Terms of Service'),link('/terms#s4','Cancellations and refunds'),link('/privacy-policy','Privacy Policy'));
+    const submit=element('button',test?'Open Stripe test checkout':'Continue to Stripe · '+amount,'button gold');
+    submit.type='submit';submit.disabled=true;
+    check.addEventListener('change',()=>{submit.disabled=!check.checked;});
+    form.append(consent,links,submit,link(url('plans'),'Back to plans','back'));
+    main.append(element('h1','Review your subscription'),card,form);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(!check.checked||submit.disabled)return;
+      submit.disabled=true;
+      const key='checkout-'+id;
+      const requestKey=tab.get(key)||crypto.randomUUID();
+      tab.put(key,requestKey);
+      try{
+        const order=await api('billing/orders','POST',{plan:id,requestKey,consent:true,agreementVersion:state.agreementVersion,expectedOwner:state.account.id});
+        tab.drop(key);
+        if(order.checkoutUrl)return destination(order.checkoutUrl,'checkout.stripe.com');
+        go('pending-'+order.plan,{order:order.id});
+      }catch(error){
+        if(error.status===409)tab.drop(key);
+        if(error.code==='order_conflict'||error.code==='active_subscription')return go('billing');
+        alert(error);submit.disabled=false;
+      }
+    });
+    return;
+  }
+  if (id.startsWith('pending-') || id==='left') {
+    const order=query.get('order');
+    if(!order)return go('billing',{},true);
+    const path='orders/'+resource(order);
+    main.append(element('h1',id==='left'?'You left checkout':'Confirming your payment'));
+    const status=element('p','Checking your order…','lead');
+    status.setAttribute('role','status');
+    main.append(status);
+    const actions=element('div',null,'row');
+    main.append(actions);
+    let attempts=0,timer;
+    window.addEventListener('pagehide',()=>clearTimeout(timer),{once:true});
+    async function update() {
+      clearTimeout(timer);
+      const receipt=await api(path);
+      if(receipt.status==='paid')return go('billing',{},true);
+      actions.replaceChildren();
+      if(receipt.status!=='pending') {
+        status.textContent=receipt.status==='failed'?'Payment failed. No new membership was activated.':'Checkout closed. No new membership was activated.';
+        actions.append(plansLink());return;
+      }
+      status.textContent='We have not confirmed payment yet. Check here before starting another checkout.';
+      actions.append(button('Check status',update));
+      if(id==='left' && receipt.checkoutUrl) {
+        actions.append(button('Resume checkout',()=>destination(receipt.checkoutUrl,'checkout.stripe.com'),true),
+          button('Close unpaid checkout',async()=>{await api(path+'/expire','POST',{});go('plans');}));
+      } else if(++attempts<7)timer=setTimeout(()=>update().catch(alert),3000);
+      actions.append(link(url('billing'),'Open billing'));
+    }
+    return update();
+  }
+  if (id!=='billing')return go('billing',{},true);
+  main.append(element('h1','Billing'));
+  const pending=(await api('billing/pending')).order;
+  if(pending) {
+    main.append(element('p','You have an unfinished '+pending.plan+' checkout.'),
+      link(pending.checkoutUrl?url('left',{order:pending.id}):url(pending.plan),'Review checkout','button gold'));
+  }
+  if(!member) {
+    if(!pending)main.append(element('p','You are on the free plan.','lead'),plansLink());
+  } else {
+    const plan=state.plans[member.plan];
+    const active=member.status==='active';
+    const card=element('section',null,'panel');
+    const rows=[['Plan',price(plan)+' / '+plan.interval], [active?(member.renews?'Renews on':'Access until'):'Paid through',formatDate.format(new Date(member.periodEnd))]];
+    if(active) {
+      rows.push(['Readings left',state.allowance.remaining+' of '+state.allowance.limit]);
+      if(state.imageAllowance)rows.push(['Images left',state.imageAllowance.remaining+' of '+state.imageAllowance.limit]);
+      if(state.allowance.resetsAt && (member.renews || state.allowance.resetsAt<member.periodEnd))rows.push(['Credits reset',formatDate.format(new Date(state.allowance.resetsAt))]);
+    }
+    card.append(element('h2',active?'Your membership':member.status==='past_due'?'Payment needs attention':'Membership ended'),summary(rows));
+    main.append(card);
+    const actions=element('div',null,'row');
+    if(state.portalAvailable)actions.append(button('Manage billing and invoices',async()=>{
+      const session=await api('billing/portal','POST',{});
+      destination(session.url,'billing.stripe.com');
+    },true));
+    if(member.renews && subscribed) {
+      const off=button('Cancel subscription',()=>{
+        const confirmation=element('section',null,'panel');
+        const keep=button('Keep renewal',()=>{confirmation.remove();off.hidden=false;});
+        const cancel=button('Confirm cancellation',async()=>{await api('billing/cancel','POST',{expectedSubscription:member.billingVersion});location.reload();});
+        const row=element('div',null,'row');row.append(keep,cancel);
+        confirmation.append(element('h2','Stop automatic renewal?'),element('p','Your subscription will not renew. Any remaining paid access continues until the end of this period. Cancellation does not issue a refund.'),row);
+        off.hidden=true;actions.after(confirmation);keep.focus();
+      });
+      actions.append(off);
+    }
+    if(!subscribed)actions.append(plansLink());
+    main.append(actions);
+    const refund=button('Request a refund',async()=>{
+      const paid=(await api('billing/last-paid')).order;
+      if(!paid)throw new Error('No paid order was found. Please contact support.');
+      const submit=button('Send refund request',async()=>{
+        await api('support','POST',{type:'refund',message:paid.id});
+        confirm.replaceChildren(element('p','Request received. A refund has not been issued. Your renewal setting is unchanged.'));
+      });
+      const confirm=element('div',null,'panel');
+      confirm.append(element('p','Ask support to review your latest paid membership. This does not stop automatic renewal.'),submit);
+      refund.replaceWith(confirm);
+    });
+    main.append(refund,link('/contact','Contact support','back'));
+  }
+  main.append(link(url('journal'),'Dream Journal','account-legal'));
+}

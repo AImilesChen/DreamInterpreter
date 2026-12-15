@@ -5,7 +5,7 @@ export const plans = Object.freeze({
   monthly: {amount: 499, months: 1, interval: 'month'},
   annual: {amount: 3999, months: 12, interval: 'year'},
 });
-export const agreementVersion = 'checkout-review-v1';
+export const agreementVersion = 'membership-usd-inclusive-30-30-v2';
 export const minute = 60_000;
 export const day = 24 * 60 * minute;
 

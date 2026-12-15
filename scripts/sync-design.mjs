@@ -8,7 +8,9 @@ const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
 const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
 const liveViews=[...Object.values(defaults).filter(id=>id!=='admin-denied'),'result','contact-privacy','received','cookies','cookie-confirm'];
 if (settings.DREAM_GOOGLE_ENABLED==='1') liveViews.push('journal','journal-empty','new','entry','edit-entry','delete-entry','saved');
-if (live && (['DREAM_EMAIL_ENABLED','DREAM_CHECKOUT_ENABLED'].some(k=>settings[k]!=='0') ||
+if (settings.DREAM_CHECKOUT_ENABLED==='1') liveViews.push('monthly','annual','billing','pending-monthly','pending-annual','left');
+if (live && (settings.DREAM_EMAIL_ENABLED!=='0' || !['0','1'].includes(settings.DREAM_CHECKOUT_ENABLED) ||
+  (settings.DREAM_CHECKOUT_ENABLED==='1' && (settings.DREAM_GOOGLE_ENABLED!=='1'||settings.DREAM_ART_ENABLED!=='1')) ||
   !['0','1'].includes(settings.DREAM_AI_ENABLED) ||
   (settings.DREAM_AI_ENABLED==='1' && settings.DREAM_AI_MODEL!=='deepseek-flash'))) {
   throw new Error('Review live provider, retention and policy settings before changing providers or enabling accounts or payment.');

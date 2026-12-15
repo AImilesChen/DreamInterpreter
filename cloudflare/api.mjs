@@ -1,5 +1,5 @@
 import {makeHandler} from '../backend/http.mjs';
-import {stripeTestAdapter} from '../backend/stripe-test.mjs';
+import {stripeAdapter} from '../backend/stripe.mjs';
 import {ApiError, assert, day, minute} from '../backend/policy.mjs';
 import {connectD1} from './d1.mjs';
 import {createD1Service} from './service.mjs';
@@ -12,6 +12,8 @@ const privateHeaders={'Cache-Control':'private, no-store','X-Robots-Tag':'noinde
 const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/auth/google/start',8],['/api/support',8],['/api/billing/orders',12]]);
 limitedPaths.set('/api/journal',20);
 limitedPaths.set('/api/art',8);
+limitedPaths.set('/api/billing/portal',12);
+limitedPaths.set('/api/billing/cancel',8);
 export const loopback = hostname => ['127.0.0.1','localhost','[::1]'].includes(hostname);
 
 async function rateCheck(db,request,env,url,local) {
@@ -43,7 +45,8 @@ export async function handleApi(request,env,ctx) {
     await rateCheck(db,request,env,url,local);
     const production=env.DREAM_MODE==='production';
     const google=production ? googleProvider(env,origin) : null;
-    const stripe=production?null:stripeTestAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true});
+    const stripe=production && env.DREAM_CHECKOUT_ENABLED!=='1'?null:
+      stripeAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true,live:production});
     const staffEmails=new Set((production?'':env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
     const options={local,production,google,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
     if (!local) options.model=production?deepSeekModel(env):openAiModel(env);

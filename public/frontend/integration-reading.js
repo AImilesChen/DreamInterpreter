@@ -50,7 +50,7 @@ export async function connectEditor({id, state, go, query, url}) {
     disclosure.textContent = 'Your text stays in this tab. The example uses no credits. ';
   }
   if (state.allowance.limit > 1 && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
-    select('.notice').firstChild.textContent = state.allowance.remaining + ' test interpretations remaining.';
+    select('.notice').firstChild.textContent = state.allowance.remaining + ' interpretations remaining this month.';
   }
   const hint = select('#hint');
   const count = element('span');
@@ -97,6 +97,7 @@ export async function connectEditor({id, state, go, query, url}) {
     field.readOnly = true;
     consent.closest('label').remove();
     status.textContent = !state.services.ai ? 'AI readings are temporarily unavailable. You can still view the example.' :
+      state.allowance.limit>1?'Your monthly readings have been used. ':
       'Your free reading has been used. You can still explore the dictionary. ';
     if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
       const link=element('a','View your reading');
@@ -105,6 +106,9 @@ export async function connectEditor({id, state, go, query, url}) {
     }
     const notice=select('.notice');
     notice.textContent='The example and dictionary are always free.';
+    if(state.services.stripe && state.allowance.limit===1) {
+      const plans=element('a','See membership options');plans.href=url('plans');notice.append(' ',plans);
+    }
     if (state.account) {
       const journal=element('a','Open my journal');
       journal.href=url('journal');
@@ -198,6 +202,7 @@ export async function connectEditor({id, state, go, query, url}) {
       else tab.drop('request');
       if (error.code === 'free_used' && consent) status.textContent='Your free interpretation has been used. You can still explore the dictionary.';
       else if (error.code === 'free_used') go('paywall');
+      else if (error.code === 'allowance_exhausted' && consent) status.textContent='Your monthly readings have been used.';
       else if (error.code === 'allowance_exhausted') go('exhausted');
       else {
         if (error.code === 'result_unavailable') retry = 'Try again';

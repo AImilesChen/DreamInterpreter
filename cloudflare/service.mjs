@@ -99,8 +99,8 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     ? db.one('SELECT * FROM subscriptions WHERE account_id=?',identity.account.id)
     : null;
   function membershipView(plan) {
-    return plan ? {plan:plan.plan,status:plan.period_end<=now()?'ended':plan.status,
-      renews:!!plan.renews,periodEnd:plan.period_end,provider:plan.provider} : null;
+    return plan ? {plan:plan.plan,status:plan.status==='active' && plan.period_end<=now()?(plan.renews?'past_due':'ended'):plan.status,
+      renews:!!plan.renews,periodEnd:plan.period_end,provider:plan.provider,billingVersion:plan.updated_at} : null;
   }
   function expireProcessing(time) {
     return ["UPDATE interpretations SET status='failed' WHERE status='processing' AND created_at<=?",time - 2 * minute];
@@ -126,7 +126,9 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const quota = await allowance(identity,time,plan);
     const filter = quotaFilter(identity,quota);
     const used = (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
+    const images=art && identity.account ? await art.balance(identity) : null;
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
+      imageAllowance:images,portalAvailable:Boolean(stripe?.portalAvailable),
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
       services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(art?{art:true}:{}),...(google?{google:true}:{})}};
