@@ -20,11 +20,18 @@ export async function connectGoogle({state,go,query,url}) {
   if (outcome) history.replaceState({},'',location.pathname);
   const pending=tab.get('journalSave');
   const intent=outcome==='success'?tab.get('afterLogin'):query.get('next');
+  const illustrating=intent==='illustrate'&&tab.get('artAfterGoogle')&&tab.get('artAfterGoogle')===tab.get('result');
+  const artTab=state.services.art && ['create','mine','review'].includes(intent)?intent:null;
   const billingNext=state.services.stripe && ['monthly','annual','billing'].includes(intent)?intent:null;
   const openJournal=query.get('next')==='journal' || (outcome==='success' && tab.get('afterLogin')==='journal');
   const saving=query.get('next')==='save' && pending && pending===tab.get('result');
   if (outcome) tab.drop('afterLogin');
   if (state.account) {
+    if(illustrating){
+      tab.put('artResume',tab.get('artAfterGoogle'));tab.drop('artAfterGoogle');
+      return go('result',{},true);
+    }
+    if(artTab)return location.replace('/dream-art?tab='+artTab);
     if (outcome==='success' && pending && pending===tab.get('result')) {
       tab.drop('journalSave');
       try {
@@ -44,6 +51,8 @@ export async function connectGoogle({state,go,query,url}) {
         available?'You have one free reading available.':'Your free reading has been used.'));
     const actions=element('div',undefined,'row');
     actions.append(link(url('journal'),'Dream Journal','button gold'));
+    if(state.services.art)actions.append(link('/dream-art?tab=mine','My artwork','button'));
+    if(state.canReviewArt)actions.append(link('/dream-art?tab=review','Review artwork ('+state.galleryQueue.pending+')','button'),link('/dream-art?tab=review&queue=reports','Reports ('+state.galleryQueue.reports+')','button'));
     if(state.services.stripe)actions.append(link(url('billing'),'Billing','button'));
     if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
       actions.append(link('/dream-interpretation?view=result','View your reading','button'));
@@ -67,6 +76,10 @@ export async function connectGoogle({state,go,query,url}) {
     return;
   }
   const button=select('#google-login'), status=select('#login-status');
+  if(illustrating){
+    main.querySelector('h1').textContent='Sign in to create dream art';
+    main.querySelector('.lead').textContent='After sign-in we’ll save the dream privately and start its illustration if an image credit is available.';
+  }
   if (saving) {
     main.querySelector('h1').textContent='Sign in to save';
     main.querySelector('.lead').textContent='Your dream and interpretation will stay in your private journal until you delete them.';
@@ -90,7 +103,9 @@ export async function connectGoogle({state,go,query,url}) {
   if (outcome) status.textContent=messages.get(outcome)||'We couldn’t verify this sign-in. Try again below.';
   button.disabled=false;
   button.addEventListener('click',async()=>{
-    if (billingNext) tab.put('afterLogin',billingNext);
+    if (illustrating) tab.put('afterLogin','illustrate');
+    else if (artTab) tab.put('afterLogin',artTab);
+    else if (billingNext) tab.put('afterLogin',billingNext);
     else if (openJournal) tab.put('afterLogin','journal');
     else tab.drop('afterLogin');
     if (!saving) tab.drop('journalSave');

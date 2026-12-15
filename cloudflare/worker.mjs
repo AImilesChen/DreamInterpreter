@@ -32,7 +32,10 @@ export default {
     }
     if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx);
     const rendered=await next.fetch(request,env,ctx);
-    const response=new Response(rendered.body,rendered);
+    const shared=live && /^\/dreams\/[a-f0-9-]{36}$/.test(url.pathname);
+    const missing=shared && !await env.DB.prepare("SELECT 1 FROM gallery_posts WHERE id=? AND status='published'").bind(url.pathname.split('/')[2]).first();
+    const response=new Response(rendered.body,missing?{status:404,headers:rendered.headers}:rendered);
+    if(shared || (url.pathname==='/dream-art'&&url.search))response.headers.set('X-Robots-Tag','noindex, nofollow');
     if (!live || url.searchParams.has('view') || rendered.status>=400) response.headers.set('X-Robots-Tag','noindex, nofollow');
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('X-Content-Type-Options','nosniff');

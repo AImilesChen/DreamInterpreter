@@ -69,6 +69,15 @@ export function preparePublicScreen($,id,routes,settings) {
       sections[4]=['Cancellations and refunds','Open Account, then Billing, to turn off renewal before the next charge. Access continues to the end of the paid term. Cancellation does not issue a refund. To request a refund, use Billing or Contact and provide the order reference. Do not send card details. Mandatory consumer rights, including applicable withdrawal and refund rights, are unaffected.'];
     }
     if (checkout && id==='privacy') sections.push(['Subscription payments','Stripe handles checkout, payment details, invoices and subscription management. We send your account email, plan and order reference to Stripe. We keep payment references, consent records, billing periods and status to provide access and handle billing enquiries. We do not send dream content to Stripe or store card numbers. Billing records may be retained to meet accounting and legal obligations.']);
+    if(art && id==='terms'){
+      sections.find(([title])=>title==='AI illustrations')[1]=
+        'Illustrations are private by default. One free image is available with a verified account, subject to capacity. Only successfully saved images use image credits. Deleting an image does not restore its credit. You can choose a symbolic landscape instead of illustrating a sensitive scene.';
+      sections.push(['Sharing in Dream Art','Share only artwork and details you have the right to publish. Do not include personal information, explicit or violent material, harassment or spam. Only the fields you approve in the preview may be published. By sharing you allow us to display them in the gallery until you withdraw. People may keep copies. You can stop sharing in My artwork. Changing your journal does not change a shared copy. Deleting a journal entry also removes its shared artwork.']);
+      sections.push(['Community review','We automatically check submissions and may hold them for review. Report a public work from its page or contact support about an issue. Reports from two different accounts temporarily hide a work. We can restore or remove reported works. Contact support if you think a decision was a mistake.']);
+    }
+    if(art && id==='privacy'){
+      sections.push(['Public artwork','If you choose Share artwork, we process the picture, public title and only the optional details you select. These can include your dream text, interpretation, symbols and country or region. Your account name and email are not displayed. We use automatic rules and human review to handle submissions and reports. Likes and reports are linked to your account internally. Withdrawal removes the shared copy, likes and reports from the active gallery. The private original stays in your journal.']);
+    }
     policyPage($,sections);
     if (checkout && id==='privacy') $('.reader article').append('<p><a href="https://stripe.com/privacy" rel="noreferrer">Stripe Privacy Policy</a></p>');
     if (art && id==='privacy') $('.reader article').append('<p><a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" rel="noreferrer">Cloudflare Workers AI data use</a> · <a href="https://fal.ai/privacy" rel="noreferrer">fal Privacy Policy</a></p>');
@@ -191,7 +200,7 @@ export function preparePublicScreen($,id,routes,settings) {
     $('#status').before('<label class="ai-consent"><input type="checkbox" id="deepseek-consent" required autocomplete="off"><span>I’m 18+ and agree to send my dream to DeepSeek in China for AI interpretation. <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></span></label>');
     $('.notice').html('One free interpretation · No account or card required<small>Unsaved readings are available in this tab for 24 hours.</small>');
     $('.step p').last().html('Follow a symbol into the dictionary or sign in to save the dream to your <a href="/account?view=journal">private journal</a>.');
-    if (art) $('.step p').last().html('Save your reading to your <a href="/account?view=journal">private journal</a> and turn a dream into an AI illustration. Your first image is free.');
+    if (art) $('.step p').last().html('Create an illustration right from your reading or explore <a href="/dream-art">Dream Art</a>. Your first image is free with Google sign-in.');
     $('details').each((_,el)=>{
       if ($(el).find('summary').text().includes('Who can see')) $(el).find('p').text('Your draft stays in this tab. When you request an interpretation, we send the text to DeepSeek in China. You can save the reading in your private journal until you delete it. Avoid identifying or sensitive details.');
     });

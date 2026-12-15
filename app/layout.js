@@ -1,4 +1,5 @@
 import './globals.css';
+import './art-center.css';
 import {origin} from '../lib/routes.mjs';
 import {indexingEnabled} from '../lib/config.mjs';
 

@@ -1,7 +1,7 @@
 import {element,link,formatDate} from './dom.js';
 import {api,resource} from './integration-api.js';
 
-const styles={moonlight:'Moonlight',watercolor:'Watercolor',surreal:'Surreal'};
+const styles={auto:'Dream art',moonlight:'Moonlight',watercolor:'Watercolor',surreal:'Surreal'};
 const labelFor=model=>model.startsWith('@cf/')?'FLUX.1 Schnell':'FLUX.2 Pro';
 
 export function connectArt(entry,mount) {
@@ -18,7 +18,7 @@ export function connectArt(entry,mount) {
   panel.append(heading,pictures,status,controls);
   mount.after(panel);
   if(location.hash==='#art') panel.scrollIntoView({block:'start'});
-  let timer,selection='moonlight',active=true;
+  let timer,active=true;
   window.addEventListener('pagehide',()=>{active=false;clearTimeout(timer);},{once:true});
   const button=(label,run,primary=false)=>{
     const action=element('button',label,'button'+(primary?' gold':''));
@@ -43,6 +43,7 @@ export function connectArt(entry,mount) {
     download.download='dream-art-ai.jpg';
     caption.append(element('small','AI · '+labelFor(item.model)+' · '+styles[item.style]+' · '+formatDate.format(new Date(item.createdAt))),download);
     picture.append(img,caption);
+    picture.append(link('/dream-art?tab=mine&art='+resource(item.id),'Sharing settings','back'));
     return picture;
   }
   async function observe(job,cancel=false) {
@@ -63,29 +64,18 @@ export function connectArt(entry,mount) {
     controls.replaceChildren(button('Cancel generation',()=>observe(job,true)));
     timer=setTimeout(()=>observe(job),2200);
   }
-  function formFor(allowance) {
-    const premium=allowance.tier==='member';
-    const provider=premium?'fal.ai (FLUX.2 Pro)':'Cloudflare Workers AI (FLUX.1 Schnell)';
-    const group=element('fieldset',null,'art-styles');
-    group.append(element('legend','Choose a style'));
-    for (const [value,text] of Object.entries(styles)) {
-      const label=element('label');
-      const radio=element('input');
-      radio.type='radio';
-      radio.name='art-style';
-      radio.value=value;
-      radio.checked=selection===value;
-      radio.addEventListener('change',()=>{selection=value;});
-      const swatch=element('span',null,'art-swatch '+value);
-      swatch.setAttribute('aria-hidden','true');
-      label.append(radio,swatch,element('span',text));
-      group.append(label);
+  function formFor(allowance,safety) {
+    if(safety?.blocked){
+      status.textContent='This scene cannot be illustrated safely. No image credit was used.';
+      return;
     }
+    if(safety?.alternative)status.textContent='Sensitive details will be omitted from the illustration. Your original dream will stay unchanged.';
+    const provider=allowance.tier==='member'?'fal.ai':'Cloudflare Workers AI';
     const consent=element('label',null,'art-consent');
     const check=element('input');
     check.type='checkbox';
     check.autocomplete='off';
-    const text=element('span','I agree to send this dream description to '+provider+' for an AI illustration. ');
+    const text=element('span','I agree to send a description based on this dream to '+provider+' for an AI illustration. ');
     const policy=link('/privacy-policy','Privacy Policy');
     policy.target='_blank';
     policy.rel='noopener';
@@ -94,11 +84,11 @@ export function connectArt(entry,mount) {
     const create=button('Create dream art',()=>{
       if (!check.checked || create.disabled) return;
       create.disabled=true;
-      submit({entryId:entry.id,version:entry.updatedAt,style:selection,consent:true,tier:allowance.tier,requestKey:crypto.randomUUID()});
+      submit({entryId:entry.id,version:entry.updatedAt,style:'auto',consent:true,tier:allowance.tier,requestKey:crypto.randomUUID()});
     },true);
     create.disabled=true;
     check.addEventListener('change',()=>{create.disabled=!check.checked;});
-    controls.append(group,consent,create);
+    controls.append(consent,create);
   }
   async function submit(payload) {
     controls.replaceChildren();
@@ -116,7 +106,7 @@ export function connectArt(entry,mount) {
   async function load(message='') {
     controls.replaceChildren();
     try {
-      const {items,allowance,enabled,version}=await api('art?entry='+resource(entry.id));
+      const {items,allowance,enabled,version,safety}=await api('art?entry='+resource(entry.id));
       const available=allowance.remaining;
       credit.textContent=allowance.tier==='free'?(available?'1 free image left':'Free image used'):available+' / '+allowance.limit+' images left this month';
       pictures.replaceChildren(...items.filter(item=>item.status==='ready').map(showImage));
@@ -125,11 +115,12 @@ export function connectArt(entry,mount) {
       if(!enabled) {status.textContent='Image generation is temporarily unavailable.';return;}
       if(!available) {
         status.textContent=message|| (allowance.resetsAt?'Your image credits renew on '+formatDate.format(new Date(allowance.resetsAt))+'.':'Your free image has been used. Saved images remain available to download.');
+        if(!allowance.resetsAt)controls.append(link('/subscription','See membership options','button'));
         return;
       }
       if(version!==entry.updatedAt) {status.textContent='This dream changed. Refresh to review it before creating art.';return;}
       status.textContent=message||'Create a private illustration from the dream above. This uses one image credit and keeps your reading balance unchanged.';
-      formFor(allowance);
+      formFor(allowance,safety);
     } catch(error) {failure(error,()=>load());}
   }
   load();

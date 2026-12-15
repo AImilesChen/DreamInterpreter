@@ -1,0 +1,328 @@
+import {element as el,entryTitle,link,note,formatDate} from './dom.js';
+import {api,resource} from './integration-api.js';
+import {countries,symbols,reasons} from './gallery-options.js';
+import {connectArt} from './integration-art.js';
+
+const main=()=>document.querySelector('.gallery-main');
+const regionNames=new Intl.DisplayNames(['en'],{type:'region'});
+const day=t=>formatDate.format(new Date(t));
+const count=n=>n+(n===1?' like':' likes');
+const back=()=>link('/dream-art','Back to art gallery','back');
+const dreamURL=id=>'/dreams/'+resource(id);
+const imageURL=id=>'/api/gallery/'+resource(id)+'/image';
+const privateURL=id=>'/api/art/'+resource(id)+'/image';
+function box(...parts){const row=el('div',null,'row');row.append(...parts);return row;}
+function action(label,fn,style='button'){
+  const b=el('button',label,style);b.type='button';
+  b.addEventListener('click',async()=>{
+    if(b.disabled)return;
+    b.disabled=true;
+    try{await fn(b);}catch(e){note(b.closest('form,article,section,main')||main(),e.message,'bad');}
+    finally{b.disabled=false;}
+  });
+  return b;
+}
+function photo(url,title){
+  const img=el('img');img.alt=title;img.src=url;img.loading='lazy';img.decoding='async';
+  img.addEventListener('error',()=>{img.replaceWith(el('p','Image unavailable.'));});
+  return img;
+}
+function field(label,input){
+  const l=el('label',label);l.append(input);return l;
+}
+function toggle(label){
+  const l=el('label',null,'art-check'),c=el('input');c.type='checkbox';l.append(c,label);
+  return {l,c};
+}
+function countryList(all=false){
+  const select=el('select');select.add(new Option(all?'All countries':'Choose a country or region',''));
+  const names=countries.map(code=>[regionNames.of(code),code]).sort((a,b)=>a[0].localeCompare(b[0]));
+  for(const pair of names)select.add(new Option(...pair));
+  return select;
+}
+function textParts(item){
+  const parts=[];
+  if(item.country)parts.push(el('p','Shared from '+regionNames.of(item.country),'art-meta'));
+  if(item.story)parts.push(el('h3','Dream as shared'),el('p',item.story,'art-text'));
+  if(item.reading)parts.push(el('h3','AI-generated interpretation'),el('p',item.reading,'art-text'));
+  if(item.symbols?.length)parts.push(el('h3','Dream symbols'),box(...item.symbols.map(s=>link('/dream-dictionary/'+s,s,'art-tag'))));
+  return parts;
+}
+function publicCard(p){
+  const a=link(dreamURL(p.id),'','art-tile');
+  const body=el('div');
+  body.append(el('small','AI-generated artwork'),el('h3',p.title),el('p',day(p.publishedAt)+(p.country?' · '+regionNames.of(p.country):''),'art-meta'),
+    box(el('span','♡ '+count(p.likes)),el('span','View dream →')));
+  a.append(photo(imageURL(p.id),p.title),body);
+  return a;
+}
+async function browse(target,query){
+  const search=el('input');search.type='search';search.name='q';search.maxLength=120;search.placeholder='Search artwork by dream title';search.value=query.get('q')||'';
+  const country=countryList(true);country.name='country';country.value=query.get('country')||'';
+  const date=el('input');date.type='date';date.name='date';date.value=query.get('date')||'';
+  const filters=el('form',null,'gallery-filters');
+  const submit=el('button','Search','button');submit.type='submit';
+  const sorts=box();sorts.classList.add('art-sorts');
+  const list=el('div',null,'art-grid');
+  const status=el('div',null,'art-results');status.setAttribute('role','status');
+  const results=el('section');
+  const heading=el('div',null,'art-line');heading.append(el('h2','Shared dream artwork'),sorts);
+  filters.append(field('Search the gallery',search),field('Country',country),field('Date',date),submit);
+  const footer=el('div',null,'art-line');
+  results.append(list,status);
+  target.replaceChildren(heading,filters,footer,results);
+  let sort=query.get('sort')==='popular'?'popular':'latest',version=0,offset=0;
+  for(const [s,label] of [['latest','Latest'],['popular','Popular'],['random','Surprise me']]){
+    const b=action(label,()=>load(s),'art-sort');b.dataset.sort=s;sorts.append(b);
+  }
+  async function load(order,more=false){
+    const seq=++version;
+    if(order!=='random')sort=order;
+    if(!more){offset=0;list.replaceChildren();}
+    for(const b of sorts.children)b.setAttribute('aria-pressed',String(b.dataset.sort===order));
+    const q=new URLSearchParams(new FormData(filters));
+    for(const name of ['q','date','country'])if(!q.get(name))q.delete(name);
+    const filtered=!!q.size;
+    if(sort==='popular')q.set('sort',sort);
+    history.replaceState({},'','/dream-art'+(q.size?'?'+q:''));
+    q.set('sort',order);q.set('offset',String(offset));
+    footer.replaceChildren();
+    if(filtered)footer.append(link('/dream-art','Clear filters'));
+    status.replaceChildren(el('p','Loading artwork…'));
+    try{
+      const data=await api('gallery?'+q);
+      if(seq!==version)return;
+      status.replaceChildren();
+      if(data.items.length && order==='random')return location.assign(dreamURL(data.items[0].id));
+      list.append(...data.items.map(publicCard));
+      offset+=data.items.length;
+      if(!offset){
+        const empty=el('div',null,'art-empty');
+        const message=date.value?'No artwork was shared on '+day(date.value)+'.':filtered?'No artwork matches these filters.':'No artwork has been shared yet.';
+        empty.append(el('h3',message));
+        if(filtered){
+          const row=box(link('/dream-art','See latest artwork'));
+          if(data.nearby)row.append(link('/dream-art?date='+new Date(data.nearby).toISOString().slice(0,10),'See artwork from '+day(data.nearby)));
+          empty.append(row);
+        }else empty.append(el('p','Your illustrations stay private until you choose to share them.'),link('/dream-art?tab=create','Illustrate one of my dreams'));
+        status.append(empty);
+      }else if(data.more)status.append(action('Load more artwork',()=>load(sort,true)));
+    }catch{if(seq===version)status.replaceChildren(el('p',"We couldn't load the gallery."),action('Try again',()=>load(order,more)));}
+  }
+  filters.addEventListener('submit',e=>{e.preventDefault();load(sort);});
+  for(const input of [country,date])input.addEventListener('change',()=>load(sort));
+  await load(sort);
+}
+
+async function detail(state){
+  const root=main(),id=location.pathname.split('/').pop(),path='gallery/'+resource(id);
+  let item;
+  try{item=await api(path);}catch(e){
+    if(e.status!==404)throw e;
+    root.replaceChildren(el('h1','This dream is unavailable.'),back());return;
+  }
+  document.title=item.title+' – Shared Dream';
+  const article=el('article',null,'art-story');
+  const meta=el('p','Shared on '+day(item.publishedAt)+' · AI-generated artwork','art-meta');
+  const likes=el('span',count(item.likes));
+  const label=()=>item.liked?'Remove like':'Like dream';
+  const like=action(label(),async b=>{
+    if(!state.account)return note(article,'Sign in to like this dream.','',[link('/account','Sign in')]);
+    const r=await api(path+'/like',item.liked?'DELETE':'POST',{});
+    item.liked=r.liked;likes.textContent=count(r.likes);b.textContent=label();
+  });
+  const report=action('Report this dream',b=>{
+    if(!state.account)return note(article,'Sign in to report or contact us with a link to this page.','',[link('/account','Sign in'),link('/contact','Contact')]);
+    const form=el('form',null,'panel');
+    const reason=el('select'),details=el('textarea');details.maxLength=800;
+    for(const name of reasons)reason.add(new Option(name,name));
+    form.append(el('h3','Tell us what concerns you.'),field('Reason',reason),field('Additional details (optional)',details),
+      el('p','Include only the details needed to explain the report.'),
+      box(action('Send report',async()=>{
+        const r=await api(path+'/report','POST',{reason:reason.value,details:details.value});
+        if(r.received)root.replaceChildren(el('h1','We received your report.'),back());
+      },'button gold'),action('Cancel',()=>{form.remove();b.hidden=false;})));
+    b.hidden=true;article.append(form);reason.focus();
+  },'art-action');
+  article.append(el('h1',item.title),meta,photo(imageURL(id),item.title),box(like,likes,report),...textParts(item));
+  root.replaceChildren(back(),article,link('/#interpret','Interpret my dream','button gold'));
+}
+async function choose(target,state,query){
+  const id=query.get('entry');
+  if(id){
+    const entry=await api('journal/'+resource(id));
+    const part=el('div',null,'art-studio');
+    const mount=el('section');part.append(mount);
+    mount.append(link('/dream-art?tab=create','← Choose another dream'),el('h2',entryTitle(entry)),el('p',entry.description,'art-text'));
+    target.replaceChildren(part);connectArt(entry,mount);return;
+  }
+  const {entries}=await api('journal');
+  target.append(el('h2','Choose a dream to illustrate'));
+  if(!entries.length){
+    target.append(el('p','Save a reading or write a dream in your journal first.'),box(link('/#interpret','Start with a dream','button gold'),link('/account?view=new','Write a dream','button')));return;
+  }
+  const input=el('input');input.type='search';input.placeholder='Search my journal';input.setAttribute('aria-label','Search my journal');
+  const list=el('div',null,'art-choices');
+  const balance=state.imageAllowance;
+  if(balance)target.append(el('p',balance.tier==='member'?balance.remaining+' of '+balance.limit+' images available this month.':balance.remaining?'Your first image is free.':"You've used your free image.",'art-meta'));
+  target.append(input,list);
+  function render(){
+    const matches=entries.filter(e=>(e.title+' '+e.description).toLowerCase().includes(input.value.trim().toLowerCase()));
+    list.replaceChildren(...matches.map(e=>{
+      const a=link('/dream-art?tab=create&entry='+resource(e.id),'','art-choice');
+      a.append(el('small',e.date||day(e.updatedAt)),el('h3',entryTitle(e)),el('p',e.description.slice(0,120)),el('span','Create dream art →'));
+      return a;
+    }));
+    if(!matches.length)list.append(el('p','No matching dreams.'));
+  }
+  input.addEventListener('input',render);render();
+}
+async function sharing(target,item){
+  const entry=await api('journal/'+resource(item.entryId));
+  const form=el('form',null,'panel art-share');
+  const title=el('input');title.maxLength=100;title.placeholder='A title for the gallery';title.required=true;
+  const story=el('textarea'),reading=el('textarea'),region=countryList();
+  story.maxLength=2000;reading.maxLength=8000;
+  const text=toggle('Dream text'),ai=toggle('AI interpretation'),country=toggle('Country or region');
+  const tags=symbols.map(s=>toggle(s));
+  const consent=toggle('Share in the art gallery. Anyone can view and save this artwork and the details shown above.');
+  form.append(el('h2','Choose what to share'),el('p','Preview what others can see before you submit it for review.'),
+    photo(privateURL(item.id),'Artwork selected for sharing'),field('Public title (required)',title),
+    el('p','Sharing includes the artwork and public title. Everything below is optional.','art-meta'));
+  function option(toggle,input){
+    input.hidden=true;
+    input.setAttribute('aria-label','Public '+toggle.l.textContent);
+    toggle.c.addEventListener('change',()=>{input.hidden=!toggle.c.checked;input.required=toggle.c.checked;});
+    form.append(toggle.l,input);
+  }
+  story.value=entry.description;
+  option(text,story);
+  if(entry.latestInterpretationId){
+    const {result}=await api('interpretations/'+resource(entry.latestInterpretationId));
+    reading.value=[result.summary,result.symbols,result.scenes,result.emotion,result.questions].filter(Boolean).join('\n\n');
+    reading.readOnly=true;option(ai,reading);
+  }
+  option(country,region);
+  form.append(el('p','Related symbols (optional)'),box(...tags.map(t=>t.l)));
+  const notice='Remove real names, addresses, and identifying details about yourself or other people. Anyone who can see a public dream may save or share a copy.';
+  form.append(el('p',notice,'art-meta'));
+  const confirm=el('section',null,'panel art-share');confirm.hidden=true;
+  const preview=el('button','Preview public dream','button gold');preview.type='submit';
+  form.append(box(preview,link('/dream-art?tab=mine','Cancel')));
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const payload={artId:item.id,version:entry.updatedAt,title:title.value.trim(),artwork:true,shareText:text.c.checked,shareReading:ai.c.checked,shareCountry:country.c.checked,
+      story:text.c.checked?story.value.trim():undefined,reading:ai.c.checked?reading.value:undefined,country:country.c.checked?region.value:undefined,
+      symbols:symbols.filter((s,index)=>tags[index].c.checked)};
+    if(!payload.title)return note(form,'Enter a public title.','bad');
+    consent.c.checked=false;
+    confirm.replaceChildren(el('h2','Public preview'),photo(privateURL(item.id),payload.title),el('h3',payload.title),...textParts(payload),
+      el('p',notice,'art-meta'),el('p','Artwork that passes automatic checks goes public immediately. Other submissions stay private during review.'),consent.l,
+      box(action('Share artwork',async()=>{
+        if(!consent.c.checked)return note(confirm,'Confirm sharing in the gallery first.','bad');
+        const r=await api('gallery','POST',{...payload,consent:true});
+        confirm.replaceChildren(el('h2',r.status==='published'?'Shared in the gallery':'Submitted for review'),
+          r.status==='published'?link(dreamURL(r.id),'View dream','button gold'):el('p','Your dream stays private until the selected details are approved for sharing.'),
+          box(link('/dream-art?tab=mine','My artwork'),back()));
+        confirm.scrollIntoView();
+      },'button gold'),action('Edit selection',()=>{confirm.hidden=true;form.hidden=false;title.focus();})));
+    form.hidden=true;confirm.hidden=false;confirm.scrollIntoView();
+  });
+  target.replaceChildren(form,confirm);
+  title.focus();
+}
+async function mine(target,query){
+  const selected=query.get('art');
+  const grid=el('div',null,'art-grid'),more=el('div',null,'art-results');
+  target.append(el('h2','My artwork'),el('p','Only you can see private artwork. Sharing is optional.','art-meta'),grid,more);
+  let offset=0;
+  async function load(){
+    const r=await api('gallery/mine?offset='+offset+(selected?'&art='+resource(selected):''));
+    more.replaceChildren();
+    if(!r.items.length && !offset)more.append(el('p',selected?'Artwork unavailable.':'No saved artwork yet.'),link('/dream-art?tab=create','Choose a dream to illustrate','button gold'));
+    for(const item of r.items){
+      const a=el('article',null,'art-tile');
+      const body=el('div');
+      const status={published:'Public',pending:'Under review',hidden:'Hidden'}[item.status]||'Private';
+      body.append(el('small',status+' · '+day(item.createdAt)),el('h3',item.title||'Untitled dream'));
+      const actions=box(link('/account?view=entry&entry='+resource(item.entryId)+'#art','Open dream'),link(privateURL(item.id)+'?download=1','Download JPG'));
+      body.append(actions);
+      if(item.post){
+        body.append(el('p','Gallery title · '+item.publicTitle,'art-meta'));
+        if(item.status==='published')body.append(link(dreamURL(item.post),'View public dream'));
+        body.append(action(item.status==='published'?'Stop sharing in the gallery':'Remove submission',b=>{
+          const confirm=el('div');
+          confirm.append(el('p','Stop sharing this dream? People may still have copies they saved earlier.'),
+            box(action('Stop sharing',async()=>{await api('gallery/'+resource(item.post),'DELETE');location.replace('/dream-art?tab=mine');},'button gold'),
+            action('Keep',()=>{confirm.remove();b.hidden=false;})));
+          b.hidden=true;body.append(confirm);
+        },'art-action'));
+      }else body.append(action('Share artwork',()=>sharing(target,item),'button'));
+      a.append(photo(privateURL(item.id),item.title||'My dream illustration'),body);grid.append(a);
+    }
+    if(selected)more.append(link('/dream-art?tab=mine','View all my artwork'));
+    offset+=r.items.length;
+    if(r.more)more.append(action('Load more artwork',load));
+  }
+  await load();
+}
+async function review(target,query){
+  const reports=query.get('queue')==='reports';
+  target.append(el('h2','Gallery review'),box(link('/dream-art?tab=review','Flagged submissions',reports?'':'current'),
+    link('/dream-art?tab=review&queue=reports','Reports',reports?'current':'')));
+  const list=el('div',null,'art-review');target.append(list);
+  const selected=new Map();
+  const batch=action('Approve selected',async()=>{
+    for(const [item,card] of selected)await decide(item,card,'approve');
+  },'button gold');
+  if(!reports)target.append(batch);
+  function refresh(){
+    batch.textContent='Approve selected ('+selected.size+')';
+    batch.hidden=!selected.size;
+  }
+  refresh();
+  async function decide(item,card,action){
+    await api('gallery/'+item.id+'/review','POST',{action,reportIds:item.reports?.map(r=>r.id)});
+    selected.delete(item);card.remove();refresh();
+    if(!list.children.length)location.reload();
+  }
+  const offset=Number(query.get('offset'))||0;
+  const {items,more}=await api('gallery/review?queue='+(reports?'reports':'pending')+'&offset='+offset);
+  if(!items.length)list.append(el('p','Nothing waiting for review.'));
+  for(const item of items){
+    const card=el('article',null,'panel');
+    card.append(el('small',item.status==='published'?'Public · reported':item.reason||'Pending review'),el('h3',item.title),
+      photo('/api/gallery/'+item.id+'/preview',item.title),...textParts(item));
+    for(const report of item.reports||[])card.append(el('strong',report.reason),el('p',report.details||'No additional details.'));
+    if(!reports){
+      const choice=toggle('Select for approval');
+      choice.c.addEventListener('change',()=>{if(choice.c.checked)selected.set(item,card);else selected.delete(item);refresh();});
+      card.append(choice.l);
+    }
+    card.append(box(action(reports?'Dismiss reports':'Approve',()=>decide(item,card,reports?'dismiss':'approve'),'button gold'),
+      action(reports?'Take down':'Reject',()=>decide(item,card,reports?'hide':'reject'))));
+    list.append(card);
+  }
+  const path='/dream-art?tab=review&queue='+(reports?'reports':'pending')+'&offset=';
+  if(offset)target.append(link(path+Math.max(0,offset-12),'Previous page','button'));
+  if(more)target.append(link(path+(offset+12),'Next page','button'));
+}
+export async function connectGallery({id,state,query}){
+  if(id==='shared')return detail(state);
+  const requested=query.get('tab');
+  const target=document.querySelector('#gallery-body');
+  if(!['create','mine','review'].includes(requested)){
+    if(state.canReviewArt)document.querySelector('.art-intro .row').append(link('/dream-art?tab=review','Review artwork ('+state.galleryQueue.pending+')'),link('/dream-art?tab=review&queue=reports','Reports ('+state.galleryQueue.reports+')'));
+    return browse(target,query);
+  }
+  const nav=box(back(),link('/dream-art?tab=create','Create'),link('/dream-art?tab=mine','My artwork'));
+  document.querySelector('.art-intro').replaceWith(nav);target.replaceChildren();
+  if(!state.account){
+    target.append(el('h1','Dream Art'),el('p',requested==='create'?'Sign in to choose a dream from your journal.':'Sign in to continue.','lead'),
+      box(link('/account?next='+requested,'Sign in','button gold'),link('/#interpret','Start with a dream')));return;
+  }
+  if(requested==='mine')return mine(target,query);
+  if(requested==='review'&&state.canReviewArt)return review(target,query);
+  if(requested==='create')return choose(target,state,query);
+  target.append(el('h1','This page is unavailable.'));
+}

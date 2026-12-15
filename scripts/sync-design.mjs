@@ -59,6 +59,10 @@ for (const route of Object.values(routes)) {
   $('form').attr({method: 'post', action: '/preview-unavailable'});
   $('script').remove();
   if (live) preparePublicScreen($,route.id,visibility,settings);
+  if(live && settings.DREAM_ART_ENABLED==='1' && route.group!=='后台') {
+    $('header [data-target=dictionary]').before('<a href="/dream-art" data-target="art">Art</a>');
+    $('footer [data-target=plans]').before('<a href="/dream-art">Dream Art</a>');
+  }
   if (live) $('img[src="/ui/assets/moon-mark.png"]').attr('src','/ui/assets/moon-mark.webp');
   screens[route.id] = {html: $('body').html(), theme: $('body').attr('class')};
   if (live && route.id==='result' && settings.DREAM_AI_ENABLED==='1') {
@@ -66,6 +70,26 @@ for (const route of Object.values(routes)) {
     $('main h2 + p,main blockquote').empty();
     screens.result.readingHtml=$('body').html();
   }
+}
+if(live && settings.DREAM_ART_ENABLED==='1'){
+  const $=load(screens.dictionary.html);
+  $('header .current').removeClass('current');
+  $('header [data-target=art]').addClass('current').attr('aria-current','page');
+  $('main').removeAttr('id').attr('class','gallery-main').html(`
+    <section class="art-intro"><h1>Dream Art</h1>
+    <p class="lead">Browse artwork people chose to share, or make an illustration from one of your own dreams.</p>
+    <div class="row"><a class="button gold" href="/dream-art?tab=create">Choose a dream to illustrate</a>
+    <a class="button" href="/dream-art?tab=mine">My artwork</a></div></section>
+    <div id="gallery-body"><h2>Shared dream artwork</h2><p role="status">Loading artwork…</p></div>`);
+  screens.art={theme:'inside',html:$('body').html()};
+  visibility.art={id:'art',path:'/dream-art',url:'/dream-art',access:'public',seo:'index',
+    title:'Dream Art – Explore AI-Generated Dream Illustrations',
+    description:'Browse dream artwork shared by other dreamers, or turn a dream from your journal into an AI-generated illustration.'};
+  liveViews.push('art');
+  $('main').html('<p role="status">Loading artwork…</p>').addClass('art-detail');
+  screens.shared={theme:'inside',html:$('body').html()};
+  visibility.shared={id:'shared',path:'/dreams',url:'/dreams',access:'public',seo:'noindex',title:'Shared Dream · Dream Interpreter'};
+  liveViews.push('shared');
 }
 await mkdir(target('public/ui/assets/'), {recursive: true});
 for (const name of await readdir(source('assets/'))) {

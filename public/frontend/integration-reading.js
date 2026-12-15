@@ -1,4 +1,4 @@
-import {element, note, select} from './dom.js';
+import {element, note, select, link} from './dom.js';
 import {api, resource, tab} from './integration-api.js';
 
 const topics=[
@@ -277,12 +277,72 @@ export async function connectResult({id, state, go, url, query}) {
   const journalLink = select('[data-target=entry]');
   if (journalLink && result.savedId) journalLink.href = url('entry', {entry: result.savedId});
   if (state.services.art) {
-    if (result.savedId) {
-      const art=element('a','Open dream art','button gold');
-      art.href=url('entry',{entry:result.savedId},'#art');
-      main.querySelector('.lead').after(art);
-    } else {
-      main.querySelector('.row')?.before(element('p','Save this dream to create a private AI illustration from your journal.','journal-note'));
+    const area=element('section',null,'dream-art result-art');
+    main.querySelector('.lead').after(area);
+    const create=element('button','Create dream art','button gold');
+    create.type='button';
+    const status=element('p','The illustration stays private. Creating it saves this dream and reading in your journal and uses one image credit.','art-status');
+    status.setAttribute('role','status');
+    const provider=state.account?(state.imageAllowance?.tier==='member'?'fal.ai':'Cloudflare Workers AI'):'Cloudflare Workers AI or fal.ai';
+    const info=element('small','By choosing Create dream art, you agree to send a description based on this dream to '+provider+'. ');
+    info.append(link('/privacy-policy','Privacy Policy'));
+    area.append(create,status,info);
+    const storage='illustrate-'+token;
+    async function show(job) {
+      if(job.status==='processing'){
+        area.replaceChildren(status);
+        status.textContent='Creating your dream artwork…';
+        setTimeout(async()=>{
+          try{await show(await api('art/'+resource(job.id)));}
+          catch{status.textContent='Check My artwork for the latest status.';area.append(link('/dream-art?tab=mine','My artwork'));}
+        },2200);return;
+      }
+      tab.drop(storage);
+      if(job.status!=='ready'){
+        status.textContent='Your illustration was not saved. No image credit was used.';
+        area.replaceChildren(status,link('/account?view=entry&entry='+resource(job.entryId)+'#art','Open dream'));return;
+      }
+      const img=element('img');
+      img.src='/api/art/'+resource(job.id)+'/image';img.alt='AI illustration of your dream';
+      const actions=element('div',null,'row');
+      actions.append(link(img.src+'?download=1','Download artwork'),link('/dream-art?tab=mine&art='+resource(job.id),'Sharing settings'));
+      area.replaceChildren(img,actions);
+    }
+    async function generate(){
+      if(create.disabled)return;
+      if(!state.account){
+        tab.put('artAfterGoogle',token);
+        return go('signin',{next:'illustrate'});
+      }
+      create.disabled=true;status.textContent='Preparing your illustration…';
+      try{
+        const requestKey=tab.get(storage)||crypto.randomUUID();
+        tab.put(storage,requestKey);
+        const saved=await api('interpretations/'+resource(token)+'/save','POST',{});
+        tab.drop('resultUntil');
+        if(saved.description!==result.result.details)throw Error('This entry has changed. Open your journal to illustrate the current version.');
+        const job=await api('art','POST',{entryId:saved.id,version:saved.updatedAt,style:'auto',consent:true,tier:state.imageAllowance.tier,requestKey});
+        if(!result.savedId)return go('saved',{reading:token},true);
+        await show(job);
+      }catch(error){
+        status.textContent=error.message;
+        create.disabled=false;
+        if(error.code!=='network')tab.drop(storage);
+      }
+    }
+    create.addEventListener('click',generate);
+    if(!state.account)status.textContent='Sign in with Google to create your illustration and save this reading privately. One image credit will be used.';
+    if(result.savedId){
+      const data=await api('art?entry='+resource(result.savedId));
+      const existing=data.items.find(a=>a.status==='processing'||a.status==='ready');
+      if(existing)await show(existing);
+    }
+    if(create.isConnected && state.account && !state.imageAllowance?.remaining){
+      area.replaceChildren(element('p','No image credits remaining.'),link('/subscription','Membership plans'));
+    }
+    if(state.account && tab.get('artResume')===token){
+      tab.drop('artResume');
+      if(create.isConnected)await generate();
     }
   }
   const save = select('[data-target=save-signin], [data-target=saved]');

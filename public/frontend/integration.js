@@ -3,6 +3,7 @@ import {api, tab} from './integration-api.js';
 import {connectEditor, connectResult} from './integration-reading.js';
 import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
 import {connectBilling} from './integration-billing.js';
+import {connectGallery} from './gallery.js';
 
 const accountScreens = new Set(['signin','save-signin','sent','save-sent']);
 const journalScreens = new Set(['journal','journal-empty','journal-none','deleted','entry','edit-entry','delete-entry','new','account-privacy','delete-account']);
@@ -15,7 +16,7 @@ export async function setupIntegration(context) {
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
-    const privateView=app.dataset.access==='account'||app.dataset.access==='session';
+    const privateView=app.dataset.access==='account'||app.dataset.access==='session'||id==='art'||id==='shared';
     const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login, .tiers button[data-target=monthly]') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
@@ -43,6 +44,10 @@ export async function setupIntegration(context) {
       if (!staffReady) return;
     }
     if (state.account) {
+      if(state.canReviewArt && state.galleryQueue){
+        const count=state.galleryQueue.pending+state.galleryQueue.reports;
+        if(count)for(const a of all('header [data-target=art]'))a.textContent='Art ('+count+')';
+      }
       for (const anchor of all('header [data-target=signin]')) {
         anchor.textContent = 'Account';
         anchor.href = url(state.mode==='production'?'signin':'journal');
@@ -56,6 +61,7 @@ export async function setupIntegration(context) {
         }
       }
     }
+    if(id==='art'||id==='shared')await connectGallery(integrated);
     if (location.pathname === '/') await connectEditor(integrated);
     if (location.pathname === '/dream-interpretation') await connectResult(integrated);
     if (select('#google-login')) await connectGoogle(integrated);

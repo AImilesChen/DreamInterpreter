@@ -2,6 +2,7 @@ import {assert,key,day,minute,allowanceWindow,monthlyImageAllowance} from '../ba
 import {artModels,styles} from './fal.mjs';
 import {Buffer} from 'node:buffer';
 
+import {artSafety} from './art-safety.mjs';
 const capacity=160_000_000;
 const owner=identity=>{
   assert(identity.account,401,'sign_in_required','Sign in to continue.');
@@ -26,13 +27,13 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
   async function list(identity,id) {
     const account=owner(identity);
     key(id);
-    const entry=await db.one('SELECT updated_at FROM journal WHERE id=? AND account_id=?',id,account);
+    const entry=await db.one('SELECT updated_at,description FROM journal WHERE id=? AND account_id=?',id,account);
     assert(entry,404,'entry_unavailable','This dream is unavailable.');
     await expire();
     const items=await db.all(`SELECT ${fields} FROM dream_art WHERE entry_id=? AND account_id=?
       AND status IN ('ready','processing') ORDER BY created_at DESC`,id,account);
     const allowance=await quota(account,now());
-    return {items,enabled:enabled && Boolean(artists[allowance.tier]),version:entry.updated_at,allowance};
+    return {items,enabled:enabled && Boolean(artists[allowance.tier]),version:entry.updated_at,allowance,safety:artSafety(entry.description)};
   }
   async function read(identity,id) {
     const account=owner(identity);
@@ -66,8 +67,9 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     const entry=await db.one('SELECT description,updated_at FROM journal WHERE id=? AND account_id=?',entryId,account);
     assert(entry,404,'entry_unavailable','This dream is unavailable.');
     assert(entry.updated_at===body.version,409,'entry_changed','The dream changed. Reopen it to check the text.');
-    assert(!/\b(nud[ei](?:ty)?|naked|porn\w*|sex(?:ual\w*)?|nsfw|erotic\w*|rape|incest|gore)\b|裸体|裸露|色情|性行为|性侵|强奸|血腥/iu.test(entry.description),
-      422,'filtered','Choose a non-explicit scene for your illustration.');
+    const safety=artSafety(entry.description);
+    assert(!safety?.blocked,422,'filtered','An illustration is unavailable for this scene. Your reading is still available. No image credit was used.');
+    const alternative=safety?.alternative;
     const time=now(),id=crypto.randomUUID(),today=Math.floor(time/day)*day;
     await expire();
     const q=await quota(account,time);
@@ -101,7 +103,7 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
       assert(recent.n<3,429,'rate_limited','Wait a minute before trying again.');
       assert(false,409,'art_unavailable','Reopen the dream or try again later.');
     }
-    const pending=finish(id,entry.description,body.style,artist);
+    const pending=finish(id,alternative||entry.description,body.style,artist);
     if (waitUntil) waitUntil(pending);
     else await pending;
     return read(identity,id);

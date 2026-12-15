@@ -123,6 +123,82 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
 const fakeJpeg=Buffer.from([255,216,255,...Array(1500).fill(17),255,217]).toString('base64');
 const draw=(entry,tier='free')=>({entryId:entry.id,version:entry.updatedAt,consent:true,style:'moonlight',tier,requestKey:crypto.randomUUID()});
 
+test('Gallery publishes only authorized fields and hides after two independent reports',async t=>{
+  const reviewerEmail='mod@example.test';
+  const {service,login,guest,db}=setup(t,{artists:{free:async()=>fakeJpeg},reviewerEmail});
+  const a=(await login(await guest())).identity,one=(await login(await guest(),'one@example.test')).identity;
+  const two=(await login(await guest(),'two@example.test')).identity,mod=(await login(await guest(),reviewerEmail)).identity;
+  const entry=await service.writeEntry(a,null,{description:'Private personal note.'});
+  const art=await service.art.start(a,draw(entry));
+  const g=service.gallery,visitor=await guest(),q=value=>new URLSearchParams(value);
+  const body={artId:art.id,version:entry.updatedAt,consent:true,artwork:true,title:'Moonrise',country:'US',story:'Hidden text',reading:'hidden reading',symbols:['water']};
+  assert.equal((await g.browse(q())).items.length,0);
+  await assert.rejects(g.submit(one,body),{status:404});
+  await assert.rejects(g.submit(a,{...body,consent:false}),{status:400});
+  const post=await g.submit(a,body);
+  assert.equal(post.status,'published');
+  const id=post.id;
+  const item=await g.detail(visitor,id);
+  for(const field of ['story','reading','country','account_id','email','art_id'])assert.equal(item[field]??null,null);
+  assert.deepEqual(item.symbols,['water']);
+  assert.equal((await g.browse(q('q=moon&sort=popular'))).items.length,1);
+  assert.equal((await g.browse(q('country=US'))).items.length,0);
+  assert.ok((await g.browse(q('date=2020-01-01'))).nearby);
+  assert.equal((await g.browse(q('sort=random'))).items[0].id,id);
+  assert.equal((await g.image(visitor,id)).toString('base64'),fakeJpeg);
+  assert.equal((await g.mine(one,q())).items.length,0);
+  assert.equal((await g.mine(a,q())).items[0].post,id);
+  await assert.rejects(g.withdraw(one,id),{status:404});
+  await assert.rejects(g.like(visitor,id,true),{status:401});
+  for(let n=0;n<2;n++)assert.equal((await g.like(one,id,true)).likes,1);
+  assert.equal((await g.like(one,id,false)).likes,0);
+  await assert.rejects(g.queue(one,q()),{status:403});
+  const report={reason:'Personal information',details:'Check title'};
+  await g.report(one,id,report);await g.report(one,id,report);
+  assert.equal((await g.detail(visitor,id)).title,'Moonrise');
+  await g.report(two,id,report);
+  assert.equal((await g.browse(q())).items.length,0);
+  await assert.rejects(g.image(visitor,id),{status:404});
+  await assert.rejects(g.detail(one,id),{status:404});
+  await assert.rejects(g.image(a,id,true),{status:403});
+  assert.ok(await g.image(mod,id,true));
+  const alerts=(await g.queue(mod,q('queue=reports'))).items[0].reports;
+  assert.deepEqual({...await g.counts(mod)},{pending:0,reports:1});
+  assert.equal(alerts.length,2);
+  await assert.rejects(g.decide(one,id,'dismiss',alerts.map(r=>r.id)),{status:403});
+  await g.decide(mod,id,'dismiss',alerts.map(r=>r.id));
+  assert.ok(await g.detail(visitor,id));
+  await g.withdraw(a,id);
+  await assert.rejects(g.image(visitor,id),{status:404});
+  assert.equal((await db.one('SELECT count(*) n FROM gallery_reports')).n,0);
+  const flag=await g.submit(a,{...body,title:'Private address me@example.test',shareText:true,shareCountry:true});
+  assert.equal(flag.status,'pending');
+  assert.deepEqual({...await g.counts(mod)},{pending:1,reports:0});
+  assert.equal((await g.queue(mod,q())).items[0].story,body.story);
+  await g.decide(mod,flag.id,'approve');
+  assert.equal((await g.detail(visitor,flag.id)).country,'US');
+  await service.deleteEntry(a,entry.id);
+  await assert.rejects(g.detail(visitor,flag.id),{status:404});
+  assert.equal((await db.one('SELECT count(*) n FROM gallery_posts')).n,0);
+});
+
+test('Image generation preserves safe scenes and never forwards flagged source material',async t=>{
+  const {artSafety}=await import('../cloudflare/art-safety.mjs');
+  const {readingContext}=await import('../cloudflare/reading-context.mjs');
+  assert.equal(artSafety('A blood moon above a violent storm.'),null);
+  assert.match(readingContext('A snake in a lake'),/Snake:.*Water:/);
+  assert.equal(readingContext('A golden door.'),'');
+  let sent;
+  const {service,login,guest}=setup(t,{artists:{free:async text=>{sent=text;return fakeJpeg;}}});
+  const i=(await login(await guest())).identity;
+  const entry=await service.writeEntry(i,null,{description:'A bloody wound by a river at night.'});
+  await service.art.start(i,{...draw(entry),style:'auto'});
+  assert.match(sent,/river.*night/);
+  assert.doesNotMatch(sent,/wound|bloody/);
+  assert.equal((await service.getEntry(i,entry.id)).description,entry.description);
+  assert.equal((await service.status(i)).allowance.remaining,1);
+});
+
 test('Art requests remain private and independent of readings across save, download and deletion',async t=>{
   let calls=0;
   const {service,login,guest,db}=setup(t,{artists:{free:async()=>{calls++;return fakeJpeg;}}});
@@ -253,7 +329,7 @@ test('Artists validate inline JPEG, private request headers and provider selecti
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
-  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql']) {
+  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql']) {
     sqlite.exec(readFileSync(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8'));
   }
   const binding={

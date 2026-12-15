@@ -63,6 +63,26 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (visitor !== identity.visitor) headers['Set-Cookie'] = cookie(visitorCookie, identity.visitor, 60 * 60 * 24 * 90, secure);
 
       const action = method + ' ' + path;
+      if(parts[0]==='gallery' && service.gallery){
+        const g=service.gallery, q=new URL(request.url).searchParams;
+        const [,id,op]=parts;
+        if(action==='GET gallery')return reply(await g.browse(q));
+        if(action==='POST gallery')return reply(await g.submit(identity,body),201);
+        if(action==='GET gallery/mine')return reply(await g.mine(identity,q));
+        if(action==='GET gallery/review')return reply(await g.queue(identity,q));
+        if(parts.length===2 && method==='GET')return reply(await g.detail(identity,id));
+        if(parts.length===2 && method==='DELETE')return reply(await g.withdraw(identity,id));
+        if(parts.length===3){
+          if(method==='GET' && ['image','preview'].includes(op)){
+            const data=await g.image(identity,id,op==='preview');
+            return new Response(data,{headers:{...headers,'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff',
+              'Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'"}});
+          }
+          if(op==='like' && ['POST','DELETE'].includes(method))return reply(await g.like(identity,id,method==='POST'));
+          if(op==='report' && method==='POST')return reply(await g.report(identity,id,body),201);
+          if(op==='review' && method==='POST')return reply(await g.decide(identity,id,body.action,body.reportIds));
+        }
+      }
       if (parts[0]==='art' && service.art) {
         const [,artId,operation]=parts;
         const url=new URL(request.url);
