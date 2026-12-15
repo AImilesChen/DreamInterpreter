@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {connectD1} from '../cloudflare/d1.mjs';
 import {createD1Service} from '../cloudflare/service.mjs';
 import {createD1Billing} from '../cloudflare/billing.mjs';
-import {openAiModel,cloudflareMailer} from '../cloudflare/providers.mjs';
+import {deepSeekModel,openAiModel,cloudflareMailer} from '../cloudflare/providers.mjs';
 import {agreementVersion} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 
@@ -50,6 +50,51 @@ function setup(t,options={}) {
   return {db,service,billing,guest,login};
 }
 const dream = () => ({requestKey:crypto.randomUUID(),dream:'A fictional lake dream.'});
+
+test('DeepSeek requires consent, preserves credit on errors and bounds daily calls across visitors',async t=>{
+  const env={DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'};
+  assert.equal(deepSeekModel({...env,DREAM_AI_ENABLED:'0'}),null);
+  assert.equal(deepSeekModel({...env,DEEPSEEK_API_KEY:''}),null);
+  let calls=0;
+  const reading={summary:'A',symbols:'B',scenes:'C',emotion:'D',questions:'E',details:'fake',extra:true};
+  const model=deepSeekModel(env,async (url,request)=>{
+    calls++;
+    const body=JSON.parse(request.body);
+    assert.equal(url,'https://api.deepseek.com/chat/completions');
+    assert.equal(request.headers.Authorization,'Bearer fixture');
+    assert.equal(body.messages[1].content,dream().dream);
+    assert.equal(body.response_format.type,'json_object');
+    assert.equal(body.thinking.type,'disabled');
+    if (calls===1) return new Response('private provider failure',{status:503});
+    return Response.json({choices:[{finish_reason:'stop',message:{content:calls===2?'{}':JSON.stringify(reading)}}],
+      usage:{prompt_tokens:50,completion_tokens:30,prompt_cache_hit_tokens:10}});
+  });
+  let time=Date.UTC(2026,11,15);
+  const {guest,service,db}=setup(t,{local:false,production:true,model,dailyLimit:3,now:()=>time});
+  const visitor=await guest(), other=await guest();
+  const submit=()=>({...dream(),consent:true});
+  await assert.rejects(service.interpret(visitor,dream()),{code:'consent_required'});
+  assert.equal(calls,0);
+  for (let i=0;i<2;i++) {
+    assert.equal((await service.interpret(visitor,submit())).status,'failed');
+    assert.equal((await service.status(visitor)).allowance.remaining,1);
+  }
+  const input=submit();
+  const result=await service.interpret(visitor,input);
+  assert.equal(result.status,'ready');
+  assert.equal(result.result.details,input.dream);
+  assert.equal(result.result.extra,undefined);
+  assert.equal((await service.interpret(visitor,input)).id,result.id);
+  assert.equal(JSON.parse((await db.one('SELECT usage FROM interpretations WHERE id=?',result.id)).usage).inputTokens,50);
+  assert.equal((await service.status(visitor)).allowance.remaining,0);
+  await assert.rejects(service.getResult(other,result.id),{status:404});
+  await assert.rejects(service.interpret(other,submit()),{code:'daily_limit'});
+  assert.equal(calls,3);
+  time=result.expiresAt;
+  await assert.rejects(service.getResult(visitor,result.id),{status:404});
+  await assert.rejects(service.interpret(visitor,submit()),{code:'free_used'});
+  assert.equal((await service.interpret(other,submit())).status,'ready');
+});
 
 test('production content release accepts support but never falls back to demo providers',async t=>{
   const {guest,service,db}=setup(t,{local:false,production:true});

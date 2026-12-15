@@ -15,8 +15,8 @@ export async function setupIntegration(context) {
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
-    // Reading the catalogue and matching a note need no visitor identity or network call.
-    const state = context.contentOnly ? {
+    // Only the live AI editor needs a session before the first submission.
+    const state = context.contentOnly && !select('#deepseek-consent') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
     const integrated = {...context,state};

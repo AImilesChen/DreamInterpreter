@@ -44,7 +44,7 @@ export default async function Page(props) {
       data-screen={id} data-route={path} data-access={route.access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
-      <div className="screen-content" dangerouslySetInnerHTML={{__html: screen.html}} />
+      <div className="screen-content" dangerouslySetInnerHTML={{__html: screen.readingHtml && query.example!=='train' ? screen.readingHtml : screen.html}} />
       {!productionBuild && (demoEnabled || cloudflareBuild) && <aside className="preview-bar" aria-label="Preview">
         <span>{cloudflareBuild ? 'Staging preview · Use sample data' : integrationEnabled && !fixture ? 'Local integration · Use sample data' : 'Local demo · Use sample data'}</span>
         {demoEnabled && !cloudflareBuild && <a href="/ui-review">Review states</a>}

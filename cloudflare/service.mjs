@@ -21,7 +21,7 @@ function accountId(identity) {
 }
 
 export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,
-  sendLogin, stripe, production=false, staffEmails = new Set(), now = Date.now} = {}) {
+  sendLogin, stripe, production=false, dailyLimit=100, staffEmails = new Set(), now = Date.now} = {}) {
   async function identify(visitorId, token) {
     const old = /^[a-f0-9-]{36}$/.test(visitorId || '') && await db.one('SELECT id FROM visitors WHERE id=?', visitorId);
     const visitor = old?.id || newId();
@@ -121,7 +121,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return job;
   }
   function resultView(row) {
-    return {id:row.id,status:row.status,result:row.output?JSON.parse(row.output):null,
+    return {id:row.id,status:row.status,expiresAt:row.expires_at,result:row.output?JSON.parse(row.output):null,
       savedId:row.saved_entry_id,model:row.model,canRetry:row.status==='failed'};
   }
   async function interpret(identity,payload) {
@@ -130,20 +130,26 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const entry = payload.entryId ? key(payload.entryId) : null;
     const account = identity.account?.id || null;
     assert(model,503,'ai_unavailable','Dream interpretation is currently unavailable.');
+    if (production) {
+      assert(payload.consent===true,400,'consent_required','Confirm your age and agree to AI processing before submitting.');
+      assert(Number.isSafeInteger(dailyLimit) && dailyLimit>0,503,'ai_unavailable','Dream interpretation is currently unavailable.');
+    }
     if (entry) await getEntry(identity,entry);
     const time = now();
     const quota = await allowance(identity,time,await planRow(identity));
     const filter = quotaFilter(identity,quota);
     const id = newId();
+    const today = Math.floor(time/day)*day;
+    const withinBudget = production ? 'AND (SELECT count(*) FROM interpretations WHERE created_at>=?)<?' : '';
     const reservation = await db.batch([
       expireProcessing(time),
       [`INSERT OR IGNORE INTO interpretations(id,client_key,visitor_id,account_id,source_entry_id,quota_key,status,dream,created_at,expires_at)
        SELECT ?,?,?,?,?,?,'processing',?,?,? WHERE (SELECT count(*) FROM interpretations WHERE ${filter.sql})<?
-       AND (SELECT count(*) FROM interpretations WHERE visitor_id=? AND created_at>?)<6
+       AND (SELECT count(*) FROM interpretations WHERE visitor_id=? AND created_at>?)<6 ${withinBudget}
        AND (? IS NULL OR EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?))
        AND (? = 1 OR EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?))`,
        id,request,identity.visitor,account,entry,quota.key,dream,time,time+day,...filter.args,quota.limit,
-       identity.visitor,time-minute,entry,entry,account,quota.limit,account,time],
+       identity.visitor,time-minute,...(production?[today,dailyLimit]:[]),entry,entry,account,quota.limit,account,time],
     ]);
     if (!reservation[1].meta.changes) {
       const duplicate = await db.one('SELECT id FROM interpretations WHERE visitor_id=? AND client_key=?',identity.visitor,request);
@@ -155,6 +161,10 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       if (entry) await getEntry(identity,entry);
       const attempts = await db.one('SELECT count(*) AS n FROM interpretations WHERE visitor_id=? AND created_at>?',identity.visitor,time-minute);
       assert(attempts.n<6,429,'rate_limited','Too many interpretation requests. Try again later.');
+      if (production) {
+        const total=await db.one('SELECT count(*) AS n FROM interpretations WHERE created_at>=?',today);
+        assert(total.n<dailyLimit,429,'daily_limit','Today’s AI readings are fully booked. Please try again after midnight UTC.');
+      }
       throw new ApiError(409,quota.limit===1?'free_used':'allowance_exhausted','No interpretations are available.');
     }
     let output;

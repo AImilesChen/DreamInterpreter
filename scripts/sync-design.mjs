@@ -7,8 +7,10 @@ import {createRequire} from 'node:module';
 const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
 const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
 const liveViews=[...Object.values(defaults).filter(id=>id!=='admin-denied'),'result','contact-privacy','received','cookies','cookie-confirm'];
-if (live && ['DREAM_EMAIL_ENABLED','DREAM_AI_ENABLED','DREAM_CHECKOUT_ENABLED'].some(k=>settings[k]!=='0')) {
-  throw new Error('Review live provider, retention and policy settings before enabling accounts, AI or payment.');
+if (live && (['DREAM_EMAIL_ENABLED','DREAM_CHECKOUT_ENABLED'].some(k=>settings[k]!=='0') ||
+  !['0','1'].includes(settings.DREAM_AI_ENABLED) ||
+  (settings.DREAM_AI_ENABLED==='1' && settings.DREAM_AI_MODEL!=='deepseek-flash'))) {
+  throw new Error('Review live provider, retention and policy settings before changing providers or enabling accounts or payment.');
 }
 
 const design = new URL('../docs/design/', import.meta.url);
@@ -55,6 +57,11 @@ for (const route of Object.values(routes)) {
   if (live) preparePublicScreen($,route.id,visibility,settings);
   if (live) $('img[src="/ui/assets/moon-mark.png"]').attr('src','/ui/assets/moon-mark.webp');
   screens[route.id] = {html: $('body').html(), theme: $('body').attr('class')};
+  if (live && route.id==='result' && settings.DREAM_AI_ENABLED==='1') {
+    $('main .eyebrow').text('Your reading');
+    $('main h2 + p,main blockquote').empty();
+    screens.result.readingHtml=$('body').html();
+  }
 }
 await mkdir(target('public/ui/assets/'), {recursive: true});
 for (const name of await readdir(source('assets/'))) {

@@ -29,9 +29,24 @@ function policyPage($,sections) {
 }
 
 export function preparePublicScreen($,id,routes,settings) {
+  const ai=settings.DREAM_AI_ENABLED==='1';
   $('form').attr('action',routes[id].path);
   $('input[type=email]').removeAttr('value');
-  if (id==='privacy'||id==='terms') policyPage($,id==='privacy'?privacy:terms);
+  if (id==='privacy'||id==='terms') {
+    const sections=[...(id==='privacy'?privacy:terms)];
+    if (ai && id==='privacy') {
+      sections[1]=['Your dream and AI processing','Your draft stays in this tab until submission. With your consent, our server sends the submitted text to DeepSeek in China for an AI reading. This may involve a transfer outside your country, where data protections can differ. Leave out names, contact details, health information and other sensitive data. The example and dictionary work without sending your dream to DeepSeek.'];
+      sections[4]=['Storage and retention','Cloudflare hosts our database. A visitor cookie lasts up to 90 days to check access and limit free readings. Results are accessible for 24 hours. A daily job clears expired dream text and readings from the active database within another 24 hours. It removes anonymous request records, including token counts, after 90 days, keyed rate counters after a day and support messages after 30 days. Provider logs and backups follow separate schedules.'];
+      sections.push(['Your consent','You can skip AI and use the dictionary. Closing the tab clears local access to your result. Clearing browser data does not withdraw a submission already sent. Contact us to withdraw consent or request deletion. Withdrawal does not affect earlier processing. DeepSeek may retain inputs and outputs under its own terms.']);
+    }
+    if (ai && id==='terms') {
+      sections[2]=['Your content','You keep your rights to your writing. Only submit text you can share. We process it with DeepSeek to generate a reading. AI can make mistakes. Use the result for reflection only. Avoid sensitive or identifying details.'];
+      sections[3]=['Availability','One complete AI reading is free per visitor, subject to daily capacity. Results are available in the same tab for 24 hours. Dictionary entries, guides and the sample remain free. Accounts and subscriptions are not open.'];
+    }
+    policyPage($,sections);
+    if (ai && id==='privacy') $('.reader article').append('<p><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek Privacy Policy</a></p>');
+  }
+  if (id==='cookies') $('main p').first().text('Essential storage keeps your draft in this tab and protects access to readings and support. Optional analytics are off.');
   if (id==='contact'||id==='contact-privacy') {
     $('form textarea').empty().attr('maxlength','2000');
     $('main .note div').text('For adults 18+. This form sends your email and message to the site operator. See the Privacy Policy for details.');
@@ -50,10 +65,29 @@ export function preparePublicScreen($,id,routes,settings) {
     $('.tiers').nextAll().remove();
     $('.tiers section').first().find('ul').html('<li>Dream Dictionary and guides</li><li>Private, in-browser symbol matching</li><li>Example interpretation</li>');
     $('.tiers a[data-target=home]').attr('href','/dream-dictionary').text('Browse the dictionary');
+    if (ai) {
+      $('.tiers section').first().find('ul').html('<li>One complete AI interpretation</li><li>Dream Dictionary and guides</li><li>Example interpretation</li>');
+      $('.tiers a[data-target=home]').attr('href','/#interpret').text('Try a free interpretation');
+    }
     $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith('<span class="button">Coming soon</span>');
     $('main').append('<p id="refunds">Planned prices in US dollars. Paid memberships are not yet available. <a href="/terms#s4">Cancellations and refunds</a></p>');
   }
-  if (settings.DREAM_AI_ENABLED!=='1') {
+  if (ai && id==='home') {
+    $('#dream').attr('maxlength','2000');
+    $('#hint').text('Leave out names, addresses and sensitive details.');
+    $('#example span').text('View example');
+    $('#status').before('<label class="ai-consent"><input type="checkbox" id="deepseek-consent" required autocomplete="off"><span>I’m 18+ and agree to send my dream to DeepSeek in China for AI interpretation. <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></span></label>');
+    $('.notice').html('One free interpretation · No account or card required<small>Leave out personal and sensitive details. Your reading is available in this tab for 24 hours.</small>');
+    $('.step p').last().text('Look up a symbol in the dictionary or write down a question you want to revisit.');
+    $('details').each((_,el)=>{
+      if ($(el).find('summary').text().includes('Who can see')) $(el).find('p').text('Your draft stays in this tab. When you submit, we send the text to DeepSeek in China. The result is available in this tab for 24 hours. Avoid identifying or sensitive details.');
+    });
+  }
+  if (ai && id==='result') {
+    $('main .eyebrow').text('Example reading');
+    $('main [data-target=home]').text('Back to the interpreter');
+  }
+  if (!ai) {
     if (id==='home') {
       routes.home.title='Dream Interpreter – Explore Dream Symbols and Meanings';
       routes.home.description='Explore your dream with a private symbol search, a sample reading and practical guides to dream meanings, emotions and recurring themes.';

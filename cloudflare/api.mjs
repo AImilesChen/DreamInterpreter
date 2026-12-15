@@ -4,7 +4,7 @@ import {ApiError, assert, day, minute} from '../backend/policy.mjs';
 import {connectD1} from './d1.mjs';
 import {createD1Service} from './service.mjs';
 import {createD1Billing} from './billing.mjs';
-import {openAiModel,cloudflareMailer} from './providers.mjs';
+import {openAiModel,deepSeekModel,cloudflareMailer} from './providers.mjs';
 
 const privateHeaders={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
 const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/support',8],['/api/billing/orders',12]]);
@@ -41,7 +41,8 @@ export async function handleApi(request,env) {
     const stripe=production?null:stripeTestAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true});
     const staffEmails=new Set((production?'':env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
     const options={local,production,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
-    if (!local) options.model=production?null:openAiModel(env);
+    if (!local) options.model=production?deepSeekModel(env):openAiModel(env);
+    if (production) options.dailyLimit=Number(env.DREAM_AI_DAILY_LIMIT||100);
     return await makeHandler({service:createD1Service(db,options),billing:createD1Billing(db,options),
       origin,secure:origin.startsWith('https://'),local})(request,url.pathname.slice(5).split('/').filter(Boolean));
   } catch(error) {
@@ -61,6 +62,7 @@ export async function purge(env) {
     ['DELETE FROM sessions WHERE expires_at<=?',time],
     ['DELETE FROM rate_windows WHERE window_start<=?',time-day],
     ...(env.DREAM_MODE==='production' ? [
+      ['DELETE FROM interpretations WHERE account_id IS NULL AND expires_at IS NOT NULL AND created_at<=?',time-90*day],
       ["DELETE FROM support_requests WHERE type<>'refund' AND created_at<=?",time-30*day],
       [`DELETE FROM visitors WHERE created_at<=?
         AND NOT EXISTS (SELECT 1 FROM support_requests WHERE visitor_id=visitors.id)

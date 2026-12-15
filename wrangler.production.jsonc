@@ -20,7 +20,8 @@
     "DREAM_EMAIL_FROM": "support@dreaminterpretation.online",
     "DREAM_EMAIL_ENABLED": "0",
     "DREAM_AI_MODEL": "deepseek-flash",
-    "DREAM_AI_ENABLED": "0",
+    "DREAM_AI_ENABLED": "1",
+    "DREAM_AI_DAILY_LIMIT": "100",
     "DREAM_CHECKOUT_ENABLED": "0"
   },
   "d1_databases": [

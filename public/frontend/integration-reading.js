@@ -1,6 +1,16 @@
 import {element, note, select} from './dom.js';
 import {api, resource, tab} from './integration-api.js';
 
+const topics=[
+  [/\b(snakes?|serpents?)\b/i,'Snake dreams','/dream-dictionary/snake'],
+  [/\b(water|rain|lake|river|ocean|sea|waves?|flood\w*|swim\w*)\b/i,'Water dreams','/dream-dictionary/water'],
+  [/\b(teeth|tooth|dentist)\b/i,'Teeth dreams','/dream-dictionary/teeth'],
+  [/\b(chased|chasing|pursued|running away)\b/i,'Being chased','/dream-scenarios/being-chased'],
+  [/\b(fall|fell|falling)\b/i,'Falling','/dream-scenarios/falling'],
+  [/\b(afraid|scared|fear|terrified)\b/i,'Feeling afraid','/dream-emotions/feeling-afraid'],
+  [/\b(repeating|again|recurring)\b/i,'Recurring dreams','/dream-themes/recurring-dreams'],
+];
+
 export function connectEditor({id, state, go}) {
   const field = select('#dream');
   if (!field) return;
@@ -9,6 +19,7 @@ export function connectEditor({id, state, go}) {
   const button = form.querySelector('[type=submit]');
   const example = select('#example');
   const dialog = form.querySelector('dialog');
+  const consent = select('#deepseek-consent');
   const draft = tab.get('draft');
   if (draft !== null) field.value = draft;
   field.setAttribute('aria-describedby', 'hint status');
@@ -30,7 +41,7 @@ export function connectEditor({id, state, go}) {
   hint.append(count);
   function update() {
     count.textContent = ' · ' + field.value.length + ' / ' + state.characterLimit + ' characters';
-    example.querySelector('span').textContent = field.value.trim() ? 'Read an example' : 'Try an example';
+    if (!consent) example.querySelector('span').textContent = field.value.trim() ? 'Read an example' : 'Try an example';
   }
   update();
   field.addEventListener('input', () => {
@@ -38,10 +49,11 @@ export function connectEditor({id, state, go}) {
     else tab.drop('draft');
     form.classList.remove('error', 'over');
     field.removeAttribute('aria-invalid');
-    if (!tab.get('request')) status.textContent = '';
+    if (!tab.get('request') && !button.disabled) status.textContent = '';
     update();
   });
   example.addEventListener('click', () => {
+    if (consent) return go('result',{example:'train'});
     if (field.value.trim()) return dialog.showModal();
     field.value = dialog.querySelector('p').textContent;
     field.dispatchEvent(new Event('input'));
@@ -63,6 +75,20 @@ export function connectEditor({id, state, go}) {
   }
 
   const text = button.lastChild;
+  if (consent && (!state.services.ai || (!state.allowance.remaining && !tab.get('request')))) {
+    button.disabled = true;
+    field.readOnly = true;
+    consent.closest('label').remove();
+    status.textContent = !state.services.ai ? 'AI readings are temporarily unavailable. You can still view the example.' :
+      'Your free reading has been used. You can still explore the dictionary. ';
+    if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
+      const link=element('a','View your reading');
+      link.href='/dream-interpretation?view=result';
+      status.append(link);
+    }
+    select('.notice').textContent='The example and dictionary are always free.';
+    return;
+  }
   if (state.mode==='production' && !state.services.ai) {
     const panel=element('section',undefined,'local-reading');
     panel.tabIndex=-1;
@@ -71,15 +97,6 @@ export function connectEditor({id, state, go}) {
     field.addEventListener('input',()=>{panel.hidden=true;});
     const sample=element('a','Read the train dream example');
     sample.href='/dream-interpretation?view=result&example=train';
-    const topics=[
-      [/\b(snakes?|serpents?)\b/i,'Snake dreams','/dream-dictionary/snake'],
-      [/\b(water|rain|lake|river|ocean|sea|waves?|flood\w*|swim\w*)\b/i,'Water dreams','/dream-dictionary/water'],
-      [/\b(teeth|tooth|dentist)\b/i,'Teeth dreams','/dream-dictionary/teeth'],
-      [/\b(chased|chasing|pursued|running away)\b/i,'Being chased','/dream-scenarios/being-chased'],
-      [/\b(fall|fell|falling)\b/i,'Falling','/dream-scenarios/falling'],
-      [/\b(afraid|scared|fear|terrified)\b/i,'Feeling afraid','/dream-emotions/feeling-afraid'],
-      [/\b(repeating|again|recurring)\b/i,'Recurring dreams','/dream-themes/recurring-dreams'],
-    ];
     form.addEventListener('submit',event=>{
       event.preventDefault();
       if (!field.value.trim()) {status.textContent='Add a few details or try the example.';field.focus();return;}
@@ -113,6 +130,7 @@ export function connectEditor({id, state, go}) {
     field.focus();
   };
   if (tab.get('request')) {
+    if (consent) consent.required=false;
     text.textContent = 'Check status';
     status.textContent = 'Your interpretation may still be processing. Check its status before trying again.';
   }
@@ -135,9 +153,10 @@ export function connectEditor({id, state, go}) {
     try {
       const result = checking
         ? await api('interpretations/by-key/' + resource(requestKey))
-        : await api('interpretations', 'POST', {requestKey, dream: field.value, entryId: tab.get('draftEntry')});
+        : await api('interpretations', 'POST', {requestKey, dream: field.value, entryId: tab.get('draftEntry'),consent:consent?.checked});
       if (result.status === 'ready') {
         tab.put('result', result.id);
+        if (consent) tab.put('resultUntil', String(result.expiresAt));
         for (const name of ['draft','request','draftEntry']) tab.drop(name);
         go('result');
       } else if (result.status === 'failed') {
@@ -151,13 +170,15 @@ export function connectEditor({id, state, go}) {
     } catch (error) {
       if (error.code === 'network') retry = 'Check status';
       else tab.drop('request');
-      if (error.code === 'free_used') go('paywall');
+      if (error.code === 'free_used' && consent) status.textContent='Your free interpretation has been used. You can still explore the dictionary.';
+      else if (error.code === 'free_used') go('paywall');
       else if (error.code === 'allowance_exhausted') go('exhausted');
       else {
         if (error.code === 'result_unavailable') retry = 'Try again';
         validation(error.message);
       }
     } finally {
+      if (consent) consent.required=!tab.get('request');
       text.textContent = retry;
       field.readOnly = false;
       button.disabled = false;
@@ -200,6 +221,21 @@ export async function connectResult({id, state, go, url, query}) {
   }
   main.querySelector('blockquote').replaceChildren(element('small', 'Questions to reflect on'),
     document.createTextNode(result.result.questions));
+  if (state.mode==='production') {
+    main.querySelector('.lead').textContent='AI-generated for reflection. Available in this tab for 24 hours after submission.';
+    const related=element('nav',undefined,'reading-topics');
+    related.setAttribute('aria-label','Related dream meanings');
+    for (const [pattern,label,href] of topics) {
+      if (!pattern.test(result.result.details)) continue;
+      const link=element('a',label);
+      link.href=href;
+      related.append(link);
+    }
+    const guide=element('a','How to interpret your dreams');
+    guide.href='/dream-guides/how-to-interpret-dreams';
+    related.append(guide);
+    main.querySelector('blockquote').after(related);
+  }
   const journalLink = select('[data-target=entry]');
   if (journalLink && result.savedId) journalLink.href = url('entry', {entry: result.savedId});
   const save = select('[data-target=save-signin], [data-target=saved]');
