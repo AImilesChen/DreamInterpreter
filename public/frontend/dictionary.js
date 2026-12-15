@@ -10,6 +10,7 @@ export function setupDictionary(select, all) {
   const input = select('#symbol');
   const output = select('#matches');
   const update = (mode, value) => {
+    if (mode !== 'search') input.value = '';
     const normalized = value.trim().toLowerCase();
     const matches = symbols.filter(symbol => {
       if (mode === 'letter') return symbol.key.startsWith(normalized);
@@ -17,7 +18,8 @@ export function setupDictionary(select, all) {
       return [symbol.title, ...symbol.aliases].some(word => word.toLowerCase().includes(normalized));
     });
     const message = document.createElement('p');
-    if (matches.length) message.textContent = normalized ? 'Results' : 'Browse all symbols';
+    if (matches.length) message.textContent = mode === 'category' ? 'Category · ' + value
+      : mode === 'letter' ? 'Starts with ' + value : normalized ? 'Results' : 'Browse all symbols';
     else if (mode === 'letter') message.textContent = 'No published symbols begin with ' + value + ' yet.';
     else if (mode === 'category') message.textContent = 'No published symbols are available in this category yet.';
     else message.textContent = 'No symbols match “' + value + '”. Try another spelling or search for a shorter word.';

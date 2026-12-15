@@ -25,7 +25,7 @@ function policyPage($,sections) {
     aside.append($('<a>').attr('href','#s'+i).text(heading));
     article.append($('<h2>').attr('id','s'+i).text(heading),$('<p>').text(text));
   });
-  article.append('<a href="/contact">Contact</a> · <a href="/?view=cookies">Cookie settings</a>');
+  article.append('<p><a href="mailto:support@dreaminterpretation.online">support@dreaminterpretation.online</a></p><a href="/contact">Contact</a> · <a href="/?view=cookies">Cookie settings</a>');
 }
 
 export function preparePublicScreen($,id,routes,settings) {
@@ -35,6 +35,7 @@ export function preparePublicScreen($,id,routes,settings) {
   if (id==='contact'||id==='contact-privacy') {
     $('form textarea').empty().attr('maxlength','2000');
     $('main .note div').text('For adults 18+. This form sends your email and message to the site operator. See the Privacy Policy for details.');
+    $('main').append('<p>Prefer email? <a href="mailto:support@dreaminterpretation.online">support@dreaminterpretation.online</a></p>');
   }
   if (id==='received') $('main p').text('Your message has been saved for review.');
   if (id==='cookie-confirm') $('main p').text('You can change your choice at any time.');

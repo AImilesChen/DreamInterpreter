@@ -1,5 +1,6 @@
 .app-screen { min-height: 100vh; }
 .screen-content { display: contents; }
+.app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
 .local-reading {max-width: min(100%, 720px); margin: 16px auto; padding: 20px; border:1px solid #8999b5; background:#091932ed; border-radius:18px; text-align:left; scroll-margin:32px}
 .local-reading h2 {font-size:26px; margin:0 0 8px}
 .local-reading a {display:block;color:#ffdfa3;text-decoration:underline;padding:10px 0}
