@@ -1,0 +1,53 @@
+import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
+import {load} from 'cheerio';
+import {defaults, viewUrl} from '../lib/routes.mjs';
+
+const design = new URL('../docs/design/', import.meta.url);
+const source = file => new URL(file, design);
+const root = new URL('../', import.meta.url);
+const target = file => new URL(file, root);
+const routes = JSON.parse(await readFile(source('system/routes.json'), 'utf8'));
+const screens = {};
+const visibility = {};
+for (const route of Object.values(routes)) {
+  route.path = route.route === '全站弹层' ? '/' : route.route;
+  if (!Object.hasOwn(defaults, route.path)) throw new Error('Missing route: ' + route.path);
+  visibility[route.id] = {...route, url: viewUrl(routes, route.id)};
+}
+
+for (const route of Object.values(routes)) {
+  const $ = load(await readFile(source('screens/' + route.id + '.html'), 'utf8'));
+  $('a').each((_, element) => {
+    const link = $(element);
+    const matched = /^([a-z0-9-]+)\.html(#[a-z0-9-]+)?$/i.exec(link.attr('href'));
+    if (matched) {
+      if (!Object.hasOwn(visibility, matched[1])) throw new Error('Missing screen ' + matched[1]);
+      link.attr('href', visibility[matched[1]].url + (matched[2] || ''));
+      link.attr('data-target', matched[1]);
+    }
+    if (link.attr('href')?.startsWith('../start.html')) link.remove();
+  });
+  $('img').each((_, element) => {
+    const img = $(element);
+    img.attr('src', img.attr('src').replace('../assets/', '/ui/assets/'));
+    if (img.hasClass('ico')) img.attr({width: '22', height: '22'});
+  });
+  $('footer > small').replaceWith('<small>dreaminterpretation.online</small>');
+  if (route.group === '后台') $('footer').html('<small>dreaminterpretation.online · Editorial workspace</small>');
+  $('form').attr({method: 'post', action: '/preview-unavailable'});
+  $('script').remove();
+  screens[route.id] = {html: $('body').html(), theme: $('body').attr('class')};
+}
+await mkdir(target('public/ui/assets/'), {recursive: true});
+for (const name of await readdir(source('assets/'))) {
+  if (/^(home-|direction-)/.test(name)) continue;
+  await cp(source('assets/' + name), target('public/ui/assets/' + name), {recursive: true});
+}
+await mkdir(target('public/ui/system/'), {recursive: true});
+await copyFile(source('tokens.css'), target('public/ui/tokens.css'));
+await copyFile(source('system/site.css'), target('public/ui/system/site.css'));
+await copyFile(source('assets/og-image.png'), target('public/og-image.png'));
+await writeFile(target('public/ui/routes.json'), JSON.stringify(visibility));
+await mkdir(target('generated/'), {recursive: true});
+await writeFile(target('generated/design.json'), JSON.stringify({screens, routes: visibility}));
+console.log('Imported', Object.keys(screens).length, 'reviewed UI states');

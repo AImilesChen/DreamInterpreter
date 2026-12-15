@@ -1,0 +1,32 @@
+.app-screen { min-height: 100vh; }
+.screen-content { display: contents; }
+.preview-bar {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 12px;
+  border: 1px solid var(--rule, #435571);
+  border-radius: 10px;
+  background: #081425f5;
+  color: #c5d1e2;
+  font: 13px/1.35 var(--ui, sans-serif);
+}
+.preview-bar a { display: flex; align-items: center; min-height: 44px; }
+.review-page { padding: 48px 0; }
+.review-page h1 { margin-top: 20px; }
+.slot-feedback { scroll-margin-top: 32px; }
+.terms-preview { font-size: 15px; }
+.app-screen[data-busy="true"] .composer { cursor: progress; }
+.app-screen[data-access="account"][data-demo="true"]:not([data-ready="true"]):not([data-fixture="true"]) main {
+  visibility: hidden;
+}
+.app-screen[data-integration="true"]:not([data-ready="true"]):is([data-access="staff"], [data-access="session"]) main {
+  visibility: hidden;
+}
+@media (max-width: 699px) {
+  .preview-bar { position: static; justify-content: space-between; border-radius: 0; border-width: 1px 0 0; }
+}

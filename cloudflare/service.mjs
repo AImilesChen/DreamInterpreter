@@ -1,0 +1,270 @@
+import {ApiError, agreementVersion, allowanceWindow, assert, characterLimit, cleanText, day,
+  emailAddress, key, minute, monthlyAllowance, plans} from '../backend/policy.mjs';
+import {sampleInterpretation} from '../backend/fixtures.mjs';
+
+const newId = () => crypto.randomUUID();
+async function digest(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2,'0')).join('');
+}
+function secretToken() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+    .replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+}
+function fictionalEmail(email) {
+  return /@example\.(?:com|org|net|test)$/.test(email);
+}
+function accountId(identity) {
+  assert(identity.account, 401, 'sign_in_required', 'Sign in to continue.');
+  return identity.account.id;
+}
+
+export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,
+  sendLogin, stripe, staffEmails = new Set(), now = Date.now} = {}) {
+  async function identify(visitorId, token) {
+    const old = /^[a-f0-9-]{36}$/.test(visitorId || '') && await db.one('SELECT id FROM visitors WHERE id=?', visitorId);
+    const visitor = old?.id || newId();
+    if (!old) await db.exec('INSERT INTO visitors VALUES (?,?)', visitor, now());
+    const account = token && await db.one(
+      'SELECT a.id,a.email FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.digest=? AND s.visitor_id=? AND s.expires_at>?',
+      await digest(token), visitor, now());
+    return {visitor, account: account ? {...account, staff: staffEmails.has(account.email) || (local && account.email === 'staff@example.test')} : null};
+  }
+
+  async function requestLogin(identity, address) {
+    const email = emailAddress(address);
+    const localMail = local && !sendLogin;
+    if (localMail) assert(fictionalEmail(email),400,'sample_email_required','Use an example.com or example.test address.');
+    else assert(sendLogin,503,'email_unavailable','Sign-in email is currently unavailable.');
+    const token = secretToken();
+    const time = now();
+    const expires = time + 15 * minute;
+    const changed = await db.exec(`INSERT INTO login_links(digest,email,visitor_id,created_at,expires_at)
+      SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM login_links WHERE created_at>? AND (email=? OR visitor_id=?)) < 5`,
+      await digest(token), email, identity.visitor, time, expires, time - 15 * minute, email, identity.visitor);
+    assert(changed,429,'rate_limited','Too many sign-in requests. Try again later.');
+    if (localMail) return {accepted:true,localToken:token};
+    await sendLogin(email,token);
+    return {accepted:true};
+  }
+
+  async function finishLogin(identity, token) {
+    assert(typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token),400,'invalid_login','This sign-in link is unavailable.');
+    const time = now();
+    const session = secretToken();
+    const hash = await digest(session);
+    const claim = await digest(token);
+    const results = await db.batch([
+      ['UPDATE login_links SET used_at=?,session_digest=? WHERE digest=? AND visitor_id=? AND used_at IS NULL AND expires_at>?',time,hash,claim,identity.visitor,time],
+      ['INSERT OR IGNORE INTO accounts SELECT ?,email,? FROM login_links WHERE digest=? AND session_digest=?',newId(),time,claim,hash],
+      ['DELETE FROM sessions WHERE (expires_at<=? OR visitor_id=?) AND EXISTS (SELECT 1 FROM login_links WHERE digest=? AND session_digest=?)',time,identity.visitor,claim,hash],
+      ['INSERT INTO sessions SELECT ?,a.id,l.visitor_id,? FROM login_links l JOIN accounts a ON a.email=l.email WHERE l.digest=? AND l.session_digest=?',hash,time + day*7,claim,hash],
+      [`UPDATE interpretations SET account_id=(SELECT account_id FROM sessions WHERE digest=?)
+        WHERE visitor_id=? AND account_id IS NULL AND EXISTS (SELECT 1 FROM sessions WHERE digest=?)`,hash,identity.visitor,hash],
+    ]);
+    assert(results[0].meta.changes,400,'invalid_login','This sign-in link expired or was already used.');
+    return session;
+  }
+  async function clearSession(token) {
+    if (token) await db.exec('DELETE FROM sessions WHERE digest=?',await digest(token));
+  }
+
+  const planRow = identity => identity.account
+    ? db.one('SELECT * FROM subscriptions WHERE account_id=?',identity.account.id)
+    : null;
+  function membershipView(plan) {
+    return plan ? {plan:plan.plan,status:plan.period_end<=now()?'ended':plan.status,
+      renews:!!plan.renews,periodEnd:plan.period_end,provider:plan.provider} : null;
+  }
+  function expireProcessing(time) {
+    return ["UPDATE interpretations SET status='failed' WHERE status='processing' AND created_at<=?",time - 2 * minute];
+  }
+  async function allowance(identity, time, plan) {
+    const account = identity.account?.id || null;
+    if (plan?.status === 'active' && plan.period_end > time) {
+      const window = allowanceWindow(plan.anchor_at,time);
+      return {limit:monthlyAllowance,resetsAt:window.end,key:'member:'+account+':'+window.start};
+    }
+    return {limit:1,resetsAt:null,key:'free:'+(account||identity.visitor)};
+  }
+  function quotaFilter(identity, quota) {
+    return quota.limit > 1
+      ? {sql:"quota_key=? AND status IN ('processing','ready')",args:[quota.key]}
+      : {sql:"quota_key LIKE 'free:%' AND status IN ('processing','ready') AND (account_id=? OR visitor_id=?)",
+        args:[identity.account?.id||null,identity.visitor]};
+  }
+  async function status(identity) {
+    const time = now();
+    await db.exec(...expireProcessing(time));
+    const plan = await planRow(identity);
+    const quota = await allowance(identity,time,plan);
+    const filter = quotaFilter(identity,quota);
+    const used = (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
+    return {mode:local?'local':'preview',account:identity.account,characterLimit,
+      agreementVersion,currency:'USD',plans,membership:membershipView(plan),
+      allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
+      services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe)}};
+  }
+
+  async function find(identity,id,byKey = false) {
+    const clause = byKey ? 'client_key=? AND visitor_id=?' : 'id=?';
+    const values = byKey ? [key(id),identity.visitor] : [key(id)];
+    const job = await db.one(`SELECT * FROM interpretations WHERE ${clause}
+      AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
+      AND (expires_at IS NULL OR expires_at>?)`,...values,identity.account?.id||null,identity.visitor,now());
+    assert(job,404,'result_unavailable','This interpretation is unavailable.');
+    return job;
+  }
+  function resultView(row) {
+    return {id:row.id,status:row.status,result:row.output?JSON.parse(row.output):null,
+      savedId:row.saved_entry_id,model:row.model,canRetry:row.status==='failed'};
+  }
+  async function interpret(identity,payload) {
+    const dream = cleanText(payload.dream,characterLimit,'Enter a dream within the character limit.');
+    const request = key(payload.requestKey);
+    const entry = payload.entryId ? key(payload.entryId) : null;
+    const account = identity.account?.id || null;
+    assert(model,503,'ai_unavailable','Dream interpretation is currently unavailable.');
+    if (entry) await getEntry(identity,entry);
+    const time = now();
+    const quota = await allowance(identity,time,await planRow(identity));
+    const filter = quotaFilter(identity,quota);
+    const id = newId();
+    const reservation = await db.batch([
+      expireProcessing(time),
+      [`INSERT OR IGNORE INTO interpretations(id,client_key,visitor_id,account_id,source_entry_id,quota_key,status,dream,created_at,expires_at)
+       SELECT ?,?,?,?,?,?,'processing',?,?,? WHERE (SELECT count(*) FROM interpretations WHERE ${filter.sql})<?
+       AND (SELECT count(*) FROM interpretations WHERE visitor_id=? AND created_at>?)<6
+       AND (? IS NULL OR EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?))
+       AND (? = 1 OR EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?))`,
+       id,request,identity.visitor,account,entry,quota.key,dream,time,time+day,...filter.args,quota.limit,
+       identity.visitor,time-minute,entry,entry,account,quota.limit,account,time],
+    ]);
+    if (!reservation[1].meta.changes) {
+      const duplicate = await db.one('SELECT id FROM interpretations WHERE visitor_id=? AND client_key=?',identity.visitor,request);
+      if (duplicate) {
+        const previous = await find(identity,duplicate.id);
+        assert(previous.dream===dream && previous.source_entry_id===entry,409,'idempotency_conflict','This request identifier has already been used.');
+        return resultView(previous);
+      }
+      if (entry) await getEntry(identity,entry);
+      const attempts = await db.one('SELECT count(*) AS n FROM interpretations WHERE visitor_id=? AND created_at>?',identity.visitor,time-minute);
+      assert(attempts.n<6,429,'rate_limited','Too many interpretation requests. Try again later.');
+      throw new ApiError(409,quota.limit===1?'free_used':'allowance_exhausted','No interpretations are available.');
+    }
+    let output;
+    try {output = await model(dream);}
+    catch {
+      await db.exec("UPDATE interpretations SET status='failed' WHERE id=? AND status='processing'",id);
+      return resultView(await db.one('SELECT * FROM interpretations WHERE id=?',id));
+    }
+    await db.batch([
+      expireProcessing(now()),
+      [`UPDATE interpretations SET status='ready',output=?,model=?,usage=? WHERE id=? AND status='processing'`,
+        JSON.stringify(output.result),output.model,output.usage?JSON.stringify(output.usage):null,id],
+      [`UPDATE interpretations SET saved_entry_id=?,expires_at=NULL WHERE id=? AND status='ready'
+        AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,entry,id,entry,account],
+    ]);
+    const result = await db.one('SELECT * FROM interpretations WHERE id=?',id);
+    return resultView(result);
+  }
+
+  function journalView(row) {
+    return {id:row.id,title:row.title,date:row.dream_date,description:row.description,updatedAt:row.updated_at,
+      latestInterpretationId:row.latest||null,interpretations:row.interpretations||0};
+  }
+  const journalSelect = `SELECT j.*,
+    (SELECT id FROM interpretations i WHERE i.saved_entry_id=j.id AND status='ready' ORDER BY created_at DESC LIMIT 1) AS latest,
+    (SELECT count(*) FROM interpretations i WHERE i.saved_entry_id=j.id AND status='ready') AS interpretations
+    FROM journal j`;
+  async function getEntry(identity,id) {
+    const row = await db.one(journalSelect+' WHERE j.id=? AND j.account_id=?',key(id),accountId(identity));
+    assert(row,404,'entry_unavailable','This dream is unavailable.');
+    return journalView(row);
+  }
+  async function entries(identity) {
+    return (await db.all(journalSelect+' WHERE j.account_id=? ORDER BY j.updated_at DESC',accountId(identity))).map(journalView);
+  }
+  async function writeEntry(identity,id,body) {
+    const owner = accountId(identity);
+    const title = cleanText(body.title??'',120,'Use a shorter title.',true);
+    const text = cleanText(body.description,characterLimit,'Enter a dream within the character limit.');
+    const date = cleanText(body.date??'',10,'Use a valid date.',true);
+    if (date) assert(/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().slice(0,10)===date,400,'invalid_date','Use a valid date.');
+    if (id) {
+      const changed = await db.exec('UPDATE journal SET title=?,dream_date=?,description=?,updated_at=? WHERE id=? AND account_id=?',
+        title,date,text,now(),key(id),owner);
+      assert(changed,404,'entry_unavailable','This dream is unavailable.');
+    } else {
+      id = newId();
+      await db.exec('INSERT INTO journal VALUES (?,?,?,?,?,?)',id,owner,title,date,text,now());
+    }
+    return getEntry(identity,id);
+  }
+  async function saveResult(identity,id) {
+    const owner = accountId(identity);
+    const job = await find(identity,id);
+    assert(job.status==='ready' && job.output,409,'result_pending','The interpretation is still processing.');
+    if (job.saved_entry_id) return getEntry(identity,job.saved_entry_id);
+    await db.batch([
+      [`INSERT OR IGNORE INTO journal(id,account_id,title,dream_date,description,updated_at)
+        SELECT id,?,'','',dream,? FROM interpretations WHERE id=? AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
+        AND status='ready' AND output IS NOT NULL AND (expires_at IS NULL OR expires_at>?) AND saved_entry_id IS NULL`,
+        owner,now(),id,owner,identity.visitor,now()],
+      [`UPDATE interpretations SET account_id=?,saved_entry_id=id,expires_at=NULL
+        WHERE id=? AND saved_entry_id IS NULL AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
+        AND EXISTS (SELECT 1 FROM journal WHERE journal.id=interpretations.id AND account_id=?)`,
+        owner,id,owner,identity.visitor,owner],
+    ]);
+    return getEntry(identity,id);
+  }
+  async function deleteEntry(identity,id) {
+    const owner = accountId(identity);
+    key(id);
+    const result = await db.batch([
+      [`UPDATE interpretations SET saved_entry_id=NULL,dream='',output=NULL,expires_at=?
+        WHERE saved_entry_id=? AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,now(),id,id,owner],
+      ['DELETE FROM journal WHERE id=? AND account_id=?',id,owner],
+    ]);
+    assert(result[1].meta.changes,404,'entry_unavailable','This dream is unavailable.');
+  }
+
+  async function support(identity,payload) {
+    const type = payload.type;
+    assert(['Account or billing','Privacy request','Something else','refund'].includes(type),400,'invalid_input','Choose a request type.');
+    const email = identity.account?.email || emailAddress(payload.email);
+    if (local) assert(fictionalEmail(email),400,'sample_email_required','Use an example.com or example.test address.');
+    const message = cleanText(payload.message,2000,'Enter your message.');
+    const owner = type==='refund'?accountId(identity):identity.account?.id||null;
+    const id = newId();
+    const time = now();
+    if (type==='refund') {
+      const order = await db.one("SELECT id FROM orders WHERE id=? AND account_id=? AND status='paid'",message,owner);
+      assert(order,404,'order_unavailable','This order is unavailable.');
+    }
+    const inserted = await db.exec(`INSERT INTO support_requests SELECT ?,?,?,?,?,?,?
+      WHERE (SELECT count(*) FROM support_requests WHERE visitor_id=? AND created_at>?)<5
+      AND (? <> 'refund' OR NOT EXISTS (SELECT 1 FROM support_requests WHERE account_id=? AND type='refund' AND message=?))`,
+      id,owner,identity.visitor,type,email,message,time,identity.visitor,time-15*minute,type,owner,message);
+    if (inserted) return {id};
+    if (type==='refund') {
+      const duplicate = await db.one("SELECT id FROM support_requests WHERE account_id=? AND type='refund' AND message=?",owner,message);
+      if (duplicate) return {id:duplicate.id};
+    }
+    assert(false,429,'rate_limited','Try again later.');
+  }
+  async function staffReview(identity,payload) {
+    const owner = accountId(identity);
+    assert(identity.account.staff,403,'staff_required','This workspace requires staff access.');
+    const {scope,action} = payload;
+    assert(['moderation','lexicon','seo','members'].includes(scope) && ['review','confirm','draft'].includes(action),
+      400,'invalid_review','This action is unavailable.');
+    await db.exec('INSERT INTO staff_actions VALUES (?,?,?,?,?)',newId(),owner,scope,action,now());
+    return {recorded:true};
+  }
+
+  return {identify,requestLogin,finishLogin,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+    async getResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id));},
+    async getRequestResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id,true));}};
+}

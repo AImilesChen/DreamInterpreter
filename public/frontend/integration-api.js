@@ -1,0 +1,31 @@
+export async function api(path, method = 'GET', data) {
+  let response;
+  try {
+    response = await fetch('/api/' + path, {
+      method, credentials: 'same-origin', cache: 'no-store',
+      body: data === undefined ? undefined : JSON.stringify(data),
+      headers: data === undefined ? undefined : {'Content-Type': 'application/json'},
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch {
+    const error = new Error('We could not reach the server. Check the status before trying again.');
+    error.code = 'network';
+    throw error;
+  }
+  const output = await response.json();
+  if (!response.ok) {
+    const error = new Error(output.message || 'This action is temporarily unavailable.');
+    error.code = output.code;
+    error.status = response.status;
+    throw error;
+  }
+  return output;
+}
+
+const prefix = 'dreamintegration.';
+export const tab = {
+  get: name => sessionStorage.getItem(prefix + name),
+  put: (name, value) => sessionStorage.setItem(prefix + name, value),
+  drop: name => sessionStorage.removeItem(prefix + name),
+};
+export const resource = id => encodeURIComponent(id);

@@ -1,0 +1,116 @@
+import {ApiError, assert} from './policy.mjs';
+
+const visitorCookie = 'dream_visitor';
+const sessionCookie = 'dream_session';
+const methods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
+function cookieValue(headers, name) {
+  return headers.get('cookie')?.split(';').map(entry => entry.trim())
+    .find(entry => entry.startsWith(name + '='))?.slice(name.length + 1);
+}
+function cookie(name, value, seconds, secure) {
+  return name + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (secure ? '; Secure' : '');
+}
+
+async function readBody(request, max) {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let body = '';
+  for (;;) {
+    const next = await reader.read();
+    if (next.done) break;
+    size += next.value.length;
+    if (size > max) {
+      await reader.cancel();
+      throw new ApiError(413, 'body_too_large', 'The request is too large.');
+    }
+    body += decoder.decode(next.value, {stream: true});
+  }
+  return body + decoder.decode();
+}
+
+export function makeHandler({service, billing, origin, secure = false, local = false}) {
+  return async function handle(request, parts) {
+    const headers = {'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow'};
+    const reply = (value, status = 200) => Response.json(value, {status, headers});
+    try {
+      const method = request.method;
+      const path = parts.join('/');
+      assert(methods.has(method), 405, 'method_unavailable', 'This method is unavailable.');
+      if (method === 'POST' && path === 'webhooks/stripe') {
+        await billing.webhook(await readBody(request, 256_000), request.headers.get('stripe-signature'));
+        return reply({received: true});
+      }
+      if (method !== 'GET') {
+        assert(request.headers.get('origin') === origin, 403, 'invalid_origin', 'This request is unavailable from that origin.');
+      }
+      let body = {};
+      if (method === 'POST' || method === 'PATCH') {
+        assert(/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || ''),
+          415, 'unsupported_media_type', 'Send a JSON request.');
+        try {body = JSON.parse(await readBody(request, 16_000));}
+        catch (error) {
+          if (error instanceof ApiError) throw error;
+          throw new ApiError(400, 'invalid_json', 'The request is invalid.');
+        }
+        assert(body && typeof body === 'object' && !Array.isArray(body), 400, 'invalid_json', 'The request is invalid.');
+      }
+      const visitor = cookieValue(request.headers, visitorCookie);
+      const session = cookieValue(request.headers, sessionCookie);
+      const identity = await service.identify(visitor, session);
+      if (visitor !== identity.visitor) headers['Set-Cookie'] = cookie(visitorCookie, identity.visitor, 60 * 60 * 24 * 90, secure);
+
+      const action = method + ' ' + path;
+      switch (action) {
+        case 'GET session': return reply(await service.status(identity));
+        case 'POST auth/request': return reply(await service.requestLogin(identity, body.email), 202);
+        case 'POST auth/confirm': {
+          const token = await service.finishLogin(identity, body.token);
+          const response = reply({signedIn: true});
+          response.headers.append('Set-Cookie', cookie(sessionCookie, token, 60 * 60 * 24 * 7, secure));
+          return response;
+        }
+        case 'POST auth/signout': {
+          await service.clearSession(session);
+          const response = reply({signedOut: true});
+          response.headers.append('Set-Cookie', cookie(sessionCookie, '', 0, secure));
+          return response;
+        }
+        case 'POST interpretations': return reply(await service.interpret(identity, body));
+        case 'GET journal': return reply({entries: await service.entries(identity)});
+        case 'POST journal': return reply(await service.writeEntry(identity, null, body), 201);
+        case 'POST billing/orders': return reply(await billing.start(identity, body));
+        case 'GET billing/last-paid': return reply({order: await billing.latestPaid(identity)});
+        case 'POST billing/cancel': return reply(await billing.cancel(identity));
+        case 'POST support': return reply(await service.support(identity, body), 201);
+        case 'POST staff/review': return reply(await service.staffReview(identity, body), 201);
+      }
+
+      const [resource, id, operation, ...excess] = parts;
+      assert(id && !excess.length, 404, 'not_found', 'This route is unavailable.');
+      if (resource === 'interpretations') {
+        if (method === 'GET' && id === 'by-key' && operation) return reply(await service.getRequestResult(identity, operation));
+        if (method === 'GET' && !operation) return reply(await service.getResult(identity, id));
+        if (method === 'POST' && operation === 'save') return reply(await service.saveResult(identity, id));
+      }
+      if (resource === 'journal' && !operation) {
+        if (method === 'GET') return reply(await service.getEntry(identity, id));
+        if (method === 'PATCH') return reply(await service.writeEntry(identity, id, body));
+        if (method === 'DELETE') {
+          await service.deleteEntry(identity, id);
+          return reply({deleted: true});
+        }
+      }
+      if (resource === 'orders') {
+        if (method === 'GET' && !operation) return reply(await billing.status(identity, id));
+        if (method === 'POST' && operation === 'expire') return reply(await billing.expire(identity, id));
+        if (method === 'POST' && operation === 'test-outcome' && local) return reply(await billing.settleLocal(identity, id, body.outcome));
+      }
+      throw new ApiError(404, 'not_found', 'This route is unavailable.');
+    } catch (error) {
+      if (error instanceof ApiError) return reply({code: error.code, message: error.message}, error.status);
+      return reply({code: 'service_error', message: 'We could not complete your request. Try again.'}, 500);
+    }
+  };
+}

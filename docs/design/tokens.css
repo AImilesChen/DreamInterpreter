@@ -1,0 +1,41 @@
+/* dreaminterpretation.online · 01 · CSS pixels at default size */
+:root {
+  --night: #081425;
+  --surface: #14253f;
+  --glass: rgba(20,37,63,.91);
+  --ink: #fafbff;
+  --secondary: #c5d1e2;
+  --moon: #ffedc2;
+  --on-moon: #0d203a;
+  --line: #8092ab;
+  --frame: #f5f8ff;
+  --focus: #ffcf79;
+  --error: #ffb9af;
+  --display: Georgia, "Times New Roman", serif;
+  --ui: "Segoe UI", Arial, "Microsoft YaHei", sans-serif;
+  --field-width: min(1080px, 75vw);
+  --field-height: 400px;
+  --field-radius: 24px;
+  --field-border: 3px;
+  --field-pad: 24px;
+  --bar-height: 76px;
+  --action-height: 50px;
+  --action-radius: 14px;
+  --reading: 68ch;
+  --gap: 8px;
+}
+@media (max-width:1199px) {
+  :root { --field-width: min(900px, 100% - 80px); --field-height: 360px }
+}
+@media (max-width:699px) {
+  :root {
+    --field-width: calc(100% - 24px);
+    --field-height: 340px;
+    --field-radius: 18px;
+    --field-border: 2px;
+    --field-pad: 14px;
+    --bar-height: 100px;
+    --action-height: 46px;
+    --action-radius: 12px;
+  }
+}

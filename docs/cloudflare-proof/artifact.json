@@ -1,0 +1,5 @@
+{
+  "variant": "cloudflare-preview",
+  "entry": ".open-next/worker.js",
+  "entrySha256": "c406d26d42dfcd5bca77d368c8f353e7a21764c08de32bbc3c861350a77bada0"
+}

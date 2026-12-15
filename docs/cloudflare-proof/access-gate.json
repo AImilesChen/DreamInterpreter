@@ -1,0 +1,22 @@
+{
+  "checks": [
+    [
+      "/",
+      401
+    ],
+    [
+      "/dream-dictionary/snake",
+      401
+    ],
+    [
+      "/frontend/index.js",
+      401
+    ],
+    [
+      "/api/session",
+      401
+    ]
+  ],
+  "authenticated": 200,
+  "indexing": "disabled"
+}

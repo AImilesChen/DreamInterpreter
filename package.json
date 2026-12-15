@@ -1,0 +1,35 @@
+{
+  "name": "dreaminterpretation-online",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "next": "16.5.1",
+    "nodemailer": "10.6.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "stripe": "23.3.0"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.0",
+    "wrangler": "4.173.1"
+  },
+  "scripts": {
+    "sync:design": "node scripts/sync-design.mjs",
+    "dev": "npm run sync:design && node node_modules/next/dist/bin/next dev --hostname 127.0.0.1",
+    "dev:integration": "npm run sync:design && node scripts/dev-integration.mjs",
+    "build": "npm run sync:design && node node_modules/next/dist/bin/next build",
+    "start": "node node_modules/next/dist/bin/next start --hostname 127.0.0.1",
+    "cf:build": "node scripts/cloudflare.mjs build",
+    "cf:migrate:local": "node scripts/cloudflare.mjs migrate-local",
+    "cf:preview": "node scripts/cloudflare.mjs local",
+    "cf:dry-run": "node scripts/cloudflare.mjs dry-run",
+    "cf:staging:config": "node scripts/cloudflare.mjs config",
+    "cf:staging:deploy": "node scripts/cloudflare.mjs deploy-preview",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
