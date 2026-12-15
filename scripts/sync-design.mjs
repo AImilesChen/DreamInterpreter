@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promise
 import {load} from 'cheerio';
 import {defaults, viewUrl} from '../lib/routes.mjs';
 import {preparePublicScreen} from './public-screens.mjs';
+import {createRequire} from 'node:module';
 
 const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
 const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
@@ -9,8 +10,6 @@ const liveViews=[...Object.values(defaults).filter(id=>id!=='admin-denied'),'res
 if (live && ['DREAM_EMAIL_ENABLED','DREAM_AI_ENABLED','DREAM_CHECKOUT_ENABLED'].some(k=>settings[k]!=='0')) {
   throw new Error('Review live provider, retention and policy settings before enabling accounts, AI or payment.');
 }
-if (settings.DREAM_EMAIL_ENABLED==='1') liveViews.push('sent','save-signin','save-sent','journal','journal-empty','journal-none','deleted','entry','edit-entry','delete-entry','new','account-privacy','delete-account','saved');
-if (settings.DREAM_CHECKOUT_ENABLED==='1') liveViews.push('active','billing','manage','cancel','canceled','monthly','annual','pending-annual','pending-monthly','left','failed-annual','failed-monthly','refund','requested','plans-active');
 
 const design = new URL('../docs/design/', import.meta.url);
 const source = file => new URL(file, design);
@@ -47,6 +46,7 @@ for (const route of Object.values(routes)) {
   $('form').attr({method: 'post', action: '/preview-unavailable'});
   $('script').remove();
   if (live) preparePublicScreen($,route.id,visibility,settings);
+  if (live) $('img[src="/ui/assets/moon-mark.png"]').attr('src','/ui/assets/moon-mark.webp');
   screens[route.id] = {html: $('body').html(), theme: $('body').attr('class')};
 }
 await mkdir(target('public/ui/assets/'), {recursive: true});
@@ -57,6 +57,25 @@ for (const name of await readdir(source('assets/'))) {
 await mkdir(target('public/ui/system/'), {recursive: true});
 await copyFile(source('tokens.css'), target('public/ui/tokens.css'));
 await copyFile(source('system/site.css'), target('public/ui/system/site.css'));
+if (live) {
+  const require=createRequire(import.meta.url);
+  const sharp=require('sharp');
+  const {build}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
+  const visibleRoutes=Object.fromEntries(liveViews.map(key=>[key,{url:visibility[key].url}]));
+  await build({entryPoints:['public/frontend/index.js'],bundle:true,minify:true,format:'esm',target:'es2022',
+    define:{PUBLIC_ROUTES:JSON.stringify(visibleRoutes)},outfile:'public/ui/content.js'});
+  for (const name of ['moon-mark','lake-desktop','lake-mobile']) {
+    const input=sharp(await readFile(source('assets/'+name+'.png')));
+    if (name==='moon-mark') input.resize({width:160,withoutEnlargement:true});
+    const image=await input.webp({quality:91}).toBuffer();
+    await writeFile(target('public/ui/assets/'+name+'.webp'),image);
+  }
+  const css=(await readFile(source('system/site.css'),'utf8'))
+    .replace(/lake-(desktop|mobile)\.png/g,'lake-$1.webp')
+    .replaceAll('@font-face{','@font-face{font-display:swap;')
+    .replace('@import url("../tokens.css");',await readFile(source('tokens.css'),'utf8'));
+  await writeFile(target('public/ui/system/site.css'),css);
+}
 await copyFile(source('assets/og-image.png'), target('public/og-image.png'));
 await writeFile(target('public/ui/routes.json'), JSON.stringify(live?Object.fromEntries(Object.entries(visibility).map(([key,r])=>[key,{url:r.url,path:r.path}])):visibility));
 await mkdir(target('generated/'), {recursive: true});

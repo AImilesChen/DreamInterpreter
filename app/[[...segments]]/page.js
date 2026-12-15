@@ -49,7 +49,8 @@ export default async function Page(props) {
         <span>{cloudflareBuild ? 'Staging preview · Use sample data' : integrationEnabled && !fixture ? 'Local integration · Use sample data' : 'Local demo · Use sample data'}</span>
         {demoEnabled && !cloudflareBuild && <a href="/ui-review">Review states</a>}
       </aside>}
-      <Script src="/frontend/index.js" type="module" strategy="afterInteractive" />
+      {productionBuild ? <script src="/ui/content.js" type="module" /> :
+        <Script src="/frontend/index.js" type="module" strategy="afterInteractive" />}
     </div>
   );
 }

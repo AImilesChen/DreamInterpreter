@@ -37,7 +37,8 @@ export default {
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('X-Content-Type-Options','nosniff');
     response.headers.set('X-Frame-Options','DENY');
-    if (!local && (!live || !/^\/(?:_next\/static|ui\/assets)\//.test(url.pathname))) response.headers.set('Cache-Control','private, no-store');
+    if (live && url.pathname.startsWith('/ui/assets/')) response.headers.set('Cache-Control','public, max-age=86400');
+    else if (!local && (!live || !url.pathname.startsWith('/_next/static/'))) response.headers.set('Cache-Control','private, no-store, no-transform');
     return response;
   },
   scheduled(_controller,env,ctx) {ctx.waitUntil(purge(env));},

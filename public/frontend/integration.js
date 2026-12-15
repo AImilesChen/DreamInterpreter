@@ -15,7 +15,10 @@ export async function setupIntegration(context) {
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
-    const state = await api('session');
+    // Reading the catalogue and matching a note need no visitor identity or network call.
+    const state = context.contentOnly ? {
+      mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
+    } : await api('session');
     const integrated = {...context,state};
     if (context.app.dataset.access === 'account' && !state.account) {
       return go('signin', ['monthly','annual'].includes(id) ? {next: id} : {}, true);

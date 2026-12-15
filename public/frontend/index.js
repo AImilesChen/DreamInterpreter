@@ -16,7 +16,7 @@ async function initialize() {
   const store = createDemoStore(sessionStorage);
   const current = demo ? store.read() : {profile: null};
   const query = new URLSearchParams(location.search);
-  const routes = await fetch('/ui/routes.json').then(response => {
+  const routes = typeof PUBLIC_ROUTES !== 'undefined' ? PUBLIC_ROUTES : await fetch('/ui/routes.json').then(response => {
     if (!response.ok) throw new Error('Route list unavailable');
     return response.json();
   });
@@ -31,7 +31,7 @@ async function initialize() {
     if (replace) location.replace(target);
     else location.assign(target);
   }
-  const context = {routes, demo, fixture, store, id, url, go, query};
+  const context = {routes, demo, fixture, store, id, url, go, query, contentOnly:typeof PUBLIC_ROUTES !== 'undefined'};
   const main = select('main');
 
   if (app.dataset.integration === 'true') {
