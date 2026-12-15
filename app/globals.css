@@ -1,5 +1,16 @@
 .app-screen { min-height: 100vh; }
 .screen-content { display: contents; }
+.app-screen[data-staff="false"] header .brand {
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.2;
+  gap: 5px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.app-screen[data-staff="false"] header .brand img {
+  width: clamp(34px, 3.2vw, 42px);
+  flex: none;
+}
 .app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
 .local-reading {max-width: min(100%, 720px); margin: 16px auto; padding: 20px; border:1px solid #8999b5; background:#091932ed; border-radius:18px; text-align:left; scroll-margin:32px}
 .local-reading h2 {font-size:26px; margin:0 0 8px}

@@ -41,6 +41,13 @@ for (const route of Object.values(routes)) {
     img.attr('src', img.attr('src').replace('../assets/', '/ui/assets/'));
     if (img.hasClass('ico')) img.attr({width: '22', height: '22'});
   });
+  // Use the short product name in navigation. Keep the full domain in the footer.
+  if (route.group !== '后台') {
+    $('header a.brand').attr('aria-label', 'Dream Interpreter home').each((_, anchor) => {
+      $(anchor).contents().filter((_, node) => node.type === 'text').remove();
+      $(anchor).append('Dream Interpreter');
+    });
+  }
   $('footer > small').replaceWith('<small>dreaminterpretation.online</small>');
   if (route.group === '后台') $('footer').html('<small>dreaminterpretation.online · Editorial workspace</small>');
   $('form').attr({method: 'post', action: '/preview-unavailable'});
