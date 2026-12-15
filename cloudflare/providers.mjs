@@ -21,7 +21,8 @@ export function deepSeekModel(env, fetcher = fetch) {
   if (env.DREAM_AI_ENABLED!=='1' || !env.DEEPSEEK_API_KEY || env.DREAM_AI_MODEL!=='deepseek-flash') return null;
   return async dream => {
     const response=await fetcher('https://api.deepseek.com/chat/completions',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(25_000),
+      // Workers before 2026-12-22 reject redirect: 'error'. Reject non-2xx below without following redirects.
+      method:'POST',redirect:'manual',signal:AbortSignal.timeout(25_000),
       headers:{Authorization:'Bearer '+env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({
         model:env.DREAM_AI_MODEL,thinking:{type:'disabled'},max_tokens:900,stream:false,

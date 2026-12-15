@@ -61,6 +61,7 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
     calls++;
     const body=JSON.parse(request.body);
     assert.equal(url,'https://api.deepseek.com/chat/completions');
+    assert.equal(request.redirect,'manual');
     assert.equal(request.headers.Authorization,'Bearer fixture');
     assert.equal(body.messages[1].content,dream().dream);
     assert.equal(body.response_format.type,'json_object');
