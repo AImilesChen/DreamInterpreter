@@ -8,6 +8,7 @@
   ],
   "workers_dev": false,
   "preview_urls": false,
+  "ai": {"binding": "AI"},
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
@@ -23,6 +24,8 @@
     "DREAM_AI_MODEL": "deepseek-flash",
     "DREAM_AI_ENABLED": "1",
     "DREAM_AI_DAILY_LIMIT": "100",
+    "DREAM_ART_ENABLED": "1",
+    "DREAM_ART_DAILY_LIMIT": "30",
     "DREAM_CHECKOUT_ENABLED": "0"
   },
   "d1_databases": [

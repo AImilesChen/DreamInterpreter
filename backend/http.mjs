@@ -63,6 +63,21 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (visitor !== identity.visitor) headers['Set-Cookie'] = cookie(visitorCookie, identity.visitor, 60 * 60 * 24 * 90, secure);
 
       const action = method + ' ' + path;
+      if (parts[0]==='art' && service.art) {
+        const [,artId,operation]=parts;
+        const url=new URL(request.url);
+        if (action==='GET art') return reply(await service.art.list(identity,url.searchParams.get('entry')));
+        if (action==='POST art') return reply(await service.art.start(identity,body),202);
+        if (parts.length===2 && method==='GET') return reply(await service.art.read(identity,artId));
+        if (parts.length===2 && method==='DELETE') return reply(await service.art.cancel(identity,artId));
+        if (parts.length===3 && method==='GET' && operation==='image') {
+          const bytes=await service.art.image(identity,artId);
+          const disposition=url.searchParams.get('download')==='1'?'attachment':'inline';
+          return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff',
+            'Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'",
+            'Content-Disposition':disposition+'; filename="dream-art-ai.jpg"'}});
+        }
+      }
       if (production && identity.account && /^(billing\/|orders\/)/.test(path)) {
         throw new ApiError(404,'not_found','This feature is unavailable.');
       }

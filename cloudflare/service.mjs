@@ -2,6 +2,7 @@ import {staffWorkspace} from '../backend/editorial.mjs';
 import {ApiError, agreementVersion, allowanceWindow, assert, characterLimit, cleanText, day,
   emailAddress, key, minute, monthlyAllowance, plans} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
+import {createArt} from './art.mjs';
 
 const newId = () => crypto.randomUUID();
 async function digest(value) {
@@ -20,8 +21,9 @@ function accountId(identity) {
   return identity.account.id;
 }
 
-export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,
+export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,artists,artDailyLimit,waitUntil,
   sendLogin, stripe, google, production=false, dailyLimit=100, staffEmails = new Set(), now = Date.now} = {}) {
+  const art=artists?createArt(db,{artists,artDailyLimit,waitUntil,now}):null;
   async function identify(visitorId, token) {
     const old = /^[a-f0-9-]{36}$/.test(visitorId || '') && await db.one('SELECT id FROM visitors WHERE id=?', visitorId);
     const visitor = old?.id || newId();
@@ -127,7 +129,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
-      services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(google?{google:true}:{})}};
+      services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(art?{art:true}:{}),...(google?{google:true}:{})}};
   }
 
   async function find(identity,id,byKey = false) {
@@ -320,7 +322,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {art,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);

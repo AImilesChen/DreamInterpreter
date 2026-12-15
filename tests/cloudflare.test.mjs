@@ -11,11 +11,130 @@ import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {googleProvider} from '../cloudflare/google.mjs';
 import {makeHandler} from '../backend/http.mjs';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {cloudflareArtist,falArtist,artModels} from '../cloudflare/fal.mjs';
+
+const fakeJpeg=Buffer.from([255,216,255,...Array(1500).fill(17),255,217]).toString('base64');
+const draw=(entry,tier='free')=>({entryId:entry.id,version:entry.updatedAt,consent:true,style:'moonlight',tier,requestKey:crypto.randomUUID()});
+
+test('Art requests remain private and independent of readings across save, download and deletion',async t=>{
+  let calls=0;
+  const {service,login,guest,db}=setup(t,{artists:{free:async()=>{calls++;return fakeJpeg;}}});
+  const {identity:person,token}=await login(await guest());
+  const other=(await login(await guest(),'another@example.test')).identity;
+  const entry=await service.writeEntry(person,null,{description:'A paper boat floated by.'});
+  const request=draw(entry);
+  const art=service.art;
+  await assert.rejects(art.start(await guest(),request),{status:401});
+  await assert.rejects(art.start(other,request),{status:404});
+  await assert.rejects(art.start(person,{...request,consent:false}),{status:400});
+  await assert.rejects(art.start(person,{...request,tier:'member'}),{code:'plan_changed'});
+  await assert.rejects(art.start(person,{...request,version:0}),{code:'entry_changed'});
+  await assert.rejects(art.start(person,{...request,style:'toString'}),{code:'invalid_style'});
+  assert.equal(calls,0);
+  const first=await art.start(person,request);
+  assert.equal(first.model,artModels.free);
+  assert.equal(first.status,'ready');
+  assert.equal((await art.start(person,request)).id,first.id);
+  assert.equal(calls,1);
+  assert.equal((await service.status(person)).allowance.remaining,1);
+  assert.equal((await art.list(person,entry.id)).allowance.remaining,0);
+  await assert.rejects(art.start(person,draw(entry)),{code:'art_used'});
+  for(const fn of ['image','read','cancel']) await assert.rejects(art[fn](other,first.id),{status:404});
+  await assert.rejects(art.list(other,entry.id),{status:404});
+  const origin='https://example.test',handler=makeHandler({service,origin,production:true});
+  const route='art/'+first.id+'/image';
+  const response=await handler(new Request(origin+'/api/'+route+'?download=1',{headers:{cookie:'dream_visitor='+person.visitor+'; dream_session='+token}}),route.split('/'));
+  assert.equal(response.status,200);
+  assert.match(response.headers.get('Content-Disposition'),/attachment/);
+  assert.match(response.headers.get('Cache-Control'),/no-store/);
+  assert.equal(Buffer.from(await response.arrayBuffer()).toString('base64'),fakeJpeg);
+  await service.deleteEntry(person,entry.id);
+  await assert.rejects(art.image(person,first.id),{status:404});
+  const row=await db.one('SELECT image_data,entry_id,stored_bytes FROM dream_art WHERE id=?',first.id);
+  assert.equal(row.image_data,null);assert.equal(row.entry_id,null);assert.equal(row.stored_bytes,0);
+  const second=await service.writeEntry(person,null,{description:'A new dream.'});
+  await assert.rejects(art.start(person,draw(second)),{code:'art_used'});
+});
+
+test('Image membership uses Pro, five per anchored month, and cannot regain free use after expiry',async t=>{
+  let time=Date.UTC(2026,0,31),calls=0;
+  const {service,login,billing,guest}=setup(t,{now:()=>time,artists:{member:async()=>{calls++;return fakeJpeg;},free:async()=>assert.fail()}});
+  const {identity}=await login(await guest());
+  const entry=await service.writeEntry(identity,null,{description:'In a forest.'});
+  const order=await billing.start(identity,{plan:'annual',requestKey:crypto.randomUUID(),consent:true,agreementVersion});
+  await billing.settleLocal(identity,order.id,'paid');
+  const art=service.art;
+  await assert.rejects(art.start(identity,draw(entry)),{code:'plan_changed'});
+  for(let i=0;i<5;i++) {
+    const job=await art.start(identity,draw(entry,'member'));
+    assert.equal(job.model,'fal-ai/flux-2-pro');
+    time+=65_000;
+  }
+  assert.equal(calls,5);
+  await assert.rejects(art.start(identity,draw(entry,'member')),{code:'art_used'});
+  time=Date.UTC(2026,1,28);
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,5);
+  time=Date.UTC(2027,2,1);
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,0);
+});
+
+test('Free provider failure never calls fal and global cap counts attempts',async t=>{
+  let paid=0,free=0;
+  const {service,login,guest}=setup(t,{artDailyLimit:2,artists:{free:async()=>{free++;throw Error('private');},member:async()=>{paid++;return fakeJpeg;}}});
+  const {identity}=await login(await guest());
+  const entry=await service.writeEntry(identity,null,{description:'At a lake.'});
+  const art=service.art;
+  for(let i=0;i<2;i++){
+    const job=await art.start(identity,draw(entry));
+    assert.equal(job.failure,'provider');
+    assert.equal((await art.list(identity,entry.id)).allowance.remaining,1);
+  }
+  await assert.rejects(art.start(identity,draw(entry)),{code:'daily_limit'});
+  assert.equal(paid,0);assert.equal(free,2);
+});
+
+test('Art reservations prevent duplicates, release on cancellation and reject late outputs after deletion',async t=>{
+  let release,task;
+  const {service,login,guest}=setup(t,{artists:{free:()=>new Promise(r=>{release=r;})},waitUntil:p=>{task=p;}});
+  const {identity}=await login(await guest());
+  const entry=await service.writeEntry(identity,null,{description:'A boat.'});
+  const art=service.art,request=draw(entry);
+  const job=await art.start(identity,request);
+  assert.equal(job.status,'processing');
+  assert.equal((await art.start(identity,request)).id,job.id);
+  await assert.rejects(art.start(identity,draw(entry)),{code:'art_busy'});
+  assert.equal((await art.cancel(identity,job.id)).status,'cancelled');
+  release(fakeJpeg);await task;
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,1);
+  const again=await art.start(identity,draw(entry));
+  await service.deleteEntry(identity,entry.id);
+  release(fakeJpeg);await task;
+  await assert.rejects(art.image(identity,again.id),{status:404});
+});
+
+test('Artists validate inline JPEG, private request headers and provider selection',async()=>{
+  const free=cloudflareArtist({AI:{run:async(name,input)=>{
+    assert.equal(name,'@cf/black-forest-labs/flux-1-schnell');assert.equal(input.steps,4);
+    assert.ok(!input.prompt.includes('user@example.test'));
+    return {image:fakeJpeg};
+  }}});
+  assert.equal(await free('A lake user@example.test','moonlight'),fakeJpeg);
+  const pro=falArtist({FAL_KEY:'test'},async(url,init)=>{
+    assert.equal(url,'https://fal.run/fal-ai/flux-2-pro');
+    const body=JSON.parse(init.body);
+    assert.equal(body.sync_mode,true);assert.equal(body.enable_safety_checker,true);
+    assert.equal(init.headers['X-Fal-Store-IO'],'0');assert.equal(init.headers.Authorization,'Key test');
+    return Response.json({images:[{url:'data:image/jpeg;base64,'+fakeJpeg}]});
+  });
+  assert.equal(await pro('A boat','watercolor'),fakeJpeg);
+  const rejected=falArtist({FAL_KEY:'test'},async()=>Response.json({images:[{url:'https://example.test/'}]}));
+  await assert.rejects(rejected('A boat','surreal'),{code:'invalid_image'});
+});
 
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
-  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql']) {
+  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql']) {
     sqlite.exec(readFileSync(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8'));
   }
   const binding={

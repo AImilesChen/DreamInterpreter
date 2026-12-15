@@ -6,10 +6,12 @@ import {createD1Service} from './service.mjs';
 import {createD1Billing} from './billing.mjs';
 import {openAiModel,deepSeekModel,cloudflareMailer} from './providers.mjs';
 import {googleProvider} from './google.mjs';
+import {cloudflareArtist,falArtist} from './fal.mjs';
 
 const privateHeaders={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
 const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/auth/google/start',8],['/api/support',8],['/api/billing/orders',12]]);
 limitedPaths.set('/api/journal',20);
+limitedPaths.set('/api/art',8);
 export const loopback = hostname => ['127.0.0.1','localhost','[::1]'].includes(hostname);
 
 async function rateCheck(db,request,env,url,local) {
@@ -28,7 +30,7 @@ async function rateCheck(db,request,env,url,local) {
   assert(allowed,429,'rate_limited','Too many requests. Try again shortly.');
 }
 
-export async function handleApi(request,env) {
+export async function handleApi(request,env,ctx) {
   const url=new URL(request.url);
   const local=env.DREAM_MODE==='local' && loopback(url.hostname);
   const origin=env.DREAM_INTEGRATION_ORIGIN ? new URL(env.DREAM_INTEGRATION_ORIGIN).origin : url.origin;
@@ -46,6 +48,11 @@ export async function handleApi(request,env) {
     const options={local,production,google,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
     if (!local) options.model=production?deepSeekModel(env):openAiModel(env);
     if (production) options.dailyLimit=Number(env.DREAM_AI_DAILY_LIMIT||100);
+    if (production && env.DREAM_ART_ENABLED==='1') {
+      options.artists={free:cloudflareArtist(env),member:falArtist(env)};
+      options.artDailyLimit=Number(env.DREAM_ART_DAILY_LIMIT||0);
+      if (ctx) options.waitUntil=task=>ctx.waitUntil(task);
+    }
     return await makeHandler({service:createD1Service(db,options),billing:createD1Billing(db,options),
       origin,secure:origin.startsWith('https://'),local,production,google})(request,url.pathname.slice(5).split('/').filter(Boolean));
   } catch(error) {

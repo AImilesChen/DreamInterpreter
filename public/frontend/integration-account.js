@@ -1,5 +1,6 @@
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {api, resource, tab} from './integration-api.js';
+import {connectArt} from './integration-art.js';
 
 function submit(form, action) {
   form.addEventListener('submit', async event => {
@@ -301,6 +302,7 @@ export async function connectJournal({id, state, go, url, query}) {
   main.querySelector('.lead').textContent = entry.description;
   main.querySelector('blockquote')?.remove();
   const historyList=select('#reading-history');
+  if (state.services.art && historyList) connectArt(entry,historyList);
   if (historyList && entry.history?.length) {
     historyList.hidden=false;
     historyList.append(element('h2','Saved interpretations'));

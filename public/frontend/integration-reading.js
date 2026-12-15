@@ -271,6 +271,15 @@ export async function connectResult({id, state, go, url, query}) {
   }
   const journalLink = select('[data-target=entry]');
   if (journalLink && result.savedId) journalLink.href = url('entry', {entry: result.savedId});
+  if (state.services.art) {
+    if (result.savedId) {
+      const art=element('a','Open dream art','button gold');
+      art.href=url('entry',{entry:result.savedId},'#art');
+      main.querySelector('.lead').after(art);
+    } else {
+      main.querySelector('.row')?.before(element('p','Save this dream to create a private AI illustration from your journal.','journal-note'));
+    }
+  }
   const save = select('[data-target=save-signin], [data-target=saved]');
   if (save && state.mode==='production') {
     if (result.savedId) {

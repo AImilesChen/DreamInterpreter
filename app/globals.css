@@ -92,6 +92,39 @@
 #reading-history h2 {margin:0 0 8px; font-size:clamp(23px,4vw,30px)}
 #reading-history a {display:flex; align-items:center; min-height:48px; padding:8px 0}
 #reading-history a + a {border-top:1px solid var(--rule)}
+.dream-art {margin:32px 0 24px; padding:clamp(16px,3vw,30px); border:1px solid #647994; border-radius:20px; background:linear-gradient(142deg,#172d49,#101d34 75%); scroll-margin:24px}
+.art-heading,.art-pictures figcaption {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px}
+.art-heading h2 {font-size:clamp(25px,4vw,32px); margin:0}
+.art-heading small {color:var(--moon); font-size:15px}
+.art-pictures figure {margin:20px 0 0}
+.art-pictures img {width:100%; height:auto; display:block; border-radius:12px; background:#071322}
+.art-pictures figcaption {margin-top:12px; font-size:15px}
+.art-pictures small {font-size:14px; color:var(--secondary)}
+.dream-art .art-status,.dream-art .art-consent {margin:14px 0 18px; font-size:16px; color:var(--secondary); line-height:1.6}
+.dream-art .art-consent {display:flex; align-items:flex-start; gap:10px; font-size:15px; cursor:pointer; font-weight:400}
+.art-consent input {flex:none; width:18px; height:18px; margin:3px 0 0; accent-color:var(--moon)}
+.art-styles {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; border:0; margin:0; padding:0; min-width:0}
+.art-styles legend {padding:0; margin:0 0 10px; font-size:16px; font-weight:600}
+.art-styles label {position:relative; margin:0; border-radius:12px; border:1px solid #667d9e; padding:5px 5px 9px; display:grid; gap:6px; text-align:center; font-size:15px; font-weight:500; cursor:pointer}
+.art-styles label:has(:checked) {border-color:var(--moon); box-shadow:0 0 0 1px var(--moon); color:var(--moon)}
+.art-styles label:focus-within {outline:2px solid white; outline-offset:4px}
+.art-styles input {position:absolute; opacity:0; width:1px; height:1px; margin:0}
+.art-swatch {display:block; height:62px; border-radius:8px; overflow:hidden; position:relative}
+.art-swatch.moonlight {background:radial-gradient(circle at 65% 32%,#fff0be 0 8px,#f4dc9933 9px,transparent 22px),linear-gradient(#122549,#4575ab 65%,#203e63 66%,#658aaf)}
+.art-swatch.watercolor {background:radial-gradient(ellipse at 12% 28%,#7abdbdcc,transparent 58%),radial-gradient(ellipse at 82% 54%,#ee927e,transparent 60%),linear-gradient(150deg,#a2c9d3,#ffe1b3 65%,#d58e88)}
+.art-swatch.surreal {background:radial-gradient(ellipse 60% 28% at 58% 47%,transparent 48%,#ffc7af 51%,transparent 54%),radial-gradient(circle at 58% 47%,#ffb397,#eb7496 14px,transparent 15px),linear-gradient(145deg,#392266,#9052ae 65%,#ffa171)}
+.art-swatch::after {content:''; position:absolute; inset:0; background:#0f203a99; clip-path:polygon(0 40%,22% 74%,34% 58%,58% 92%,84% 62%,100% 77%,100% 100%,0 100%)}
+@media(max-width:580px) {
+  .art-styles {gap:7px}
+  .art-styles label {font-size:13px; padding:3px 3px 7px}
+  .art-swatch {height:48px}
+  .dream-art .button {width:100%}
+}
+@media(max-width:385px) {
+  .art-styles {grid-template-columns:1fr}
+  .art-styles label {grid-template-columns:68px 1fr; align-items:center; text-align:left; gap:14px; font-size:15px; padding:4px}
+  .art-swatch {height:36px}
+}
 @media (min-width:1001px) and (max-width:1140px) {
   .app-screen[data-screen=home] header nav {gap:24px}
 }

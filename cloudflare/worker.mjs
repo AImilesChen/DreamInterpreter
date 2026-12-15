@@ -30,7 +30,7 @@ export default {
         status:401,headers:{'WWW-Authenticate':'Basic realm="DreamInterpreter preview"','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'},
       });
     }
-    if (url.pathname.startsWith('/api/')) return handleApi(request,env);
+    if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx);
     const rendered=await next.fetch(request,env,ctx);
     const response=new Response(rendered.body,rendered);
     if (!live || url.searchParams.has('view') || rendered.status>=400) response.headers.set('X-Robots-Tag','noindex, nofollow');
