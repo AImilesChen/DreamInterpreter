@@ -94,7 +94,7 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
     assert.equal(params.get('code_challenge_method'),'S256');
     assert.ok(!url.includes(env.GOOGLE_CLIENT_SECRET));
     const cookie=response.headers.get('set-cookie');
-    assert.match(cookie,/HttpOnly; SameSite=Lax; Max-Age=600; Secure/);
+    assert.match(cookie,/HttpOnly; SameSite=Lax; Max-Age=1800; Secure/);
     cookies=visitor+'; '+cookie.split(';')[0];
     callback='auth/google/callback?state='+params.get('state')+'&code=mock';
   }
@@ -107,12 +107,13 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
     return session?.split(';')[0];
   }
   await start();
+  await finish('restart',callback,guestCookie);
   await finish('failed',callback+'&state=duplicate');
   await finish('failed',callback,cookies.replace(person.visitor,(await guest()).visitor));
   await finish('cancelled',callback.replace('code=mock','error=access_denied'));
   await start();
-  now+=610000;
-  await finish();
+  now+=1801000;
+  await finish('expired');
   assert.equal(calls,0);
   for (override of [{aud:'wrong'},{iss:'bad'},{exp:1},{email_verified:false},{nonce:'wrong'}]) {
     await start();
@@ -123,6 +124,7 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   tamper=false;
   assert.equal((await db.one('SELECT count(*) AS n FROM accounts')).n,0);
   await start();
+  now+=25*60*1000;
   const session=await finish('success');
   await finish();
   const signed=guestCookie+'; '+session;

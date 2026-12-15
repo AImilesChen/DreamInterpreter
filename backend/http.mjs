@@ -72,15 +72,16 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           assert(!identity.account,409,'already_signed_in','You are signed in. Reload to view your account.');
           const login=await google.start(identity.visitor);
           const response=reply({url:login.url});
-          response.headers.append('Set-Cookie',cookie(googleCookie,login.flow,600,true));
+          response.headers.append('Set-Cookie',cookie(googleCookie,login.flow,google.lifetimeSeconds,true));
           return response;
         }
         case 'GET auth/google/callback': {
           const response=new Response(null,{status:303,headers:{...headers,'Referrer-Policy':'no-referrer'}});
-          response.headers.append('Set-Cookie',cookie(googleCookie,'',0,true));
           let outcome='failed';
           try {
-            if (google && secure && visitor===identity.visitor) {
+            if (!google || !secure) outcome='unavailable';
+            else if (visitor!==identity.visitor) outcome='restart';
+            else {
               const token=await service.finishGoogle(identity,cookieValue(request.headers,googleCookie),new URL(request.url).searchParams);
               if (token) {
                 response.headers.append('Set-Cookie',cookie(sessionCookie,token,7*86400,true));
@@ -88,7 +89,17 @@ export function makeHandler({service, billing, origin, secure = false, local = f
                 outcome='success';
               } else outcome='cancelled';
             }
-          } catch { /* Never return provider errors, codes or tokens to the page. */ }
+          } catch (error) {
+            // Only send a fixed outcome. Never include authorization codes or provider messages.
+            if (error.code==='login_missing') outcome='restart';
+            else if (error.code==='login_expired') outcome='expired';
+            else if (error.code==='google_exchange_failed') outcome='exchange';
+            else if (error.code==='google_keys_unavailable' || error.name==='TimeoutError') outcome='unavailable';
+          }
+          // A stale callback must not erase a newer flow started in another tab.
+          if (['success','cancelled','expired','exchange'].includes(outcome)) {
+            response.headers.append('Set-Cookie',cookie(googleCookie,'',0,true));
+          }
           response.headers.set('Location','/account?google='+outcome);
           return response;
         }

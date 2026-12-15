@@ -23,7 +23,7 @@ export function connectGoogle({state,go,query}) {
     const panel=element('section',undefined,'account-panel');
     const signout=element('button','Sign out','button');
     const available=state.allowance.remaining>0;
-    panel.append(element('p',state.account.email,'account-email'),
+    panel.append(element('h1','Your account'),element('p','Signed in with Google','lead'),element('p',state.account.email,'account-email'),
       element('p',available?'You have one free reading available.':'Your free reading has been used.'));
     const actions=element('div',undefined,'row');
     if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
@@ -31,8 +31,7 @@ export function connectGoogle({state,go,query}) {
     } else actions.append(link(available?'/#interpret':'/dream-dictionary',available?'Interpret my dream':'Explore the dictionary','button gold'));
     actions.append(signout);
     panel.append(actions);
-    main.replaceChildren(element('h1','Your account'),element('p','Signed in with Google','lead'),panel,
-      link('/contact?view=contact-privacy','Privacy and account requests'));
+    main.replaceChildren(panel,link('/contact?view=contact-privacy','Privacy and account requests','account-legal'));
     signout.addEventListener('click',async()=>{
       signout.disabled=true;
       try {
@@ -48,8 +47,15 @@ export function connectGoogle({state,go,query}) {
     status.textContent='Google sign-in is temporarily unavailable. You can still use the interpreter.';
     return;
   }
-  status.textContent=outcome==='cancelled'?'Sign-in was cancelled. You can try again.':
-    outcome?'We could not complete sign-in. Allow cookies and try again in the same browser.':'';
+  const messages=new Map([
+    ['cancelled','Sign-in cancelled. You can try again below.'],
+    ['expired','This sign-in request expired. Start again below.'],
+    ['restart','Your sign-in request is missing or expired. Try again in this browser.'],
+    ['exchange','Google couldn’t complete sign-in. Start again below.'],
+    ['unavailable','Sign-in is temporarily unavailable. Try again in a moment.'],
+    ['success','Your session didn’t start. Allow site cookies and try again.'],
+  ]);
+  if (outcome) status.textContent=messages.get(outcome)||'We couldn’t verify this sign-in. Try again below.';
   button.disabled=false;
   button.addEventListener('click',async()=>{
     button.disabled=true;

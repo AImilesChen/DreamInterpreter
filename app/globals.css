@@ -12,15 +12,48 @@
   flex: none;
 }
 .app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
-.google-account .account-panel {background:#101f38ed; border:1px solid #8293b0; border-radius:20px; padding:clamp(18px,4vw,32px); margin:28px 0 20px}
-.account-panel p {margin:0; line-height:1.55}
-.account-panel .account-email {font-weight:600; color:#ffdfa3; margin-bottom:8px; overflow-wrap:anywhere}
-.account-panel .account-note {font-size:16px; color:#ced9ea}
-.account-panel .row {margin:16px 0 0}
-#google-login {margin:24px 0; border-radius:30px; max-width:100%}
+.app-screen.inside:has(.google-account) {
+  background:linear-gradient(180deg,#06132718,#07172c33 50%,var(--night) 100%) center top/100% 100svh no-repeat,
+    url('/ui/assets/lake-desktop.webp') center top/100% auto no-repeat,var(--night);
+}
+.inside main.google-account {
+  width:min(92%,460px); min-height:calc(100svh - 86px); padding:36px 0 13vh;
+  display:flex; flex-direction:column; justify-content:center; text-align:center;
+}
+.google-account .account-panel {
+  background:linear-gradient(160deg,rgba(21,43,74,.92),rgba(9,24,46,.96));
+  border:1px solid #a1b7d597; border-radius:24px; padding:36px clamp(16px,5vw,36px) 16px;
+  box-shadow:0 20px 64px #02091855,inset 0 1px 0 #ffffff12; backdrop-filter:blur(16px);
+}
+.account-panel h1 {font-size:clamp(38px,5vw,48px)}
+.account-panel p {margin:0; line-height:1.5}
+.account-panel .lead {margin:10px auto 26px; font-size:17px; text-wrap:balance}
+.account-panel .account-email {font-weight:600; color:var(--moon); margin-bottom:8px; overflow-wrap:anywhere}
+.account-panel .row {margin:24px auto 12px; gap:12px; justify-content:center}
+.account-panel .guest-link {display:flex; justify-content:center; align-items:center; gap:8px; width:fit-content; margin:8px auto 16px; min-height:44px; text-decoration:none; font-weight:500; font-size:16px}
+.guest-link span {font-size:20px}
+.account-panel .login-info {border:0; border-top:1px solid #b9d5ff38; font-size:15px}
+.login-info summary {font-weight:500; color:#ced9ea; justify-content:center; gap:10px; padding:16px 0 4px; min-height:48px}
+.login-info summary::after {content:''; border:solid currentColor; border-width:0 1.5px 1.5px 0; width:7px; height:7px; transform:translateY(-2px) rotate(45deg)}
+.login-info[open] summary::after {transform:translateY(2px) rotate(225deg)}
+.account-panel .login-info p {margin:12px 0 6px; text-align:left}
+.google-account .account-legal {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:0 16px; margin-top:12px; font-size:14px; color:#d9e4f6; text-shadow:0 1px 5px #030a17}
+.account-legal a {display:inline-flex; min-height:44px; align-items:center; color:inherit; text-underline-offset:4px}
+.account-legal a:hover {color:var(--moon)}
+#google-login {margin:0 auto; border-radius:30px; max-width:100%}
 #google-login img {display:block; max-width:100%; height:auto}
 #google-login:hover {box-shadow:0 0 0 3px #ffdfa380}
-#login-status:not(:empty) {margin-bottom:18px; color:#ffdfa3}
+#login-status:not(:empty) {margin:-6px auto 20px; background:#ffdfa310; border:1px solid #ffdfa348; border-radius:12px; padding:10px 14px; color:var(--moon); font-size:15px; line-height:1.45; text-wrap:balance}
+@media(max-width:760px) {
+  .app-screen.inside:has(.google-account) {
+    background:linear-gradient(#06132700,#06132740 65%,var(--night)) center top/100% 100svh no-repeat,
+      url('/ui/assets/lake-mobile.webp') center top/100% auto no-repeat,var(--night);
+  }
+  .inside main.google-account {min-height:calc(100svh - 66px); padding:clamp(56px,12svh,112px) 0 52px; justify-content:flex-start}
+  .google-account .account-panel {padding-top:28px}
+  .account-panel .lead {font-size:16px; margin-bottom:22px}
+  .google-account .account-legal {gap:0 12px; font-size:13px}
+}
 .app-screen .composer:has(.ai-consent) .hint {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; text-align:left}
 .composer:has(.ai-consent) .hint span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
 .composer label.ai-consent {display:flex; align-items:flex-start; gap:9px; font-size:15px; line-height:1.45; font-weight:400; margin:6px 0 9px; text-align:left}

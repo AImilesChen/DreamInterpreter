@@ -46,7 +46,7 @@ export function preparePublicScreen($,id,routes,settings) {
     }
     if (google && id==='privacy') {
       sections.push(['Google sign-in','Signing in is optional. When you choose Google, we use your verified email and a hashed identifier based on your Google account ID to create and secure your account, carry over your free reading usage and respond to support requests. Google handles authentication. We do not send your dream to Google, access your mail or retain Google tokens.']);
-      sections.push(['Account storage','Cloudflare hosts account data. Our operator in mainland China can access account data to support the service. A sign-in cookie lasts up to seven days and a temporary security cookie up to ten minutes. Signing in links recent guest readings in this browser to your account. The same 24-hour access and daily text cleanup apply. We keep your email, account identifier and successful use records while your account is active. To request account deletion, select Privacy request under Contact.']);
+      sections.push(['Account storage','Cloudflare hosts account data. Our operator in mainland China can access account data to support the service. A sign-in cookie lasts up to seven days and a temporary security cookie up to 30 minutes. Signing in links recent guest readings in this browser to your account. The same 24-hour access and daily text cleanup apply. We keep your email, account identifier and successful use records while your account is active. To request account deletion, select Privacy request under Contact.']);
     }
     if (google && id==='terms') sections[3]=['Availability','Google sign-in is optional. Signing in links your recent usage to the account and does not grant another free reading. One free AI reading is available subject to daily capacity. Results are available in the original tab for 24 hours. Paid subscriptions are not open.'];
     policyPage($,sections);
@@ -66,17 +66,24 @@ export function preparePublicScreen($,id,routes,settings) {
     $('a[data-target=save-signin]').remove();
     if (id==='signin') {
       routes.signin.title='Account · Dream Interpreter';
+      $('header a[data-target=signin]').attr({'href':'/dream-guides/how-to-interpret-dreams','data-target':'how-to-interpret-dreams'}).text('Guide');
       $('main').addClass('google-account').html(`
-        <h1>Sign in</h1>
-        <p class="lead">Use your Google account to keep track of your free reading across devices.</p>
-        <div class="account-panel">
-          <p>For adults 18+. Signing in links recent readings from this browser to your account. It won’t reset your free reading.</p>
-          <button disabled type="button" id="google-login"><img src="/google-signin.png" width="216" height="48" alt="Sign in with Google"></button>
-          <div id="login-status" role="status">Checking sign-in availability…</div>
-          <p class="account-note">We use your verified email and Google account ID. Your dream is never sent to Google.</p>
-          <div class="row"><a href="/privacy-policy">Privacy Policy</a><a href="/terms">Terms of Service</a></div>
+        <section class="account-panel">
+          <h1>Sign in</h1>
+          <p class="lead">Track your free reading across devices.</p>
+          <div id="login-status" role="status" aria-live="polite"></div>
+          <button disabled type="button" id="google-login"><img src="/google-signin.png" width="234" height="52" alt="Sign in with Google"></button>
+          <a class="guest-link" href="/#interpret">Continue as a guest <span aria-hidden="true">→</span></a>
+          <details class="login-info">
+            <summary>What gets linked to my account?</summary>
+            <p>Your recent readings in this browser are linked to your account. Signing in won’t reset your free reading.</p>
+            <p>We use your verified email and Google account ID. Your dream is never sent to Google.</p>
+          </details>
+        </section>
+        <div class="account-legal">
+          <span>18+ only</span><a href="/privacy-policy">Privacy Policy</a><a href="/terms">Terms of Service</a>
         </div>
-        <a href="/#interpret">Continue without signing in</a>`);
+        `);
     }
   } else if (settings.DREAM_EMAIL_ENABLED!=='1') {
     $('header a[data-target=signin]').attr({'href':'/dream-guides/how-to-interpret-dreams','data-target':'how-to-interpret-dreams'}).text('Guide');

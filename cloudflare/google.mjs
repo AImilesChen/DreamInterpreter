@@ -1,4 +1,4 @@
-import {assert, minute} from '../backend/policy.mjs';
+import {assert} from '../backend/policy.mjs';
 
 const encoder=new TextEncoder();
 const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)))
@@ -8,6 +8,7 @@ const bytes=text=>Uint8Array.from(atob(text.replaceAll('-','+').replaceAll('_','
 const decode=text=>JSON.parse(new TextDecoder().decode(bytes(text)));
 const valid=condition=>assert(condition,400,'invalid_google_login','Google sign-in could not be verified.');
 const algorithm={name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'};
+const lifetimeSeconds=30*60;
 
 export function googleProvider(env,origin,fetcher=fetch,now=Date.now) {
   const client=env.GOOGLE_CLIENT_ID;
@@ -28,10 +29,12 @@ export function googleProvider(env,origin,fetcher=fetch,now=Date.now) {
   }
 
   async function finish(visitor,flow,params,consume) {
-    valid(/^\d{13}\.[\w-]{43}$/.test(flow||''));
+    assert(flow,400,'login_missing','Start sign-in again in this browser.');
+    valid(/^\d{13}\.[\w-]{43}$/.test(flow));
     const [issued,verifier]=flow.split('.');
     const age=now()-Number(issued);
-    valid(age>=0 && age<10*minute);
+    assert(age<lifetimeSeconds*1000,400,'login_expired','Your sign-in request expired.');
+    valid(age>=0);
     const state=await stateFor(visitor,flow);
     valid(params.getAll('state').length===1 && params.get('state')===state);
     valid(await consume(await hash('used:'+state),Number(issued)));
@@ -43,7 +46,7 @@ export function googleProvider(env,origin,fetcher=fetch,now=Date.now) {
       body:new URLSearchParams({client_id:client,client_secret:env.GOOGLE_CLIENT_SECRET,code,
         redirect_uri:redirect,grant_type:'authorization_code',code_verifier:verifier}),
     });
-    valid(response.ok);
+    assert(response.ok,502,'google_exchange_failed','Google sign-in could not be completed.');
     const {id_token:token}=await response.json();
     valid(typeof token==='string' && token.length<16384 && token.split('.').length===3);
     const [header,payload,signature]=token.split('.');
@@ -52,7 +55,7 @@ export function googleProvider(env,origin,fetcher=fetch,now=Date.now) {
     const jwks=await fetcher('https://www.googleapis.com/oauth2/v3/certs',{
       redirect:'manual',signal:AbortSignal.timeout(8000),
     });
-    valid(jwks.ok);
+    assert(jwks.ok,502,'google_keys_unavailable','Google sign-in is temporarily unavailable.');
     const key=(await jwks.json()).keys.find(k=>k.kid===kid && k.kty==='RSA' && k.use==='sig' && k.alg==='RS256');
     valid(key);
     const publicKey=await crypto.subtle.importKey('jwk',key,algorithm,false,['verify']);
@@ -66,5 +69,5 @@ export function googleProvider(env,origin,fetcher=fetch,now=Date.now) {
       claims.email_verified===true && typeof claims.email==='string');
     return {subject:claims.sub,email:claims.email};
   }
-  return {start,finish};
+  return {start,finish,lifetimeSeconds};
 }
