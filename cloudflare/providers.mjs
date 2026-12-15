@@ -46,18 +46,19 @@ export function openAiModel(env, fetcher = fetch) {
   };
 }
 
-export function resendMailer(env, origin, fetcher = fetch) {
-  if (!env.RESEND_API_KEY || !env.DREAM_EMAIL_FROM) return null;
+export const signInAddress = 'support@dreaminterpretation.online';
+
+export function cloudflareMailer(env, origin) {
+  if (env.DREAM_EMAIL_ENABLED !== '1' || typeof env.AUTH_EMAIL?.send !== 'function' ||
+      env.DREAM_EMAIL_FROM !== signInAddress || !origin.startsWith('https://')) return null;
   return async (address, token) => {
     const link = new URL('/account?view=sent',origin);
     link.hash = new URLSearchParams({token}).toString();
-    const response = await fetcher('https://api.resend.com/emails',{
-      method:'POST',
-      headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({from:env.DREAM_EMAIL_FROM,to:[address],subject:'Sign in to your Dream Journal',
-        text:'Open this link in the same browser within 15 minutes.\n\n'+link.href}),
-      signal:AbortSignal.timeout(10_000),
+    await env.AUTH_EMAIL.send({
+      from:{email:signInAddress,name:'Dream Interpretation'}, to:address,
+      subject:'Sign in to your Dream Journal',
+      text:'Open this link in the same browser within 15 minutes.\n\n'+link.href+
+        '\n\nIf you did not request this link, you can ignore this email.',
     });
-    assert(response.ok,502,'email_delivery_failed','The sign-in message could not be sent.');
   };
 }

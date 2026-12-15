@@ -1,3 +1,4 @@
+import {staffWorkspace} from './editorial.mjs';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {addMonths, agreementVersion, allowanceWindow, assert, characterLimit, cleanText, day,
   emailAddress, key, minute, monthlyAllowance, plans, selectsPlan} from './policy.mjs';
@@ -256,7 +257,7 @@ export function createService(db, options = {}) {
     return {recorded: true};
   }
 
-  return {identify, requestLogin, finishLogin, accountId, status, interpret, saveResult,
+  return {workspace:staffWorkspace({all:db.all,execute:db.run,now}),identify, requestLogin, finishLogin, accountId, status, interpret, saveResult,
     getResult(identity, id) { reclaim(now()); return describe(findInterpretation(identity, id)); },
     getRequestResult(identity, requestKey) {
       reclaim(now());

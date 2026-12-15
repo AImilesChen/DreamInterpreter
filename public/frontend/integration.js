@@ -21,7 +21,8 @@ export async function setupIntegration(context) {
       return go('signin', ['monthly','annual'].includes(id) ? {next: id} : {}, true);
     }
     if (app.dataset.staff === 'true') {
-      const staffReady = wireStaff(integrated);
+      const {staffView} = await import('./staff.js');
+      const staffReady = await staffView(integrated);
       if (!staffReady) return;
     }
     if (state.account) {
@@ -39,7 +40,7 @@ export async function setupIntegration(context) {
     }
     if (id === 'requested') {
       if (!tab.get('refundReceipt')) return go('refund', {}, true);
-      main.querySelector('h1').textContent = 'Your local test refund request was recorded.';
+      main.querySelector('h1').textContent = 'Your test refund request was recorded.';
       main.querySelector('p').textContent = 'Refund review remains pending.';
     }
     if (id === 'refunded') return go('billing', {}, true);
@@ -49,56 +50,39 @@ export async function setupIntegration(context) {
     if (app.dataset.access !== 'public' && main) {
       main.replaceChildren(element('h1', 'This page is unavailable'));
     }
-    if (main) note(main, error.message || 'The integration is unavailable.', 'bad');
+    if (main) {
+      for (const control of main.querySelectorAll('form button,form input,form textarea')) control.disabled=true;
+      const retry=element('button','Reload page','button');
+      retry.addEventListener('click',()=>location.reload());
+      const feedback=note(main, error.message || 'The integration is unavailable.', 'bad', [retry]);
+      if (id==='home') select('.notice')?.after(feedback);
+    }
   }
   app.dataset.ready = 'true';
 }
 
-function wireStaff({state,id,go}) {
-  const main = select('main');
-  const scope = location.pathname.split('/').pop();
-  if (!state.account?.staff) {
-    if (id !== 'admin-denied') {
-      location.replace(location.pathname + '?view=admin-denied');
-      return false;
-    }
-    note(main, 'For local verification, sign in as staff@example.test.', '');
-    return true;
-  }
-  if (id === 'admin-denied') {
-    go('admin-' + scope, {}, true);
-    return false;
-  }
-  const commit = async action => {
-    try {await api('staff/review', 'POST', {scope, action}); go('admin-reviewed');}
-    catch (error) {note(main, error.message, 'bad');}
-  };
-  for (const anchor of main.querySelectorAll('[data-target=admin-reviewed]')) {
-    anchor.addEventListener('click', event => {
-      event.preventDefault();
-      commit(id.endsWith('confirm') ? 'confirm' : 'review');
-    });
-  }
-  main.querySelector('form[data-next=admin-reviewed]')?.addEventListener('submit', () => commit('draft'));
-  if (id === 'admin-reviewed') {
-    main.querySelector('.note').textContent = 'The local audit action was recorded. Illustrated editorial records remain fixture data.';
-  }
-  return true;
-}
-
-function wireContact({id,go}) {
+function wireContact({id,go,state}) {
+  const queue = state.mode === 'local' ? 'local support queue' : 'preview support queue';
   const main = select('main');
   if (id === 'received') {
     if (!tab.get('supportReceipt')) return go('contact', {}, true);
-    main.querySelector('p').textContent = 'The request was stored in the local support queue.';
+    main.querySelector('p').textContent = 'Your test request was stored in the ' + queue + '.';
     return;
   }
   const form = main.querySelector('form');
   form.querySelector('input[type=email]').value = '';
   form.querySelector('button').textContent = 'Send test message';
+  const deletion = id === 'contact-privacy' && tab.get('privacyRequest') === 'delete';
+  form.querySelector('textarea').value = deletion ? 'Please review my request to delete my account.' : '';
+  if (deletion) tab.drop('privacyRequest');
+  if (state.account) {
+    const email = form.querySelector('input[type=email]');
+    email.value = state.account.email;
+    email.readOnly = true;
+  }
   const notes = main.querySelectorAll('.note');
   const updates = notes[notes.length - 1];
-  if (updates) updates.textContent = 'Use a fictional address and message. Test submissions are saved to the local support queue.';
+  if (updates) updates.textContent = 'Use fictional details. Submissions are saved to the ' + queue + '.';
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('button');
@@ -118,6 +102,14 @@ function wireContact({id,go}) {
 }
 
 function wirePreferences({id,go}) {
+  if (id === 'cookie-confirm') {
+    const choice = localStorage.getItem('dreaminterpretation.analyticsPreference');
+    if (!['allow','reject'].includes(choice)) return go('cookies', {}, true);
+    select('main p').textContent = choice === 'allow'
+      ? 'Analytics allowed. No analytics run in this preview.'
+      : 'Optional analytics are off. You can change this choice at any time.';
+    return;
+  }
   if (id !== 'cookies') return;
   const name = 'dreaminterpretation.analyticsPreference';
   select('main').querySelectorAll('[data-target=cookie-confirm]').forEach((option, i) => {

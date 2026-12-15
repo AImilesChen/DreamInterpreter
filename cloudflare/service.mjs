@@ -1,3 +1,4 @@
+import {staffWorkspace} from '../backend/editorial.mjs';
 import {ApiError, agreementVersion, allowanceWindow, assert, characterLimit, cleanText, day,
   emailAddress, key, minute, monthlyAllowance, plans} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
@@ -44,7 +45,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       await digest(token), email, identity.visitor, time, expires, time - 15 * minute, email, identity.visitor);
     assert(changed,429,'rate_limited','Too many sign-in requests. Try again later.');
     if (localMail) return {accepted:true,localToken:token};
-    await sendLogin(email,token);
+    try { await sendLogin(email,token); }
+    catch {
+      await db.exec('UPDATE login_links SET expires_at=? WHERE digest=?',time,await digest(token));
+      throw new ApiError(502,'email_delivery_failed','We could not send your sign-in link. Please try again later.');
+    }
     return {accepted:true};
   }
 
@@ -264,7 +269,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {identify,requestLogin,finishLogin,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id));},
     async getRequestResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id,true));}};
 }

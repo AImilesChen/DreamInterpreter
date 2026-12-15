@@ -5,7 +5,7 @@ export async function api(path, method = 'GET', data) {
       method, credentials: 'same-origin', cache: 'no-store',
       body: data === undefined ? undefined : JSON.stringify(data),
       headers: data === undefined ? undefined : {'Content-Type': 'application/json'},
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(method === 'POST' && path === 'interpretations' ? 32_000 : 15_000),
     });
   } catch {
     const error = new Error('We could not reach the server. Check the status before trying again.');
@@ -27,5 +27,8 @@ export const tab = {
   get: name => sessionStorage.getItem(prefix + name),
   put: (name, value) => sessionStorage.setItem(prefix + name, value),
   drop: name => sessionStorage.removeItem(prefix + name),
+  clear() {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith(prefix)) sessionStorage.removeItem(key);
+  },
 };
 export const resource = id => encodeURIComponent(id);

@@ -9,6 +9,7 @@ import {setupIntegration} from './integration.js';
 async function initialize() {
   const app = select('.app-screen');
   if (!app) return;
+  if (app.dataset.ga) import('./analytics.js').then(module=>module.startAnalytics(app)).catch(()=>{});
   const id = app.dataset.screen;
   const demo = app.dataset.demo === 'true';
   const fixture = app.dataset.fixture === 'true';
@@ -30,7 +31,7 @@ async function initialize() {
     if (replace) location.replace(target);
     else location.assign(target);
   }
-  const context = {demo, fixture, store, id, url, go, query};
+  const context = {routes, demo, fixture, store, id, url, go, query};
   const main = select('main');
 
   if (app.dataset.integration === 'true') {
@@ -154,6 +155,15 @@ function setupSupport({demo, fixture, store, id, url, go}) {
         anchor.addEventListener('click', event => {
           event.preventDefault();
           localStorage.setItem('dreaminterpretation.analyticsPreference', preference);
+          if (preference === 'reject') {
+            for (const item of document.cookie.split(';')) {
+              const key=item.trim().split('=')[0];
+              if (/^_ga(_[A-Z0-9]+)?$/.test(key)) {
+                document.cookie=key+'=; Path=/; Max-Age=0; Secure';
+                document.cookie=key+'=; Path=/; Domain=dreaminterpretation.online; Max-Age=0; Secure';
+              }
+            }
+          }
           if (demo) go('cookie-confirm');
           else note(main, 'Your preference has been saved.');
         });

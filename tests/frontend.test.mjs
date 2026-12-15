@@ -56,3 +56,22 @@ test('saving is idempotent, requires the demo profile and edits preserve the res
   assert.deepEqual(demo.read().entries, []);
   assert.equal(demo.read().request.savedId, null);
 });
+
+import {canMeasure} from '../public/frontend/analytics.js';
+test('analytics requires explicit consent on query-free public reading pages',()=>{
+  const check=(path,choice='allow',id='G-EXAMPLE01')=>canMeasure(id,choice,new URL(path,'https://dreaminterpretation.online'));
+  assert.equal(check('/dream-dictionary/snake'),true);
+  for (const path of ['/','/account','/dream-interpretation','/admin/seo','/contact','/subscription',
+    '/dream-dictionary?term=sample','/dream-dictionary#token','https://preview.example.test/dream-dictionary'])
+    assert.equal(check(path),false);
+  for(const value of ['reject',null,'']) assert.equal(check('/dream-dictionary',value),false);
+  assert.equal(check('/dream-dictionary','allow',''),false);
+});
+
+import {integrationView} from '../lib/routes.mjs';
+test('literal example screens stay in the design catalogue only',()=>{
+  assert.equal(integrationView(routes,'/account','garden'),'signin');
+  assert.equal(integrationView(routes,'/','waiting'),'home');
+  assert.equal(integrationView(routes,'/account','journal'),'journal');
+  assert.equal(integrationView(routes,'/dream-interpretation','result'),'result');
+});

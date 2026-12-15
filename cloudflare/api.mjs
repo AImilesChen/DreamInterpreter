@@ -4,7 +4,7 @@ import {ApiError, assert, day, minute} from '../backend/policy.mjs';
 import {connectD1} from './d1.mjs';
 import {createD1Service} from './service.mjs';
 import {createD1Billing} from './billing.mjs';
-import {openAiModel,resendMailer} from './providers.mjs';
+import {openAiModel,cloudflareMailer} from './providers.mjs';
 
 const privateHeaders={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
 const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/support',8],['/api/billing/orders',12]]);
@@ -36,7 +36,7 @@ export async function handleApi(request,env) {
     await rateCheck(db,request,env,url,local);
     const stripe=stripeTestAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true});
     const staffEmails=new Set((env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
-    const options={local,stripe,staffEmails,sendLogin:local?null:resendMailer(env,origin)};
+    const options={local,stripe,staffEmails,sendLogin:local?null:cloudflareMailer(env,origin)};
     if (!local) options.model=openAiModel(env);
     return await makeHandler({service:createD1Service(db,options),billing:createD1Billing(db,options),
       origin,secure:origin.startsWith('https://'),local})(request,url.pathname.slice(5).split('/').filter(Boolean));

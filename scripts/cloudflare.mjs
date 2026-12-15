@@ -47,6 +47,11 @@ if (mode==='build') {
   }
   const cfg=JSON.parse(readFileSync('wrangler.jsonc','utf8'));
   cfg.d1_databases[0].database_id=databaseId;
+  cfg.vars.DREAM_EMAIL_FROM='support@dreaminterpretation.online';
+  cfg.vars.DREAM_EMAIL_ENABLED=env.DREAM_EMAIL_ENABLED==='1'?'1':'0';
+  if (cfg.vars.DREAM_EMAIL_ENABLED==='1') {
+    cfg.send_email=[{name:'AUTH_EMAIL',allowed_sender_addresses:[cfg.vars.DREAM_EMAIL_FROM]}];
+  }
   if (env.DREAM_STAGING_WORKER_NAME) {
     if (!/^dreaminterpretation-[a-z0-9-]*staging$/.test(env.DREAM_STAGING_WORKER_NAME)) throw new Error('Use a DreamInterpreter staging Worker name.');
     cfg.name=env.DREAM_STAGING_WORKER_NAME;

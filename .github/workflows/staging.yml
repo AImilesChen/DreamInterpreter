@@ -1,0 +1,38 @@
+name: Check and stage
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dream-staging
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - run: npm run cf:build
+      - run: npm run cf:dry-run
+      - name: Deploy only when the staging environment has been configured
+        if: github.ref == 'refs/heads/main' && vars.DREAM_STAGING_ENABLED == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DREAM_STAGING_D1_ID: ${{ secrets.DREAM_STAGING_D1_ID }}
+          DREAM_EMAIL_ENABLED: ${{ vars.DREAM_EMAIL_ENABLED }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npm run cf:staging:config
+          npm run cf:staging:deploy

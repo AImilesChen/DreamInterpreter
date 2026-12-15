@@ -1,8 +1,13 @@
 import './globals.css';
 import {origin} from '../lib/routes.mjs';
+import {indexingEnabled} from '../lib/config.mjs';
 
 export const metadata = {
   metadataBase: new URL(origin),
+  verification: indexingEnabled ? {
+    google: process.env.DREAM_GSC_VERIFICATION,
+    other: process.env.DREAM_BING_VERIFICATION ? {'msvalidate.01':process.env.DREAM_BING_VERIFICATION} : {},
+  } : undefined,
   icons: {
     icon: [
       {url: '/ui/assets/favicon-16.png', sizes: '16x16'},

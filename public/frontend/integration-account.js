@@ -20,6 +20,17 @@ export function connectAuth({id, state, go, query}) {
     const form = main.querySelector('form');
     const email = form.querySelector('input[type=email]');
     email.value = '';
+    const info = main.querySelector('.note > div');
+    if (info) info.textContent = state.mode === 'local'
+      ? 'Use a fictional email address for local testing.'
+      : state.services.email ? 'Open the sign-in email in this browser within 15 minutes.'
+        : 'Email sign-in is not connected in this preview. You can still explore the dictionary.';
+    if (!state.services.email) {
+      email.disabled = true;
+      form.querySelector('button[type=submit]').disabled = true;
+      main.append(link('/dream-dictionary', 'Explore the dictionary'));
+      return;
+    }
     submit(form, async () => {
       const receipt = await api('auth/request', 'POST', {email: email.value});
       tab.put('loginIntent', id);
@@ -70,6 +81,10 @@ export function connectAuth({id, state, go, query}) {
 
 export async function connectJournal({id, state, go, url, query}) {
   const main = select('main');
+  if (id === 'delete-account') {
+    main.querySelector('[data-target=contact-privacy]')?.addEventListener('click', () => tab.put('privacyRequest', 'delete'));
+    return;
+  }
   if (id === 'account-privacy') {
     if (!state.membership) {
       main.querySelector('[data-target=billing]')?.closest('.row')?.previousElementSibling?.remove();
@@ -79,7 +94,7 @@ export async function connectJournal({id, state, go, url, query}) {
     signout.addEventListener('click', async () => {
       try {
         await api('auth/signout', 'POST', {});
-        for (const name of ['result','draft','draftEntry','request','login','order','checkoutKey']) tab.drop(name);
+        tab.clear();
         go('home');
       } catch (error) {note(main, error.message, 'bad');}
     });

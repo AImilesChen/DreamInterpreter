@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {connectD1} from '../cloudflare/d1.mjs';
 import {createD1Service} from '../cloudflare/service.mjs';
 import {createD1Billing} from '../cloudflare/billing.mjs';
-import {openAiModel,resendMailer} from '../cloudflare/providers.mjs';
+import {openAiModel,cloudflareMailer} from '../cloudflare/providers.mjs';
 import {agreementVersion} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 
@@ -116,7 +116,7 @@ test('D1 billing atomically validates consent, confirms once, and keeps refund s
 
 test('provider adapters use defined server credentials and avoid persistent model storage',async()=>{
   assert.equal(openAiModel({}),null);
-  assert.equal(resendMailer({},'https://preview.example.test'),null);
+  assert.equal(cloudflareMailer({},'https://preview.example.test'),null);
   const dreamText='A fictional test dream.';
   const sample=sampleInterpretation(dreamText).result;
   let modelCalled=false;
@@ -132,11 +132,42 @@ test('provider adapters use defined server credentials and avoid persistent mode
   });
   assert.equal((await model(dreamText)).result.details,dreamText);
   assert.equal(modelCalled,true);
-  const mailer=resendMailer({RESEND_API_KEY:'local-fixture',DREAM_EMAIL_FROM:'sender@example.test'},
-    'https://preview.example.test',async(url,request)=>{
-      assert.equal(url,'https://api.resend.com/emails');
-      assert.match(JSON.parse(request.body).text,/view=sent#token=local-token/);
-      return Response.json({id:'fixture'});
-    });
-  await mailer('reader@example.test','local-token');
+  const env = {DREAM_EMAIL_FROM:'support@dreaminterpretation.online', DREAM_EMAIL_ENABLED:'1',
+    AUTH_EMAIL:{send:async message=>{
+      assert.equal(message.from.email,'support@dreaminterpretation.online');
+      assert.equal(message.to,'reader@example.test');
+      assert.match(message.text,/view=sent#token=local-token/);
+    }}};
+  const origin='https://preview.example.test';
+  assert.equal(cloudflareMailer({...env,DREAM_EMAIL_ENABLED:'0'},origin),null);
+  assert.equal(cloudflareMailer({...env,DREAM_EMAIL_FROM:'other@example.test'},origin),null);
+  await cloudflareMailer(env,origin)('reader@example.test','local-token');
+});
+
+test('undelivered Cloudflare email cannot be redeemed and never exposes provider details',async t=>{
+  let token;
+  const {service,guest}=setup(t,{local:false,sendLogin:async (_,value)=>{token=value; throw Error('provider details');}});
+  const user=await guest();
+  await assert.rejects(service.requestLogin(user,'reader@example.test'),{status:502,code:'email_delivery_failed'});
+  await assert.rejects(service.finishLogin(user,token),{code:'invalid_login'});
+});
+
+test('staff queue has 500 unpublished unique topics, scoped decisions and aggregate counts',async t=>{
+  const {service,guest,login}=setup(t);
+  const workspace=service.workspace;
+  const visitor=await guest();
+  await assert.rejects(workspace.queue(visitor),{status:401});
+  const reader=(await login(visitor)).identity;
+  await assert.rejects(workspace.summary(reader),{status:403});
+  await assert.rejects(workspace.review(reader,{slug:'lion',decision:'hold'}),{status:403});
+  const staff=(await login(await guest(),'staff@example.test')).identity;
+  const {items}=await workspace.queue(staff);
+  assert.equal(items.length,500);
+  assert.equal(new Set(items.map(item=>item.slug)).size,500);
+  assert.ok(items.every(item=>/^[a-z-]+$/.test(item.slug)&&item.status==='pending'));
+  assert.equal((await workspace.summary(staff)).accounts,2);
+  await assert.rejects(workspace.review(staff,{slug:'lion',decision:'publish'}),{status:400});
+  await workspace.review(staff,{slug:'lion',decision:'shortlist'});
+  await workspace.review(staff,{slug:'lion',decision:'hold'});
+  assert.equal((await workspace.queue(staff)).items.find(x=>x.slug==='lion').status,'hold');
 });

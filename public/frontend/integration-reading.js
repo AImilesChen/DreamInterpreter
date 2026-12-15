@@ -12,12 +12,17 @@ export function connectEditor({id, state, go}) {
   const draft = tab.get('draft');
   if (draft !== null) field.value = draft;
   field.setAttribute('aria-describedby', 'hint status');
+  const sampleOnly = state.mode === 'preview' && !state.services.ai && !tab.get('request');
   const footer = select('.notice small');
   const disclosure = Array.from(footer?.childNodes || []).find(node => node.nodeType === 3 && node.textContent.trim());
   if (disclosure) disclosure.textContent = state.mode === 'local'
     ? 'Local integration stores sample dreams in the test database. Use fictional text only. '
     : 'This preview sends submitted text to the configured AI provider. Use fictional text only. ';
-  if (state.allowance.limit > 1 && select('.notice')?.firstChild?.nodeType === 3) {
+  if (sampleOnly && disclosure) {
+    footer.parentNode.firstChild.textContent = 'AI readings are offline. Explore the train dream instead.';
+    disclosure.textContent = 'Your text stays in this tab. The example uses no credits. ';
+  }
+  if (state.allowance.limit > 1 && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
     select('.notice').firstChild.textContent = state.allowance.remaining + ' test interpretations remaining.';
   }
   const hint = select('#hint');
@@ -57,6 +62,14 @@ export function connectEditor({id, state, go}) {
   }
 
   const text = button.lastChild;
+  if (sampleOnly) {
+    text.textContent = 'View sample reading';
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      go('result', {example: 'train'});
+    });
+    return;
+  }
   const validation = (message, type = 'error') => {
     status.textContent = message;
     form.classList.add(type);
@@ -117,7 +130,14 @@ export function connectEditor({id, state, go}) {
   });
 }
 
-export async function connectResult({id, state, go, url}) {
+export async function connectResult({id, state, go, url, query}) {
+  if (id === 'result' && query.get('example') === 'train' && state.mode === 'preview') {
+    const main = select('main');
+    main.querySelector('h1').textContent = 'A train station dream';
+    main.querySelector('.lead').textContent = 'Sample reading for the train dream. It uses no text from your draft.';
+    main.querySelector('[data-target=save-signin]')?.remove();
+    return;
+  }
   if (id === 'unavailable') return;
   const token = tab.get('result');
   if (!token) return go('unavailable', {}, true);
@@ -132,6 +152,8 @@ export async function connectResult({id, state, go, url}) {
   main.querySelector('.lead').textContent = state.mode === 'local'
     ? 'Sample interpretation for personal reflection.'
     : 'AI-generated interpretation for personal reflection.';
+  const eyebrow = main.querySelector('.eyebrow');
+  if (eyebrow) eyebrow.textContent = 'Private reading';
   const keys = new Map([
     ['Possible themes','summary'], ['Details from your dream','details'], ['Key symbols','symbols'],
     ['Scenes and possible meanings','scenes'], ['How it felt','emotion'],

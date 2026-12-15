@@ -5,7 +5,17 @@ const money = value => 'US$' + (value / 100).toFixed(2);
 export async function connectBilling({id, state, go, url, query}) {
   const main = select('main');
   const member = state.membership;
+  const checkoutOff = state.mode !== 'local' && !state.services.stripe;
   if (id.startsWith('plans')) {
+    if (id === 'plans-active' && member?.status !== 'active') return go('plans', {}, true);
+    if (checkoutOff && member?.status !== 'active') {
+      const explanation = element('p', 'Checkout is unavailable in this preview. No payments will be taken.', 'note');
+      main.querySelector('.lead').after(explanation);
+      for (const anchor of main.querySelectorAll('[data-target=annual],[data-target=monthly]')) {
+        anchor.replaceWith(element('span', 'Checkout unavailable', 'button'));
+      }
+      return;
+    }
     if (id !== 'plans-active' && member?.status === 'active' && state.account) return go('plans-active', {}, true);
     for (const anchor of main.querySelectorAll('[data-target=annual],[data-target=monthly]')) {
       if (!state.account) anchor.href = url('signin', {next: anchor.dataset.target});
@@ -22,6 +32,12 @@ export async function connectBilling({id, state, go, url, query}) {
     rows[1].textContent = 'US$0.00 · Test';
     rows[2].textContent = money(setting.amount) + ' · Test';
     rows[3].textContent = money(setting.amount) + ' / ' + setting.interval + ' · Test';
+    if (checkoutOff) {
+      form.querySelector('input[type=checkbox]').disabled = true;
+      submit.disabled = true;
+      submit.textContent = 'Checkout unavailable';
+      return;
+    }
     submit.textContent = state.services.stripe ? 'Open Stripe test checkout' : 'Create local test order';
     form.addEventListener('submit', async event => {
       event.preventDefault();

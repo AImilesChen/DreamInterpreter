@@ -84,6 +84,9 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         case 'GET billing/last-paid': return reply({order: await billing.latestPaid(identity)});
         case 'POST billing/cancel': return reply(await billing.cancel(identity));
         case 'POST support': return reply(await service.support(identity, body), 201);
+        case 'GET staff/summary': return reply(await service.workspace.summary(identity));
+        case 'GET staff/topics': return reply(await service.workspace.queue(identity));
+        case 'POST staff/topics': return reply(await service.workspace.review(identity,body));
         case 'POST staff/review': return reply(await service.staffReview(identity, body), 201);
       }
 
