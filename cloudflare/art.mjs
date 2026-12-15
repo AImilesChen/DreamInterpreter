@@ -1,4 +1,4 @@
-import {assert,key,day,minute,allowanceWindow} from '../backend/policy.mjs';
+import {assert,key,day,minute,allowanceWindow,monthlyImageAllowance} from '../backend/policy.mjs';
 import {artModels,styles} from './fal.mjs';
 import {Buffer} from 'node:buffer';
 
@@ -17,7 +17,7 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     const plan=await db.one("SELECT anchor_at FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?",account,time);
     const window=plan && allowanceWindow(plan.anchor_at,time);
     const period=window?'month:'+window.start:'free';
-    const limit=window?5:1;
+    const limit=window?monthlyImageAllowance:1;
     const row=await db.one(`SELECT count(*) AS n FROM dream_art WHERE account_id=?
       AND (?='free' OR quota_key=?) AND status IN ('processing','ready')`,account,period,period);
     const tier=window?'member':'free';

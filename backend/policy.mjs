@@ -1,5 +1,6 @@
 export const characterLimit = 2000;
 export const monthlyAllowance = 30;
+export const monthlyImageAllowance = 30;
 export const plans = Object.freeze({
   monthly: {amount: 499, months: 1, interval: 'month'},
   annual: {amount: 3999, months: 12, interval: 'year'},

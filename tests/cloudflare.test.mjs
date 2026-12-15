@@ -56,24 +56,36 @@ test('Art requests remain private and independent of readings across save, downl
   await assert.rejects(art.start(person,draw(second)),{code:'art_used'});
 });
 
-test('Image membership uses Pro, five per anchored month, and cannot regain free use after expiry',async t=>{
+for (const plan of ['monthly','annual']) test(plan+' members get 30 Pro images independently of 30 readings, with anchored resets',async t=>{
   let time=Date.UTC(2026,0,31),calls=0;
-  const {service,login,billing,guest}=setup(t,{now:()=>time,artists:{member:async()=>{calls++;return fakeJpeg;},free:async()=>assert.fail()}});
+  const {service,login,billing,guest,db}=setup(t,{now:()=>time,artists:{member:async()=>{calls++;return fakeJpeg;},free:async()=>assert.fail()}});
   const {identity}=await login(await guest());
   const entry=await service.writeEntry(identity,null,{description:'In a forest.'});
-  const order=await billing.start(identity,{plan:'annual',requestKey:crypto.randomUUID(),consent:true,agreementVersion});
+  const order=await billing.start(identity,{plan,requestKey:crypto.randomUUID(),consent:true,agreementVersion});
   await billing.settleLocal(identity,order.id,'paid');
   const art=service.art;
   await assert.rejects(art.start(identity,draw(entry)),{code:'plan_changed'});
-  for(let i=0;i<5;i++) {
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,30);
+  for(let i=0;i<30;i++) {
     const job=await art.start(identity,draw(entry,'member'));
     assert.equal(job.model,'fal-ai/flux-2-pro');
+    assert.equal(job.status,'ready');
     time+=65_000;
   }
-  assert.equal(calls,5);
+  assert.equal((await service.status(identity)).allowance.remaining,30);
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,0);
+  // Next UTC day isolates the member quota from the site-wide daily cap.
+  time=Date.UTC(2026,1,1);
   await assert.rejects(art.start(identity,draw(entry,'member')),{code:'art_used'});
+  assert.equal(calls,30);
+  if (plan==='monthly') {
+    // Model a paid renewal, preserving the original January 31 anchor.
+    await db.exec('UPDATE subscriptions SET period_end=? WHERE account_id=?',Date.UTC(2026,2,31),identity.account.id);
+  }
   time=Date.UTC(2026,1,28);
-  assert.equal((await art.list(identity,entry.id)).allowance.remaining,5);
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,30);
+  assert.equal((await art.start(identity,draw(entry,'member'))).status,'ready');
+  assert.equal((await art.list(identity,entry.id)).allowance.remaining,29);
   time=Date.UTC(2027,2,1);
   assert.equal((await art.list(identity,entry.id)).allowance.remaining,0);
 });

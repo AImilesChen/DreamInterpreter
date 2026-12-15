@@ -1,4 +1,6 @@
 // Keep the source UI pack intact. Publish only the services available for this release.
+import {monthlyImageAllowance} from '../backend/policy.mjs';
+
 const privacy = [
   ['Who handles your information', 'mileschen, an individual based in mainland China, operates dreaminterpretation.online for adults in Europe and the United States. Use the Contact form and select Privacy request to reach the operator.'],
   ['Your dream notes', 'The dream box and dictionary search run in your browser. This release does not send your dream to our server or an AI service. The sample reading is a fixed example. Clear the box or close the tab to remove your notes. Avoid identifying or sensitive details.'],
@@ -158,7 +160,7 @@ export function preparePublicScreen($,id,routes,settings) {
       $('.tiers section').first().find('ul').html('<li>One complete AI interpretation</li><li>Private dream journal with an account</li><li>Dream Dictionary and guides</li>');
       if (art) {
         $('.tiers section').first().find('ul').append('<li>One private AI illustration with Google sign-in</li>');
-        $('.tiers section').slice(1).find('ul').append('<li>5 FLUX.2 Pro illustrations each month</li>');
+        $('.tiers section').slice(1).find('ul').append('<li>'+monthlyImageAllowance+' FLUX.2 Pro illustrations each month</li>');
       }
       $('.tiers a[data-target=home]').attr('href','/#interpret').text('Try a free interpretation');
     }
