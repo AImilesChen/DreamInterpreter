@@ -59,7 +59,7 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
     readSubscription:async()=>remote,
     cancelSubscription:async()=>{canceled++;},refundSubscription:async()=> 'sub_test',
     portal:async customer=>{portalCustomer=customer;return {url:'https://billing.stripe.com/test'};}};
-  const {service,billing,login,guest,db}=setup(t,{stripe,now:()=>time});
+  const {service,billing,login,guest,db}=setup(t,{stripe,artists:{},now:()=>time});
   const one=(await login(await guest())).identity;
   const two=(await login(await guest(),'second@example.test')).identity;
   const body={plan:'monthly',requestKey:crypto.randomUUID(),consent:true,agreementVersion};
@@ -70,6 +70,7 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   await assert.rejects(billing.status(two,order.id),{status:404});
   await assert.rejects(billing.start(one,{...body,plan:'annual'}),{code:'order_conflict'});
   assert.equal((await service.status(one)).membership,null);
+  assert.equal((await service.status(one)).imageAllowance.limit,1);
   const invoice={parent:{subscription_details:{subscription:'sub_test',metadata:{orderId:order.id}}}};
   const event=(id,type,object)=>billing.webhook(JSON.stringify({id,type,data:{object}}),'fixture');
   await event('paid','invoice.paid',invoice);
@@ -77,6 +78,8 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   await event('complete','checkout.session.completed',{id:'cs_test_1'});
   assert.equal((await billing.status(one,order.id)).status,'paid');
   assert.equal((await service.status(one)).allowance.remaining,30);
+  assert.equal((await service.status(one)).imageAllowance.remaining,30);
+  assert.equal((await service.status(two)).imageAllowance.limit,1);
   await billing.portal(one);
   assert.equal(portalCustomer,'cus_owner');
   await assert.rejects(billing.portal(two),{status:404});
@@ -86,20 +89,25 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   remote={status:'past_due',customer:'cus_owner',renews:true,paidPeriodEnd:null};
   await event('failed','invoice.payment_failed',invoice);
   assert.equal((await service.status(one)).allowance.limit,1);
+  assert.equal((await service.status(one)).imageAllowance.limit,1);
   await assert.rejects(billing.start(one,{...body,requestKey:crypto.randomUUID()}),{code:'active_subscription'});
   remote={...remote,status:'active',paidPeriodEnd:next};
   await event('recovered','invoice.paid',invoice);
   await event('stale','invoice.payment_failed',invoice);
   const active=await service.status(one);
+  assert.equal(active.imageAllowance.remaining,30);
+  assert.equal(active.imageAllowance.resetsAt,active.allowance.resetsAt);
   assert.equal(active.allowance.remaining,30);assert.equal(active.membership.periodEnd,next);
   await billing.cancel(one,active.membership.billingVersion);
   await billing.cancel(one);
   assert.equal(canceled,1);
   assert.equal((await service.status(one)).membership.renews,false);
   assert.equal((await service.status(one)).allowance.limit,30);
+  assert.equal((await service.status(one)).imageAllowance.limit,30);
   remote={...remote,status:'past_due',refunded:true,paidPeriodEnd:null,renews:false};
   await event('refund','charge.refunded',{refunded:true});
   assert.equal((await service.status(one)).allowance.limit,1);
+  assert.equal((await service.status(one)).imageAllowance.limit,1);
   remote={...remote,status:'ended'};
   await event('deleted','customer.subscription.deleted',{id:'sub_test'});
   assert.equal((await service.status(one)).membership.status,'ended');
