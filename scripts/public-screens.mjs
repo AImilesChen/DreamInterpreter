@@ -38,7 +38,7 @@ export function preparePublicScreen($,id,routes,settings) {
     if (ai && id==='privacy') {
       sections[1]=['Your dream and AI processing','Your draft stays in this tab until submission. With your consent, our server sends the submitted text to DeepSeek in China for an AI reading. This may involve a transfer outside your country, where data protections can differ. Leave out names, contact details, health information and other sensitive data. The example and dictionary work without sending your dream to DeepSeek.'];
       sections[4]=['Storage and retention','Cloudflare hosts our database. A visitor cookie lasts up to 90 days to check access and limit free readings. Results are accessible for 24 hours. A daily job clears expired dream text and readings from the active database within another 24 hours. It removes anonymous request records, including token counts, after 90 days, keyed rate counters after a day and support messages after 30 days. Provider logs and backups follow separate schedules.'];
-      sections.push(['Your consent','You can skip AI and use the dictionary. Closing the tab clears local access to your result. Clearing browser data does not withdraw a submission already sent. Contact us to withdraw consent or request deletion. Withdrawal does not affect earlier processing. DeepSeek may retain inputs and outputs under its own terms.']);
+      sections.push(['Your consent','You can skip AI and use the dictionary. Closing the tab clears local access to your unsaved result. Clearing browser data does not withdraw a submission already sent. Contact us to withdraw consent or request deletion. Withdrawal does not affect earlier processing. DeepSeek may retain inputs and outputs under its own terms.']);
     }
     if (ai && id==='terms') {
       sections[2]=['Your content','You keep your rights to your writing. Only submit text you can share. We process it with DeepSeek to generate a reading. AI can make mistakes. Use the result for reflection only. Avoid sensitive or identifying details.'];
@@ -49,6 +49,15 @@ export function preparePublicScreen($,id,routes,settings) {
       sections.push(['Account storage','Cloudflare hosts account data. Our operator in mainland China can access account data to support the service. A sign-in cookie lasts up to seven days and a temporary security cookie up to 30 minutes. Signing in links recent guest readings in this browser to your account. The same 24-hour access and daily text cleanup apply. We keep your email, account identifier and successful use records while your account is active. To request account deletion, select Privacy request under Contact.']);
     }
     if (google && id==='terms') sections[3]=['Availability','Google sign-in is optional. Signing in links your recent usage to the account and does not grant another free reading. One free AI reading is available subject to daily capacity. Results are available in the original tab for 24 hours. Paid subscriptions are not open.'];
+    if (google && id==='privacy') {
+      sections[4][1]=sections[4][1].replace('Results are','Unsaved results are');
+      sections[sections.length-1][1]=sections[sections.length-1][1].replace('cleanup apply.','cleanup apply to unsaved readings.');
+      sections.push(['Private dream journal','When you choose to save, we keep your title, date, description and any saved interpretations in your account until you delete them. Only you can open your journal on the site. Our operator may access stored information to provide support or maintain the service. Writing or editing an entry does not send it to DeepSeek. If you request an interpretation from a journal entry, we attach the result to it. Editing the entry leaves earlier readings and their original text intact. Deleting the entry removes the text and linked readings from the active database. We keep usage records without the dream text to enforce limits. Backups follow the hosting provider’s retention schedule.']);
+    }
+    if (google && id==='terms') {
+      sections[3][1]=sections[3][1].replace('Results are','Unsaved results are');
+      sections.push(['Private journal','You can write, search, edit, revisit and delete journal entries for free with your account. Each new AI reading, including a reinterpretation, uses one available interpretation when it is completed. Reading a saved result uses none.']);
+    }
     policyPage($,sections);
     if (ai && id==='privacy') $('.reader article').append('<p><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek Privacy Policy</a></p>');
   }
@@ -62,15 +71,59 @@ export function preparePublicScreen($,id,routes,settings) {
   if (id==='received') $('main p').text('Your message has been saved for review.');
   if (id==='cookie-confirm') $('main p').text('You can change your choice at any time.');
   if (google) {
+    $('header a[data-target=journal]').attr({href:'/account','data-target':'signin'});
     if (id!=='home') $('header [data-target=signin]').text('Account');
-    $('a[data-target=save-signin]').remove();
+    if (id!=='result') $('a[data-target=save-signin]').remove();
+    else $('a[data-target=save-signin]').attr('href','/account?next=save');
+    if (['journal','journal-empty','new','entry','edit-entry','delete-entry'].includes(id)) {
+      $('main').addClass('journal-screen');
+      $('.tabs [data-target=billing]').remove();
+      $('.tabs [data-target=account-privacy]').attr({href:'/account','data-target':'signin'}).text('Account');
+      $('.tabs').attr('aria-label','Your account');
+      $('#list').empty();
+      $('#query').attr({type:'search',autocomplete:'off'});
+      if (id==='journal') {
+        $('.find').after('<div class="journal-filter"><label><input id="with-readings" type="checkbox"> With interpretations</label><span id="journal-count" role="status"></span></div>');
+      }
+      if (id==='journal-empty') {
+        $('main > [data-target=new]').remove();
+        $('.panel h2').after('<p>Write down a dream, or save an interpretation to revisit it here.</p>');
+      }
+      if (id==='new' || id==='edit-entry') {
+        $('main input').removeAttr('value');
+        $('main form').attr('autocomplete','off');
+        $('main input[type=text]').attr('spellcheck','false');
+        $('main textarea').empty().attr({maxlength:2000,spellcheck:'false','aria-describedby':'journal-limit'});
+        $('main form').removeAttr('data-next');
+        $('main h1').after('<p class="journal-note">Private to your account. Writing here is free and does not send your dream to AI.</p>');
+        $('main form label').last().after('<small id="journal-limit"></small>');
+        if (id==='edit-entry') $('main h1').text('Edit dream');
+      }
+      if (id==='entry') {
+        routes.entry.title='Private dream · Dream Journal';
+        $('main h1').text('Dream entry');
+        $('main .eyebrow,main .lead').empty();
+        $('main blockquote').remove();
+        $('main [data-target=saved]').replaceWith('<section id="reading-history" hidden></section>');
+        $('main [data-target=result]').prev('p').addClass('journal-note');
+      }
+      if (id==='delete-entry') {
+        $('main .lead').empty();
+        $('main [data-target=deleted]').replaceWith('<button type="button" class="button danger" data-target="deleted">Delete dream</button>');
+      }
+    }
+    if (id==='saved') {
+      $('main .eyebrow').text('Private reading');
+      $('main h2 + p,main blockquote').empty();
+      $('main [data-target=home]').attr({href:routes.journal.url,'data-target':'journal'}).text('Dream Journal');
+    }
     if (id==='signin') {
       routes.signin.title='Account · Dream Interpreter';
       $('header a[data-target=signin]').attr({'href':'/dream-guides/how-to-interpret-dreams','data-target':'how-to-interpret-dreams'}).text('Guide');
       $('main').addClass('google-account').html(`
         <section class="account-panel">
           <h1>Sign in</h1>
-          <p class="lead">Track your free reading across devices.</p>
+          <p class="lead">Open your private dream journal and revisit saved readings.</p>
           <div id="login-status" role="status" aria-live="polite"></div>
           <button disabled type="button" id="google-login"><img src="/google-signin.png" width="234" height="52" alt="Sign in with Google"></button>
           <a class="guest-link" href="/#interpret">Continue as a guest <span aria-hidden="true">→</span></a>
@@ -97,7 +150,7 @@ export function preparePublicScreen($,id,routes,settings) {
     $('.tiers section').first().find('ul').html('<li>Dream Dictionary and guides</li><li>Private, in-browser symbol matching</li><li>Example interpretation</li>');
     $('.tiers a[data-target=home]').attr('href','/dream-dictionary').text('Browse the dictionary');
     if (ai) {
-      $('.tiers section').first().find('ul').html('<li>One complete AI interpretation</li><li>Dream Dictionary and guides</li><li>Example interpretation</li>');
+      $('.tiers section').first().find('ul').html('<li>One complete AI interpretation</li><li>Private dream journal with an account</li><li>Dream Dictionary and guides</li>');
       $('.tiers a[data-target=home]').attr('href','/#interpret').text('Try a free interpretation');
     }
     $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith('<span class="button">Coming soon</span>');
@@ -108,10 +161,10 @@ export function preparePublicScreen($,id,routes,settings) {
     $('#hint').text('Leave out names, addresses and sensitive details.');
     $('#example span').text('View example');
     $('#status').before('<label class="ai-consent"><input type="checkbox" id="deepseek-consent" required autocomplete="off"><span>I’m 18+ and agree to send my dream to DeepSeek in China for AI interpretation. <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></span></label>');
-    $('.notice').html('One free interpretation · No account or card required<small>Your reading is available in this tab for 24 hours.</small>');
-    $('.step p').last().text('Look up a symbol in the dictionary or write down a question you want to revisit.');
+    $('.notice').html('One free interpretation · No account or card required<small>Unsaved readings are available in this tab for 24 hours.</small>');
+    $('.step p').last().html('Follow a symbol into the dictionary or sign in to save the dream to your <a href="/account?view=journal">private journal</a>.');
     $('details').each((_,el)=>{
-      if ($(el).find('summary').text().includes('Who can see')) $(el).find('p').text('Your draft stays in this tab. When you submit, we send the text to DeepSeek in China. The result is available in this tab for 24 hours. Avoid identifying or sensitive details.');
+      if ($(el).find('summary').text().includes('Who can see')) $(el).find('p').text('Your draft stays in this tab. When you request an interpretation, we send the text to DeepSeek in China. You can save the reading in your private journal until you delete it. Avoid identifying or sensitive details.');
     });
   }
   if (ai && id==='result') {

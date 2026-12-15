@@ -13,22 +13,35 @@ function submit(form, action) {
   });
 }
 
-export function connectGoogle({state,go,query}) {
+export async function connectGoogle({state,go,query,url}) {
   const main=select('main');
   const outcome=query.get('google');
   if (outcome) history.replaceState({},'',location.pathname);
-  // Recheck the session when returning from Google's account chooser or signing out.
-  window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
+  const pending=tab.get('journalSave');
+  const openJournal=query.get('next')==='journal' || (outcome==='success' && tab.get('afterLogin')==='journal');
+  const saving=query.get('next')==='save' && pending && pending===tab.get('result');
+  if (outcome) tab.drop('afterLogin');
   if (state.account) {
+    if (outcome==='success' && pending && pending===tab.get('result')) {
+      tab.drop('journalSave');
+      try {
+        await api('interpretations/'+resource(pending)+'/save','POST',{});
+        tab.drop('resultUntil');
+        return go('saved',{reading:pending},true);
+      } catch {return go('result',{save:'retry'},true);}
+    }
+    if (saving) return go('result',{},true);
+    if (openJournal) return go('journal',{},true);
     const panel=element('section',undefined,'account-panel');
     const signout=element('button','Sign out','button');
     const available=state.allowance.remaining>0;
     panel.append(element('h1','Your account'),element('p','Signed in with Google','lead'),element('p',state.account.email,'account-email'),
       element('p',available?'You have one free reading available.':'Your free reading has been used.'));
     const actions=element('div',undefined,'row');
+    actions.append(link(url('journal'),'Dream Journal','button gold'));
     if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
-      actions.append(link('/dream-interpretation?view=result','View your reading','button gold'));
-    } else actions.append(link(available?'/#interpret':'/dream-dictionary',available?'Interpret my dream':'Explore the dictionary','button gold'));
+      actions.append(link('/dream-interpretation?view=result','View your reading','button'));
+    } else if (available) actions.append(link('/#interpret','Interpret my dream','button'));
     actions.append(signout);
     panel.append(actions);
     main.replaceChildren(panel,link('/contact?view=contact-privacy','Privacy and account requests','account-legal'));
@@ -37,12 +50,25 @@ export function connectGoogle({state,go,query}) {
       try {
         await api('auth/signout','POST',{});
         tab.clear();
+        if ('BroadcastChannel' in window) {
+          const channel=new BroadcastChannel('dream-account');
+          channel.postMessage('signout');
+          channel.close();
+        }
         go('home',{},true);
       } catch {signout.disabled=false;note(panel,'We could not sign you out. Please try again.','bad');}
     });
     return;
   }
   const button=select('#google-login'), status=select('#login-status');
+  if (saving) {
+    main.querySelector('h1').textContent='Sign in to save';
+    main.querySelector('.lead').textContent='Your dream and interpretation will stay in your private journal until you delete them.';
+    const back=main.querySelector('.guest-link');
+    back.href=url('result');
+    back.textContent='Back to my reading';
+  }
+  if (outcome && !state.account) tab.drop('journalSave');
   if (!state.services.google) {
     status.textContent='Google sign-in is temporarily unavailable. You can still use the interpreter.';
     return;
@@ -58,6 +84,9 @@ export function connectGoogle({state,go,query}) {
   if (outcome) status.textContent=messages.get(outcome)||'We couldn’t verify this sign-in. Try again below.';
   button.disabled=false;
   button.addEventListener('click',async()=>{
+    if (openJournal) tab.put('afterLogin','journal');
+    else tab.drop('afterLogin');
+    if (!saving) tab.drop('journalSave');
     button.disabled=true;
     status.textContent='Opening Google…';
     try {
@@ -165,21 +194,31 @@ export async function connectJournal({id, state, go, url, query}) {
     const {entries} = await api('journal');
     if (!entries.length && id === 'journal') return go('journal-empty', {}, true);
     if (entries.length && id === 'journal-empty') return go('journal', {}, true);
+    if (tab.get('journalDeleted')) {
+      tab.drop('journalDeleted');
+      main.querySelector('h1').after(note(main,'Dream deleted.'));
+    }
     const list = main.querySelector('#list, .listing');
     if (!list) return;
     const filter = select('#query');
     const sort = select('#sort');
     const empty = select('#empty');
+    const withReadings=select('#with-readings');
+    const count=select('#journal-count');
     const render = () => {
       const query = filter?.value.toLowerCase().trim() || '';
-      const matches = entries.filter(entry => (entryTitle(entry) + ' ' + entry.description).toLowerCase().includes(query));
+      const matches = entries.filter(entry => (!withReadings?.checked || entry.interpretations>0) &&
+        (entryTitle(entry)+' '+entry.description+' '+entry.date).toLowerCase().includes(query));
       if (sort?.selectedIndex === 1) matches.reverse();
+      if (count) count.textContent=matches.length+(matches.length===1?' dream':' dreams');
       list.replaceChildren();
       for (const entry of matches) {
         const anchor = link(url('entry', {entry: entry.id}), '', 'entry');
         const summary = element('div');
-        if (entry.date) summary.append(element('small', formatDate.format(new Date(entry.date + 'T00:00:00Z'))));
-        summary.append(element('h3', entryTitle(entry)), element('p', entry.description.slice(0, 86)));
+        const date=entry.date?new Date(entry.date+'T00:00:00Z'):new Date(entry.updatedAt);
+        const readings=entry.interpretations?' · '+entry.interpretations+(entry.interpretations===1?' reading':' readings'):'';
+        summary.append(element('small',(entry.date?'':'Updated ')+formatDate.format(date)+readings));
+        summary.append(element('h3', entryTitle(entry)), element('p', entry.description.slice(0, 86)+(entry.description.length>86?'…':'')));
         anchor.append(summary);
         list.append(anchor);
       }
@@ -189,6 +228,14 @@ export async function connectJournal({id, state, go, url, query}) {
     render();
     filter?.addEventListener('input', render);
     sort?.addEventListener('change', render);
+    withReadings?.addEventListener('change',render);
+    empty?.querySelector('a')?.addEventListener('click',event=>{
+      event.preventDefault();
+      filter.value='';
+      if(withReadings) withReadings.checked=false;
+      render();
+      filter.focus();
+    });
     return;
   }
   if (!['new','edit-entry','entry','delete-entry'].includes(id)) return;
@@ -209,12 +256,19 @@ export async function connectJournal({id, state, go, url, query}) {
     text.value = entry?.description || '';
     title.maxLength = 120;
     text.maxLength = state.characterLimit;
+    const limit=select('#journal-limit');
+    const update=()=>{if (limit) limit.textContent=text.value.length+' / '+state.characterLimit+' characters';};
+    update();
+    text.addEventListener('input',update);
+    const requestKey=crypto.randomUUID();
+    if (entry) form.querySelector('.back').href=url('entry',{entry:entry.id});
+    if (entry?.interpretations) main.querySelector('.journal-note')?.append(' Editing keeps the original text in earlier readings.');
     submit(form, async () => {
-      const payload = {title: title.value, date: date.value, description: text.value};
+      const payload = {title:title.value,date:date.value,description:text.value,requestKey,updatedAt:entry?.updatedAt,expectedOwner:state.account.id};
       const saved = entry
         ? await api('journal/' + resource(entry.id), 'PATCH', payload)
         : await api('journal', 'POST', payload);
-      go('entry', {entry: saved.id});
+      go('entry', {entry: saved.id},true);
     });
     return;
   }
@@ -225,18 +279,36 @@ export async function connectJournal({id, state, go, url, query}) {
     keep.focus();
     main.querySelector('[data-target=deleted]').addEventListener('click', async event => {
       event.preventDefault();
+      const remove=event.currentTarget;
+      if (remove.disabled) return;
+      remove.disabled=true;
       try {
         await api('journal/' + resource(entry.id), 'DELETE');
-        go('deleted');
-      } catch (error) {note(main, error.message, 'bad');}
+        if (state.mode==='production') {
+          if(entry.history?.some(item=>item.id===tab.get('result'))) {
+            for(const key of ['result','resultUntil','journalSave']) tab.drop(key);
+          }
+          tab.put('journalDeleted','1');
+          go('journal',{},true);
+        } else go('deleted');
+      } catch (error) {remove.disabled=false;note(main, error.message, 'bad');}
     });
     return;
   }
   main.querySelector('h1').textContent = entryTitle(entry);
   main.querySelector(':scope > .eyebrow').textContent = entry.date
-    ? formatDate.format(new Date(entry.date + 'T00:00:00Z')) : '';
+    ? formatDate.format(new Date(entry.date + 'T00:00:00Z')) : 'Updated '+formatDate.format(new Date(entry.updatedAt));
   main.querySelector('.lead').textContent = entry.description;
   main.querySelector('blockquote')?.remove();
+  const historyList=select('#reading-history');
+  if (historyList && entry.history?.length) {
+    historyList.hidden=false;
+    historyList.append(element('h2','Saved interpretations'));
+    const timestamp=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short'});
+    for (const [i,reading] of entry.history.entries()) {
+      historyList.append(link(url('saved',{reading:reading.id}),'Reading '+(entry.history.length-i)+' · '+timestamp.format(new Date(reading.createdAt))));
+    }
+  }
   const savedLink = main.querySelector('[data-target=saved]');
   if (savedLink && entry.latestInterpretationId) {
     savedLink.addEventListener('click', event => {
@@ -250,6 +322,16 @@ export async function connectJournal({id, state, go, url, query}) {
   }
   const interpret = main.querySelector('[data-target=result]');
   interpret.textContent = entry.interpretations ? 'Reinterpret this dream' : 'Interpret this dream';
+  if (state.mode==='production') {
+    if (!state.services.ai || !state.allowance.remaining) {
+      interpret.previousElementSibling.textContent=!state.services.ai?'AI readings are temporarily unavailable.':'Your free reading has been used. You can still write and revisit saved dreams for free.';
+      interpret.replaceWith(link(url('journal'),'Back to my journal','button'));
+    } else {
+      interpret.href=url('home',{journal:entry.id},'#interpret');
+      interpret.previousElementSibling.textContent='A new reading uses one available interpretation when ready and is saved with this dream.';
+    }
+    return;
+  }
   interpret.addEventListener('click', event => {
     event.preventDefault();
     tab.put('draft', entry.description);

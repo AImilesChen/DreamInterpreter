@@ -68,6 +68,33 @@
 .ai-consent a,.composer #status a,.reading-topics a {color:#ffdfa3; text-decoration:underline; text-underline-offset:3px}
 .reading-topics {display:flex; flex-wrap:wrap; gap:8px 20px; margin:16px 0}
 .app-screen[data-screen=result] main {overflow-wrap:anywhere}
+.journal-screen .lead,.journal-screen h1,[data-screen=saved] main p {overflow-wrap:anywhere; white-space:pre-wrap}
+.journal-screen .tabs {margin-bottom:clamp(26px,4vw,44px)}
+.journal-screen .find {margin:28px 0 12px}
+.journal-screen .find input {flex:1 1 220px}
+.journal-filter {display:flex; gap:8px 20px; flex-wrap:wrap; align-items:center; justify-content:space-between; color:var(--secondary); font-size:15px}
+.journal-filter label {display:flex; align-items:center; gap:9px; margin:0; min-height:44px; font-weight:500; cursor:pointer}
+.journal-filter input {width:18px; height:18px; margin:0; accent-color:var(--moon)}
+.journal-screen #list {margin-top:12px; border-top:1px solid var(--rule)}
+.journal-screen .entry {overflow-wrap:anywhere; gap:12px}
+.journal-screen .entry::after {content:'›'; color:var(--moon); font-size:28px; padding:0 10px}
+.journal-screen .entry small,.journal-screen #journal-limit,.journal-note {font-size:15px; color:#bbcee6}
+.journal-screen .entry h3 {color:var(--ink)}
+.journal-screen .entry:hover h3 {color:var(--moon)}
+.journal-screen #journal-limit {margin-top:8px; text-align:right}
+.journal-screen form textarea {min-height:190px}
+.journal-screen .eyebrow {margin:18px 0 10px}
+.journal-screen .back {margin-left:18px}
+.original-dream {margin-block:22px; border-block:1px solid var(--rule)}
+.original-dream summary {cursor:pointer; color:var(--moon); padding-block:14px}
+.original-dream p {overflow-wrap:anywhere; white-space:pre-wrap}
+#reading-history {margin:32px 0 20px; padding:20px 24px; background:var(--surface); border:1px solid var(--rule); border-radius:18px}
+#reading-history h2 {margin:0 0 8px; font-size:clamp(23px,4vw,30px)}
+#reading-history a {display:flex; align-items:center; min-height:48px; padding:8px 0}
+#reading-history a + a {border-top:1px solid var(--rule)}
+@media (min-width:1001px) and (max-width:1140px) {
+  .app-screen[data-screen=home] header nav {gap:24px}
+}
 .local-reading {max-width: min(100%, 720px); margin: 16px auto; padding: 20px; border:1px solid #8999b5; background:#091932ed; border-radius:18px; text-align:left; scroll-margin:32px}
 .local-reading h2 {font-size:26px; margin:0 0 8px}
 .local-reading a {display:block;color:#ffdfa3;text-decoration:underline;padding:10px 0}

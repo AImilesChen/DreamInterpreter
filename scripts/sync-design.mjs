@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
 const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
 const liveViews=[...Object.values(defaults).filter(id=>id!=='admin-denied'),'result','contact-privacy','received','cookies','cookie-confirm'];
+if (settings.DREAM_GOOGLE_ENABLED==='1') liveViews.push('journal','journal-empty','new','entry','edit-entry','delete-entry','saved');
 if (live && (['DREAM_EMAIL_ENABLED','DREAM_CHECKOUT_ENABLED'].some(k=>settings[k]!=='0') ||
   !['0','1'].includes(settings.DREAM_AI_ENABLED) ||
   (settings.DREAM_AI_ENABLED==='1' && settings.DREAM_AI_MODEL!=='deepseek-flash'))) {

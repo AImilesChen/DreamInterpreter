@@ -11,7 +11,7 @@ const topics=[
   [/\b(repeating|again|recurring)\b/i,'Recurring dreams','/dream-themes/recurring-dreams'],
 ];
 
-export function connectEditor({id, state, go}) {
+export async function connectEditor({id, state, go, query, url}) {
   const field = select('#dream');
   if (!field) return;
   const form = field.form;
@@ -20,7 +20,23 @@ export function connectEditor({id, state, go}) {
   const example = select('#example');
   const dialog = form.querySelector('dialog');
   const consent = select('#deepseek-consent');
-  const draft = tab.get('draft');
+  const journalId=consent && query.get('journal');
+  let entry;
+  if (journalId) {
+    if (!state.account) return go('signin',{next:'journal'},true);
+    try {entry=await api('journal/'+resource(journalId));}
+    catch(error) {
+      if (error.status===404) return go('journal',{},true);
+      throw error;
+    }
+    field.readOnly=true;
+    field.autocomplete='off';
+    const back=element('a','Back to this dream');
+    back.href=url('entry',{entry:entry.id});
+    example.replaceWith(back);
+    select('.notice').textContent='Your reading will be saved to this journal entry. One interpretation is used when it is ready.';
+  }
+  const draft = entry?.description ?? tab.get('draft');
   if (draft !== null) field.value = draft;
   field.setAttribute('aria-describedby', 'hint status');
   const sampleOnly = state.mode === 'preview' && !state.services.ai && !tab.get('request');
@@ -45,6 +61,7 @@ export function connectEditor({id, state, go}) {
   }
   update();
   field.addEventListener('input', () => {
+    if (entry) return;
     if (field.value) tab.put('draft', field.value);
     else tab.drop('draft');
     form.classList.remove('error', 'over');
@@ -86,7 +103,13 @@ export function connectEditor({id, state, go}) {
       link.href='/dream-interpretation?view=result';
       status.append(link);
     }
-    select('.notice').textContent='The example and dictionary are always free.';
+    const notice=select('.notice');
+    notice.textContent='The example and dictionary are always free.';
+    if (state.account) {
+      const journal=element('a','Open my journal');
+      journal.href=url('journal');
+      notice.append(' ',journal);
+    }
     return;
   }
   if (state.mode==='production' && !state.services.ai) {
@@ -153,12 +176,15 @@ export function connectEditor({id, state, go}) {
     try {
       const result = checking
         ? await api('interpretations/by-key/' + resource(requestKey))
-        : await api('interpretations', 'POST', {requestKey, dream: field.value, entryId: tab.get('draftEntry'),consent:consent?.checked});
+        : await api('interpretations', 'POST', {requestKey, dream: field.value, entryId: entry?.id || (consent ? null : tab.get('draftEntry')),consent:consent?.checked});
       if (result.status === 'ready') {
         tab.put('result', result.id);
-        if (consent) tab.put('resultUntil', String(result.expiresAt));
-        for (const name of ['draft','request','draftEntry']) tab.drop(name);
-        go('result');
+        if (result.expiresAt) tab.put('resultUntil', String(result.expiresAt));
+        else tab.drop('resultUntil');
+        for (const name of ['request','draftEntry','journalSave']) tab.drop(name);
+        if (!entry) tab.drop('draft');
+        if (consent && result.savedId) go('saved',{reading:result.id});
+        else go('result');
       } else if (result.status === 'failed') {
         tab.drop('request');
         retry = 'Try again';
@@ -180,7 +206,7 @@ export function connectEditor({id, state, go}) {
     } finally {
       if (consent) consent.required=!tab.get('request');
       text.textContent = retry;
-      field.readOnly = false;
+      field.readOnly = Boolean(entry);
       button.disabled = false;
       form.removeAttribute('aria-busy');
     }
@@ -196,7 +222,7 @@ export async function connectResult({id, state, go, url, query}) {
     return;
   }
   if (id === 'unavailable') return;
-  const token = tab.get('result');
+  const token = id==='saved' && state.mode==='production' ? query.get('reading') : tab.get('result');
   if (!token) return go('unavailable', {}, true);
   let result;
   try {result = await api('interpretations/' + resource(token));}
@@ -205,6 +231,7 @@ export async function connectResult({id, state, go, url, query}) {
     throw error;
   }
   if (!result.result || result.status !== 'ready') return go('unavailable', {}, true);
+  if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
   main.querySelector('.lead').textContent = state.mode === 'local'
     ? 'Sample interpretation for personal reflection.'
@@ -222,7 +249,13 @@ export async function connectResult({id, state, go, url, query}) {
   main.querySelector('blockquote').replaceChildren(element('small', 'Questions to reflect on'),
     document.createTextNode(result.result.questions));
   if (state.mode==='production') {
-    main.querySelector('.lead').textContent='AI-generated for reflection. Available in this tab for 24 hours after submission.';
+    main.querySelector('.lead').textContent=result.savedId?'Saved in your private journal. This AI reading reflects the original dream text.':
+      'Available in this tab for 24 hours. Save it to your private journal to keep it until you delete it.';
+    if (result.savedId && result.originalDream) {
+      const original=element('details',undefined,'original-dream');
+      original.append(element('summary','Read the original dream'),element('p',result.originalDream));
+      main.querySelector('.lead').after(original);
+    }
     const related=element('nav',undefined,'reading-topics');
     related.setAttribute('aria-label','Related dream meanings');
     for (const [pattern,label,href] of topics) {
@@ -239,6 +272,38 @@ export async function connectResult({id, state, go, url, query}) {
   const journalLink = select('[data-target=entry]');
   if (journalLink && result.savedId) journalLink.href = url('entry', {entry: result.savedId});
   const save = select('[data-target=save-signin], [data-target=saved]');
+  if (save && state.mode==='production') {
+    if (result.savedId) {
+      save.textContent='View journal entry';
+      save.href=url('entry',{entry:result.savedId});
+      return;
+    }
+    if (!state.account) {
+      save.textContent='Sign in to save';
+      save.href=url('signin',{next:'save'});
+      save.addEventListener('click',()=>tab.put('journalSave',token));
+      return;
+    }
+    if (query.get('save')==='retry') note(main,'We couldn’t save this reading. Please try again.','bad');
+    const action=element('button','Save to my journal','button gold');
+    save.replaceWith(action);
+    action.addEventListener('click',async()=>{
+      if (action.disabled) return;
+      action.disabled=true;
+      action.textContent='Saving…';
+      try {
+        await api('interpretations/'+resource(token)+'/save','POST',{});
+        tab.drop('resultUntil');
+        go('saved',{reading:token},true);
+      } catch (error) {
+        action.disabled=false;
+        action.textContent='Save to my journal';
+        if (error.status===401) return location.reload();
+        note(main,error.message,'bad');
+      }
+    });
+    return;
+  }
   if (save && state.account) {
     save.addEventListener('click', async event => {
       event.preventDefault();

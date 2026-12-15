@@ -82,7 +82,7 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   const call=(path,cookie,post=false)=>handle(new Request(origin+'/api/'+path,{method:post?'POST':'GET',
     headers:{cookie,origin,'Content-Type':'application/json'},body:post?'{}':undefined}),path.split('?')[0].split('/'));
   const person=await guest();
-  await service.interpret(person,{...dream(),consent:true});
+  const guestReading=await service.interpret(person,{...dream(),consent:true});
   const guestCookie='dream_visitor='+person.visitor;
   let cookies,callback;
   async function start(visitor=guestCookie) {
@@ -131,9 +131,15 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   const state=await (await call('session',signed)).json();
   assert.equal(state.account.email,'reader@example.test');
   assert.equal(state.allowance.remaining,0);
-  assert.equal((await call('journal',signed)).status,404);
+  assert.equal((await call('journal',guestCookie)).status,401);
+  assert.deepEqual(await (await call('journal',signed)).json(),{entries:[]});
+  const saved=await call('interpretations/'+guestReading.id+'/save',signed,true);
+  assert.equal(saved.status,200);
+  assert.equal((await saved.json()).history[0].id,guestReading.id);
+  assert.equal((await call('billing/orders',signed,true)).status,404);
   await call('auth/signout',signed,true);
   assert.equal((await (await call('session',signed)).json()).account,null);
+  assert.equal((await call('journal',signed)).status,401);
   const next='dream_visitor='+(await guest()).visitor;
   override={sub:'another'};
   await start(next);await finish();
@@ -143,6 +149,69 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   const other=await (await call('session',next+'; '+again)).json();
   assert.equal(other.account.id,state.account.id);
   assert.equal(other.allowance.remaining,0);
+  assert.equal((await (await call('journal',next+'; '+again)).json()).entries.length,1);
+});
+
+test('Private journal keeps reading snapshots, separates owners and preserves quota after deletion',async t=>{
+  let time=Date.UTC(2026,11,15);
+  const {guest,login,service,billing,db}=setup(t,{now:()=>time});
+  const owner=(await login(await guest())).identity;
+  const other=(await login(await guest(),'other@example.test')).identity;
+  const create={requestKey:crypto.randomUUID(),title:'A lake',date:'2026-12-10',description:'An orange kite'};
+  const first=await service.writeEntry(owner,null,create);
+  await assert.rejects(service.writeEntry(other,null,{...create,expectedOwner:owner.account.id}),{code:'account_changed'});
+  assert.equal((await service.writeEntry(owner,null,create)).id,first.id);
+  await assert.rejects(service.writeEntry(owner,null,{...create,title:'Different'}),{status:409});
+  await assert.rejects(service.writeEntry(owner,null,{...create,date:'2026-02-30'}),{status:400});
+  const older=await service.writeEntry(owner,null,{title:'B',date:'2026-09-02',description:'On a mountain'});
+  assert.deepEqual((await service.entries(owner)).map(e=>e.id),[first.id,older.id]);
+  assert.deepEqual(await service.entries(other),[]);
+  assert.equal((await service.status(owner)).allowance.remaining,1);
+  const before=await service.interpret(owner,{requestKey:crypto.randomUUID(),dream:first.description,entryId:first.id});
+  assert.equal(before.savedId,first.id);
+  await assert.rejects(service.interpret(owner,{...dream(),entryId:first.id}),{code:'free_used'});
+  await assert.rejects(service.interpret(other,{...dream(),entryId:first.id}),{status:404});
+  await assert.rejects(service.writeEntry(other,first.id,create),{status:404});
+  await assert.rejects(service.saveResult(other,before.id),{status:404});
+  await assert.rejects(service.getResult(other,before.id),{status:404});
+  await assert.rejects(service.deleteEntry(other,first.id),{status:404});
+  const edited=await service.writeEntry(owner,first.id,{...first,description:'A silver kite'});
+  await assert.rejects(service.writeEntry(owner,first.id,first),{status:409});
+  assert.equal((await service.getResult(owner,before.id)).result.details,first.description);
+  assert.equal((await service.getResult(owner,before.id)).originalDream,first.description);
+  const order=await billing.start(owner,{plan:'monthly',requestKey:crypto.randomUUID(),consent:true,agreementVersion});
+  await billing.settleLocal(owner,order.id,'paid');
+  time+=1000;
+  const after=await service.interpret(owner,{requestKey:crypto.randomUUID(),dream:edited.description,entryId:first.id});
+  time+=2*86400000;
+  assert.deepEqual((await service.getEntry(owner,first.id)).history.map(h=>h.id),[after.id,before.id]);
+  assert.equal((await service.getResult(owner,after.id)).result.details,edited.description);
+  assert.equal((await service.entries(owner))[0].interpretations,2);
+  assert.equal((await service.status(owner)).allowance.remaining,29);
+  await service.deleteEntry(owner,first.id);
+  assert.equal((await service.status(owner)).allowance.remaining,29);
+  for(const id of [before.id,after.id]){
+    await assert.rejects(service.getResult(owner,id),{status:404});
+    const row=await db.one('SELECT dream,output FROM interpretations WHERE id=?',id);
+    assert.equal(row.dream,'');
+    assert.equal(row.output,null);
+  }
+  assert.equal((await service.getEntry(owner,older.id)).description,older.description);
+});
+
+test('Deleting a dream while generation is pending prevents a late result from restoring its contents',async t=>{
+  let complete;
+  const {guest,login,service}=setup(t,{model:text=>new Promise(resolve=>{complete=()=>resolve(sampleInterpretation(text));})});
+  const owner=(await login(await guest())).identity;
+  const entry=await service.writeEntry(owner,null,{description:'A paper sailboat'});
+  const pending=service.interpret(owner,{requestKey:crypto.randomUUID(),dream:entry.description,entryId:entry.id});
+  for(let i=0;i<20&&!complete;i++) await new Promise(resolve=>setImmediate(resolve));
+  await service.deleteEntry(owner,entry.id);
+  complete();
+  const reading=await pending;
+  assert.equal(reading.status,'failed');
+  assert.equal(reading.result,null);
+  assert.equal((await service.status(owner)).allowance.remaining,1);
 });
 
 test('DeepSeek requires consent, preserves credit on errors and bounds daily calls across visitors',async t=>{

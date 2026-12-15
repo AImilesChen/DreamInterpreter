@@ -15,12 +15,27 @@ export async function setupIntegration(context) {
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
-    const state = context.contentOnly && !select('#deepseek-consent, #google-login') ? {
+    const privateView=app.dataset.access==='account'||app.dataset.access==='session';
+    const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
     const integrated = {...context,state};
     if (context.app.dataset.access === 'account' && !state.account) {
-      return go('signin', ['monthly','annual'].includes(id) ? {next: id} : {}, true);
+      return go('signin',state.mode==='production'?{next:'journal'}:['monthly','annual'].includes(id) ? {next: id} : {},true);
+    }
+    if (state.mode==='production' && (privateView || state.account || id==='home' || id==='signin')) {
+      window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
+      window.addEventListener('pagehide',()=>{if (privateView || state.account) main.style.visibility='hidden';});
+      if ('BroadcastChannel' in window) {
+        const channel=new BroadcastChannel('dream-account');
+        channel.onmessage=event=>{
+          if (event.data==='signout') {
+            tab.clear();
+            main.style.visibility='hidden';
+            location.replace('/account');
+          }
+        };
+      }
     }
     if (app.dataset.staff === 'true') {
       const {staffView} = await import('./staff.js');
@@ -32,10 +47,18 @@ export async function setupIntegration(context) {
         anchor.textContent = 'Account';
         anchor.href = url(state.mode==='production'?'signin':'journal');
       }
+      if (state.mode==='production' && id==='home') {
+        for(const nav of all('header nav, header #menu > div')) {
+          const journal=element('a','Journal');
+          journal.href=url('journal');
+          const account=nav.querySelector('[data-target=signin]');
+          nav.insertBefore(journal,account);
+        }
+      }
     }
-    if (location.pathname === '/') connectEditor(integrated);
+    if (location.pathname === '/') await connectEditor(integrated);
     if (location.pathname === '/dream-interpretation') await connectResult(integrated);
-    if (select('#google-login')) connectGoogle(integrated);
+    if (select('#google-login')) await connectGoogle(integrated);
     else if (accountScreens.has(id) && (state.mode !== 'production' || state.services.email)) connectAuth(integrated);
     if (journalScreens.has(id)) await connectJournal(integrated);
     if ((state.mode !== 'production' || state.services.stripe) && (billingScreens.has(id) || id.startsWith('pending-') || id.startsWith('failed-'))) {

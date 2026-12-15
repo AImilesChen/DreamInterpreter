@@ -9,6 +9,7 @@ import {googleProvider} from './google.mjs';
 
 const privateHeaders={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
 const limitedPaths = new Map([['/api/interpretations',8],['/api/auth/request',6],['/api/auth/google/start',8],['/api/support',8],['/api/billing/orders',12]]);
+limitedPaths.set('/api/journal',20);
 export const loopback = hostname => ['127.0.0.1','localhost','[::1]'].includes(hostname);
 
 async function rateCheck(db,request,env,url,local) {

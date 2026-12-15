@@ -63,7 +63,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (visitor !== identity.visitor) headers['Set-Cookie'] = cookie(visitorCookie, identity.visitor, 60 * 60 * 24 * 90, secure);
 
       const action = method + ' ' + path;
-      if (production && identity.account && /^(journal(?:\/|$)|interpretations\/[^/]+\/save$|billing\/|orders\/)/.test(path)) {
+      if (production && identity.account && /^(billing\/|orders\/)/.test(path)) {
         throw new ApiError(404,'not_found','This feature is unavailable.');
       }
       switch (action) {

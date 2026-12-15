@@ -153,7 +153,10 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       assert(payload.consent===true,400,'consent_required','Confirm your age and agree to AI processing before submitting.');
       assert(Number.isSafeInteger(dailyLimit) && dailyLimit>0,503,'ai_unavailable','Dream interpretation is currently unavailable.');
     }
-    if (entry) await getEntry(identity,entry);
+    if (entry) {
+      const source=await getEntry(identity,entry);
+      if (production) assert(source.description===dream,409,'entry_changed','This dream has changed. Reopen the journal entry to interpret it.');
+    }
     const time = now();
     const quota = await allowance(identity,time,await planRow(identity));
     const filter = quotaFilter(identity,quota);
@@ -210,32 +213,46 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {id:row.id,title:row.title,date:row.dream_date,description:row.description,updatedAt:row.updated_at,
       latestInterpretationId:row.latest||null,interpretations:row.interpretations||0};
   }
-  const journalSelect = `SELECT j.*,
-    (SELECT id FROM interpretations i WHERE i.saved_entry_id=j.id AND status='ready' ORDER BY created_at DESC LIMIT 1) AS latest,
-    (SELECT count(*) FROM interpretations i WHERE i.saved_entry_id=j.id AND status='ready') AS interpretations
-    FROM journal j`;
   async function getEntry(identity,id) {
-    const row = await db.one(journalSelect+' WHERE j.id=? AND j.account_id=?',key(id),accountId(identity));
+    const owner=accountId(identity);
+    const row=await db.one('SELECT * FROM journal WHERE id=? AND account_id=?',key(id),owner);
     assert(row,404,'entry_unavailable','This dream is unavailable.');
-    return journalView(row);
+    const history=await db.all(`SELECT id,created_at AS createdAt FROM interpretations
+      WHERE account_id=? AND saved_entry_id=? AND status='ready' AND output IS NOT NULL
+      ORDER BY created_at DESC,id DESC`,owner,id);
+    return {...journalView(row),latestInterpretationId:history[0]?.id||null,interpretations:history.length,history};
   }
   async function entries(identity) {
-    return (await db.all(journalSelect+' WHERE j.account_id=? ORDER BY j.updated_at DESC',accountId(identity))).map(journalView);
+    return (await db.all(`SELECT j.*,count(i.id) AS interpretations FROM journal j
+      LEFT JOIN interpretations i ON i.account_id=j.account_id AND i.saved_entry_id=j.id AND i.status='ready'
+      WHERE j.account_id=? GROUP BY j.id ORDER BY COALESCE(NULLIF(j.dream_date,''),date(j.updated_at/1000,'unixepoch')) DESC,
+      j.updated_at DESC,j.id DESC`,accountId(identity))).map(journalView);
   }
   async function writeEntry(identity,id,body) {
     const owner = accountId(identity);
+    if (body.expectedOwner!==undefined) assert(body.expectedOwner===owner,409,'account_changed','The signed-in account changed. Reload before saving.');
     const title = cleanText(body.title??'',120,'Use a shorter title.',true);
     const text = cleanText(body.description,characterLimit,'Enter a dream within the character limit.');
     const date = cleanText(body.date??'',10,'Use a valid date.',true);
     if (date) assert(/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
       new Date(date).toISOString().slice(0,10)===date,400,'invalid_date','Use a valid date.');
     if (id) {
-      const changed = await db.exec('UPDATE journal SET title=?,dream_date=?,description=?,updated_at=? WHERE id=? AND account_id=?',
-        title,date,text,now(),key(id),owner);
-      assert(changed,404,'entry_unavailable','This dream is unavailable.');
+      const version=body.updatedAt??null;
+      const changed=await db.exec(`UPDATE journal SET title=?,dream_date=?,description=?,updated_at=max(?,updated_at+1)
+        WHERE id=? AND account_id=? AND (? IS NULL OR updated_at=?)`,
+        title,date,text,now(),key(id),owner,version,version);
+      if (!changed) {
+        await getEntry(identity,id);
+        throw new ApiError(409,'entry_changed','Another tab changed this dream. Copy your edits before reloading.');
+      }
     } else {
-      id = newId();
-      await db.exec('INSERT INTO journal VALUES (?,?,?,?,?,?)',id,owner,title,date,text,now());
+      id = body.requestKey ? await digest(owner+':journal:'+key(body.requestKey)) : newId();
+      const inserted=await db.exec('INSERT OR IGNORE INTO journal VALUES (?,?,?,?,?,?)',id,owner,title,date,text,now());
+      if (!inserted) {
+        const prior=await getEntry(identity,id);
+        assert(prior.title===title && prior.description===text && prior.date===date,409,'entry_changed','Check your journal before saving again.');
+        return prior;
+      }
     }
     return getEntry(identity,id);
   }
@@ -260,8 +277,10 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const owner = accountId(identity);
     key(id);
     const result = await db.batch([
-      [`UPDATE interpretations SET saved_entry_id=NULL,dream='',output=NULL,expires_at=?
-        WHERE saved_entry_id=? AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,now(),id,id,owner],
+      [`UPDATE interpretations SET saved_entry_id=NULL,source_entry_id=NULL,dream='',output=NULL,expires_at=?,
+        status=CASE WHEN status='processing' THEN 'failed' ELSE status END
+        WHERE (saved_entry_id=? OR source_entry_id=?) AND account_id=?
+        AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,now(),id,id,owner,id,owner],
       ['DELETE FROM journal WHERE id=? AND account_id=?',id,owner],
     ]);
     assert(result[1].meta.changes,404,'entry_unavailable','This dream is unavailable.');
@@ -302,6 +321,12 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
   }
 
   return {workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
-    async getResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id));},
+    async getResult(identity,id) {
+      await db.exec(...expireProcessing(now()));
+      const row=await find(identity,id);
+      const result=resultView(row);
+      if (row.saved_entry_id && row.account_id && row.account_id===identity.account?.id) result.originalDream=row.dream;
+      return result;
+    },
     async getRequestResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id,true));}};
 }
