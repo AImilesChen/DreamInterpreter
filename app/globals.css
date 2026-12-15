@@ -3,14 +3,20 @@
 .app-screen[data-staff="false"] header .brand {
   font-size: clamp(16px, 1.5vw, 20px);
   line-height: 1.2;
-  gap: 5px;
+  gap: 9px;
   min-height: 44px;
   white-space: nowrap;
 }
 .app-screen[data-staff="false"] header .brand img {
-  width: clamp(34px, 3.2vw, 42px);
+  width: clamp(28px, 2.5vw, 34px);
+  height:auto;
   flex: none;
 }
+.app-screen[data-staff="false"] footer .brand {
+  width:fit-content; gap:10px; min-height:44px; font-size:19px; line-height:1.01; text-align:left;
+}
+.app-screen[data-staff="false"] footer .brand img {width:42px; height:auto; flex:none}
+.app-screen[data-staff="false"] footer .brand span {white-space:nowrap}
 .app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
 .app-screen.inside:has(.google-account) {
   background:linear-gradient(180deg,#06132718,#07172c33 50%,var(--night) 100%) center top/100% 100svh no-repeat,
