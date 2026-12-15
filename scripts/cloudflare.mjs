@@ -10,6 +10,11 @@ const env = {...process.env,NEXT_PUBLIC_DREAM_CF_BUILD:'1',NEXT_TELEMETRY_DISABL
 delete env.DREAM_BACKEND_LOCAL;
 delete env.DREAM_UI_DEMO;
 delete env.DREAM_ENABLE_INDEXING;
+delete env.NEXT_PUBLIC_DREAM_LIVE;
+if (mode==='build-production') {
+  env.NEXT_PUBLIC_DREAM_LIVE='1';
+  env.DREAM_ENABLE_INDEXING='1';
+}
 
 function run(binary,args,options={}) {
   const result=spawnSync(binary,args,{stdio:'inherit',env,...options});
@@ -31,7 +36,9 @@ function manifest() {
   writeFileSync(directory+'/artifact.json',JSON.stringify({variant:'cloudflare-preview',
     entry:'.open-next/worker.js',entrySha256:createHash('sha256').update(bundle).digest('hex')},null,2)+'\n');
 }
-if (mode==='build') {
+if (mode==='build-production') {
+  build();
+} else if (mode==='build') {
   build();
   manifest();
 } else if (mode==='migrate-local') {

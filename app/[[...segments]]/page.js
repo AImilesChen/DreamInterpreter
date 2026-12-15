@@ -2,16 +2,18 @@ import {notFound} from 'next/navigation';
 import Script from 'next/script';
 import design from '../../generated/design.json';
 import {getView, integrationView, isAdmin} from '../../lib/routes.mjs';
-import {cloudflareBuild, demoEnabled, indexingEnabled, integrationEnabled} from '../../lib/config.mjs';
+import {cloudflareBuild, demoEnabled, indexingEnabled, integrationEnabled, productionBuild} from '../../lib/config.mjs';
 
 async function resolvePage({params, searchParams}) {
   const {segments} = await params;
   const query = await searchParams;
   const path = '/' + (segments || []).join('/');
-  const id = integrationEnabled && !(demoEnabled && query.fixture === '1')
+  if (productionBuild && isAdmin(path)) notFound();
+  let id = integrationEnabled && !(demoEnabled && query.fixture === '1')
     ? integrationView(design.routes,path,query.view)
     : getView(design.routes,path,query.view,demoEnabled);
   if (!id) notFound();
+  if (productionBuild && !design.liveViews.includes(id)) id = getView(design.routes,path,null,false);
   return {path, id, route: design.routes[id], query};
 }
 
@@ -40,10 +42,10 @@ export default async function Page(props) {
     <div className={'app-screen ' + (id === 'cookies' || id === 'cookie-confirm' ? 'inside' : screen.theme)}
       data-ga={indexingEnabled && !query.view && route.seo === 'index' ? process.env.DREAM_GA4_ID : undefined}
       data-screen={id} data-route={path} data-access={route.access}
-      data-staff={isAdmin(path)} data-demo={demoEnabled || cloudflareBuild} data-fixture={fixture}
+      data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
       <div className="screen-content" dangerouslySetInnerHTML={{__html: screen.html}} />
-      {(demoEnabled || cloudflareBuild) && <aside className="preview-bar" aria-label="Preview">
+      {!productionBuild && (demoEnabled || cloudflareBuild) && <aside className="preview-bar" aria-label="Preview">
         <span>{cloudflareBuild ? 'Staging preview · Use sample data' : integrationEnabled && !fixture ? 'Local integration · Use sample data' : 'Local demo · Use sample data'}</span>
         {demoEnabled && !cloudflareBuild && <a href="/ui-review">Review states</a>}
       </aside>}

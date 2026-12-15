@@ -15,7 +15,7 @@ export function connectEditor({id, state, go}) {
   const sampleOnly = state.mode === 'preview' && !state.services.ai && !tab.get('request');
   const footer = select('.notice small');
   const disclosure = Array.from(footer?.childNodes || []).find(node => node.nodeType === 3 && node.textContent.trim());
-  if (disclosure) disclosure.textContent = state.mode === 'local'
+  if (disclosure && state.mode!=='production') disclosure.textContent = state.mode === 'local'
     ? 'Local integration stores sample dreams in the test database. Use fictional text only. '
     : 'This preview sends submitted text to the configured AI provider. Use fictional text only. ';
   if (sampleOnly && disclosure) {
@@ -34,7 +34,8 @@ export function connectEditor({id, state, go}) {
   }
   update();
   field.addEventListener('input', () => {
-    tab.put('draft', field.value);
+    if (field.value) tab.put('draft', field.value);
+    else tab.drop('draft');
     form.classList.remove('error', 'over');
     field.removeAttribute('aria-invalid');
     if (!tab.get('request')) status.textContent = '';
@@ -62,6 +63,41 @@ export function connectEditor({id, state, go}) {
   }
 
   const text = button.lastChild;
+  if (state.mode==='production' && !state.services.ai) {
+    const panel=element('section',undefined,'local-reading');
+    panel.tabIndex=-1;
+    panel.hidden=true;
+    form.after(panel);
+    field.addEventListener('input',()=>{panel.hidden=true;});
+    const sample=element('a','Read the train dream example');
+    sample.href='/dream-interpretation?view=result&example=train';
+    const topics=[
+      [/\b(snakes?|serpents?)\b/i,'Snake dreams','/dream-dictionary/snake'],
+      [/\b(water|rain|lake|river|ocean|sea|waves?|flood\w*|swim\w*)\b/i,'Water dreams','/dream-dictionary/water'],
+      [/\b(teeth|tooth|dentist)\b/i,'Teeth dreams','/dream-dictionary/teeth'],
+      [/\b(chased|chasing|pursued|running away)\b/i,'Being chased','/dream-scenarios/being-chased'],
+      [/\b(fall|fell|falling)\b/i,'Falling','/dream-scenarios/falling'],
+      [/\b(afraid|scared|fear|terrified)\b/i,'Feeling afraid','/dream-emotions/feeling-afraid'],
+      [/\b(repeating|again|recurring)\b/i,'Recurring dreams','/dream-themes/recurring-dreams'],
+    ];
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      if (!field.value.trim()) {status.textContent='Add a few details or try the example.';field.focus();return;}
+      const train=field.value.trim()===dialog.querySelector('p').textContent.trim();
+      if (train) return go('result',{example:'train'});
+      const matches=topics.filter(([pattern])=>pattern.test(field.value));
+      panel.replaceChildren(element('h2',matches.length?'Related dream meanings':'Reflect on the scene'),
+        element('p',matches.length?'Which detail felt most important when you woke up?':'No exact topic matched. What changed in the scene, and how did that change make you feel?'));
+      for (const [,label,href] of matches) {
+        const link=element('a',label);link.href=href;panel.append(link);
+      }
+      const guide=element('a','How to interpret your dream');guide.href='/dream-guides/how-to-interpret-dreams';
+      panel.append(guide,sample);
+      panel.hidden=false;
+      panel.focus();
+    });
+    return;
+  }
   if (sampleOnly) {
     text.textContent = 'View sample reading';
     form.addEventListener('submit', event => {
@@ -131,7 +167,7 @@ export function connectEditor({id, state, go}) {
 }
 
 export async function connectResult({id, state, go, url, query}) {
-  if (id === 'result' && query.get('example') === 'train' && state.mode === 'preview') {
+  if (id === 'result' && query.get('example') === 'train' && state.mode !== 'local') {
     const main = select('main');
     main.querySelector('h1').textContent = 'A train station dream';
     main.querySelector('.lead').textContent = 'Sample reading for the train dream. It uses no text from your draft.';

@@ -21,7 +21,7 @@ function accountId(identity) {
 }
 
 export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,
-  sendLogin, stripe, staffEmails = new Set(), now = Date.now} = {}) {
+  sendLogin, stripe, production=false, staffEmails = new Set(), now = Date.now} = {}) {
   async function identify(visitorId, token) {
     const old = /^[a-f0-9-]{36}$/.test(visitorId || '') && await db.one('SELECT id FROM visitors WHERE id=?', visitorId);
     const visitor = old?.id || newId();
@@ -105,7 +105,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const quota = await allowance(identity,time,plan);
     const filter = quotaFilter(identity,quota);
     const used = (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
-    return {mode:local?'local':'preview',account:identity.account,characterLimit,
+    return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
       services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe)}};

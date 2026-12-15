@@ -51,6 +51,19 @@ function setup(t,options={}) {
 }
 const dream = () => ({requestKey:crypto.randomUUID(),dream:'A fictional lake dream.'});
 
+test('production content release accepts support but never falls back to demo providers',async t=>{
+  const {guest,service,db}=setup(t,{local:false,production:true});
+  const visitor=await guest();
+  const state=await service.status(visitor);
+  assert.equal(state.mode,'production');
+  assert.deepEqual(state.services,{ai:false,email:false,stripe:false});
+  await assert.rejects(service.interpret(visitor,dream()),{code:'ai_unavailable'});
+  await assert.rejects(service.requestLogin(visitor,'reader@example.test'),{code:'email_unavailable'});
+  const receipt=await service.support(visitor,{type:'Privacy request',message:'Synthetic request',email:'reader@example.test'});
+  assert.equal((await db.one('SELECT count(*) AS n FROM support_requests WHERE id=?',receipt.id)).n,1);
+  assert.equal((await db.one('SELECT count(*) AS n FROM interpretations')).n,0);
+});
+
 test('D1 migration contract preserves ownership, single-use login and free quota after deletion', async t=>{
   const {guest,service,login}=setup(t);
   const original=await guest();

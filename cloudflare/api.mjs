@@ -31,13 +31,17 @@ export async function handleApi(request,env) {
   const local=env.DREAM_MODE==='local' && loopback(url.hostname);
   const origin=env.DREAM_INTEGRATION_ORIGIN ? new URL(env.DREAM_INTEGRATION_ORIGIN).origin : url.origin;
   try {
+    if (env.DREAM_MODE==='production' && (url.pathname.includes('//') || url.pathname.endsWith('/'))) {
+      return Response.json({code:'not_found',message:'Not found.'},{status:404,headers:privateHeaders});
+    }
     assert(local || origin.startsWith('https://'),503,'https_required','The preview origin must use HTTPS.');
     const db=connectD1(env.DB);
     await rateCheck(db,request,env,url,local);
-    const stripe=stripeTestAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true});
-    const staffEmails=new Set((env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
-    const options={local,stripe,staffEmails,sendLogin:local?null:cloudflareMailer(env,origin)};
-    if (!local) options.model=openAiModel(env);
+    const production=env.DREAM_MODE==='production';
+    const stripe=production?null:stripeTestAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true});
+    const staffEmails=new Set((production?'':env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
+    const options={local,production,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
+    if (!local) options.model=production?null:openAiModel(env);
     return await makeHandler({service:createD1Service(db,options),billing:createD1Billing(db,options),
       origin,secure:origin.startsWith('https://'),local})(request,url.pathname.slice(5).split('/').filter(Boolean));
   } catch(error) {
@@ -56,5 +60,13 @@ export async function purge(env) {
     ['DELETE FROM login_links WHERE expires_at<=?',time-day],
     ['DELETE FROM sessions WHERE expires_at<=?',time],
     ['DELETE FROM rate_windows WHERE window_start<=?',time-day],
+    ...(env.DREAM_MODE==='production' ? [
+      ["DELETE FROM support_requests WHERE type<>'refund' AND created_at<=?",time-30*day],
+      [`DELETE FROM visitors WHERE created_at<=?
+        AND NOT EXISTS (SELECT 1 FROM support_requests WHERE visitor_id=visitors.id)
+        AND NOT EXISTS (SELECT 1 FROM sessions WHERE visitor_id=visitors.id)
+        AND NOT EXISTS (SELECT 1 FROM login_links WHERE visitor_id=visitors.id)
+        AND NOT EXISTS (SELECT 1 FROM interpretations WHERE visitor_id=visitors.id)`,time-90*day],
+    ] : []),
   ]);
 }

@@ -1,6 +1,16 @@
 import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {defaults, viewUrl} from '../lib/routes.mjs';
+import {preparePublicScreen} from './public-screens.mjs';
+
+const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
+const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
+const liveViews=[...Object.values(defaults).filter(id=>id!=='admin-denied'),'result','contact-privacy','received','cookies','cookie-confirm'];
+if (live && ['DREAM_EMAIL_ENABLED','DREAM_AI_ENABLED','DREAM_CHECKOUT_ENABLED'].some(k=>settings[k]!=='0')) {
+  throw new Error('Review live provider, retention and policy settings before enabling accounts, AI or payment.');
+}
+if (settings.DREAM_EMAIL_ENABLED==='1') liveViews.push('sent','save-signin','save-sent','journal','journal-empty','journal-none','deleted','entry','edit-entry','delete-entry','new','account-privacy','delete-account','saved');
+if (settings.DREAM_CHECKOUT_ENABLED==='1') liveViews.push('active','billing','manage','cancel','canceled','monthly','annual','pending-annual','pending-monthly','left','failed-annual','failed-monthly','refund','requested','plans-active');
 
 const design = new URL('../docs/design/', import.meta.url);
 const source = file => new URL(file, design);
@@ -36,6 +46,7 @@ for (const route of Object.values(routes)) {
   if (route.group === '后台') $('footer').html('<small>dreaminterpretation.online · Editorial workspace</small>');
   $('form').attr({method: 'post', action: '/preview-unavailable'});
   $('script').remove();
+  if (live) preparePublicScreen($,route.id,visibility,settings);
   screens[route.id] = {html: $('body').html(), theme: $('body').attr('class')};
 }
 await mkdir(target('public/ui/assets/'), {recursive: true});
@@ -47,7 +58,7 @@ await mkdir(target('public/ui/system/'), {recursive: true});
 await copyFile(source('tokens.css'), target('public/ui/tokens.css'));
 await copyFile(source('system/site.css'), target('public/ui/system/site.css'));
 await copyFile(source('assets/og-image.png'), target('public/og-image.png'));
-await writeFile(target('public/ui/routes.json'), JSON.stringify(visibility));
+await writeFile(target('public/ui/routes.json'), JSON.stringify(live?Object.fromEntries(Object.entries(visibility).map(([key,r])=>[key,{url:r.url,path:r.path}])):visibility));
 await mkdir(target('generated/'), {recursive: true});
-await writeFile(target('generated/design.json'), JSON.stringify({screens, routes: visibility}));
+await writeFile(target('generated/design.json'), JSON.stringify({screens, routes: visibility,liveViews}));
 console.log('Imported', Object.keys(screens).length, 'reviewed UI states');

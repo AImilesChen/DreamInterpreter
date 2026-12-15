@@ -33,9 +33,9 @@ export async function setupIntegration(context) {
     }
     if (location.pathname === '/') connectEditor(integrated);
     if (location.pathname === '/dream-interpretation') await connectResult(integrated);
-    if (accountScreens.has(id)) connectAuth(integrated);
+    if (accountScreens.has(id) && (state.mode !== 'production' || state.services.email)) connectAuth(integrated);
     if (journalScreens.has(id)) await connectJournal(integrated);
-    if (billingScreens.has(id) || id.startsWith('pending-') || id.startsWith('failed-')) {
+    if ((state.mode !== 'production' || state.services.stripe) && (billingScreens.has(id) || id.startsWith('pending-') || id.startsWith('failed-'))) {
       await connectBilling(integrated);
     }
     if (id === 'requested') {
@@ -62,16 +62,17 @@ export async function setupIntegration(context) {
 }
 
 function wireContact({id,go,state}) {
+  const live=state.mode==='production';
   const queue = state.mode === 'local' ? 'local support queue' : 'preview support queue';
   const main = select('main');
   if (id === 'received') {
     if (!tab.get('supportReceipt')) return go('contact', {}, true);
-    main.querySelector('p').textContent = 'Your test request was stored in the ' + queue + '.';
+    if (!live) main.querySelector('p').textContent = 'Your test request was stored in the ' + queue + '.';
     return;
   }
   const form = main.querySelector('form');
   form.querySelector('input[type=email]').value = '';
-  form.querySelector('button').textContent = 'Send test message';
+  if (!live) form.querySelector('button').textContent = 'Send test message';
   const deletion = id === 'contact-privacy' && tab.get('privacyRequest') === 'delete';
   form.querySelector('textarea').value = deletion ? 'Please review my request to delete my account.' : '';
   if (deletion) tab.drop('privacyRequest');
@@ -82,7 +83,7 @@ function wireContact({id,go,state}) {
   }
   const notes = main.querySelectorAll('.note');
   const updates = notes[notes.length - 1];
-  if (updates) updates.textContent = 'Use fictional details. Submissions are saved to the ' + queue + '.';
+  if (updates && !live) updates.textContent = 'Use fictional details. Submissions are saved to the ' + queue + '.';
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('button');
@@ -101,12 +102,12 @@ function wireContact({id,go,state}) {
   });
 }
 
-function wirePreferences({id,go}) {
+function wirePreferences({id,go,state}) {
   if (id === 'cookie-confirm') {
     const choice = localStorage.getItem('dreaminterpretation.analyticsPreference');
     if (!['allow','reject'].includes(choice)) return go('cookies', {}, true);
     select('main p').textContent = choice === 'allow'
-      ? 'Analytics allowed. No analytics run in this preview.'
+      ? state.mode==='production' ? 'Preference saved. Optional analytics are currently off.' : 'Analytics allowed. No analytics run in this preview.'
       : 'Optional analytics are off. You can change this choice at any time.';
     return;
   }

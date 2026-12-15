@@ -15,7 +15,17 @@ export default {
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     const local=env.DREAM_MODE==='local' && loopback(url.hostname);
-    if (!local && !(url.pathname==='/api/webhooks/stripe' && request.method==='POST')) {
+    const live=env.DREAM_MODE==='production';
+    if (live) {
+      if (!['dreaminterpretation.online','www.dreaminterpretation.online'].includes(url.hostname)) return new Response(null,{status:404});
+      if (url.origin!=='https://dreaminterpretation.online') {
+        url.protocol='https:';
+        url.host='dreaminterpretation.online';
+        return Response.redirect(url.href,308);
+      }
+      if (/^\/(admin(?:\/|$)|ui-review(?:\/|$))/.test(url.pathname)) return new Response('Not found',{status:404,headers:{'X-Robots-Tag':'noindex'}});
+    }
+    if (!local && !live && !(url.pathname==='/api/webhooks/stripe' && request.method==='POST')) {
       if (!knownToken(request,env.DREAM_PREVIEW_TOKEN)) return new Response('Preview access is required.',{
         status:401,headers:{'WWW-Authenticate':'Basic realm="DreamInterpreter preview"','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'},
       });
@@ -23,9 +33,11 @@ export default {
     if (url.pathname.startsWith('/api/')) return handleApi(request,env);
     const rendered=await next.fetch(request,env,ctx);
     const response=new Response(rendered.body,rendered);
-    response.headers.set('X-Robots-Tag','noindex, nofollow');
+    if (!live || url.searchParams.has('view') || rendered.status>=400) response.headers.set('X-Robots-Tag','noindex, nofollow');
     response.headers.set('Referrer-Policy','no-referrer');
-    if (!local) response.headers.set('Cache-Control','private, no-store');
+    response.headers.set('X-Content-Type-Options','nosniff');
+    response.headers.set('X-Frame-Options','DENY');
+    if (!local && (!live || !/^\/(?:_next\/static|ui\/assets)\//.test(url.pathname))) response.headers.set('Cache-Control','private, no-store');
     return response;
   },
   scheduled(_controller,env,ctx) {ctx.waitUntil(purge(env));},

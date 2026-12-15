@@ -1,0 +1,81 @@
+// Keep the source UI pack intact. Publish only the services available for this release.
+const privacy = [
+  ['Who handles your information', 'mileschen, an individual based in mainland China, operates dreaminterpretation.online for adults in Europe and the United States. Use the Contact form and select Privacy request to reach the operator.'],
+  ['Your dream notes', 'The dream box and dictionary search run in your browser. This release does not send your dream to our server or an AI service. The sample reading is a fixed example. Clear the box or close the tab to remove your notes. Avoid identifying or sensitive details.'],
+  ['Contact requests', 'When you submit the contact form we store the category, email address, message, time and a visitor identifier to handle your request. Do not include private dreams, medical information, payment details or passwords.'],
+  ['Hosting and access', 'Cloudflare delivers the site and hosts the support database. It processes connection information such as IP addresses to deliver and protect the service. Data can be processed outside your country, including in the United States. The operator in mainland China can review support requests.'],
+  ['Storage and retention', 'A necessary visitor cookie lasts up to 90 days. We use a keyed identifier to limit repeated submissions. Daily cleanup removes rate counters older than a day and support requests older than 30 days from the active database. Infrastructure logs and backup copies follow the hosting provider’s retention schedule.'],
+  ['Your choices', 'Optional analytics are off. A preference you choose is stored in this browser until changed or cleared. You can clear site data in browser settings. We do not sell your information or use it for targeted ads.'],
+  ['Privacy requests', 'Use Contact to request access, correction, deletion or a copy of your information, or to object to or restrict processing. We may ask you to verify the email used for a request. You may also contact your local data protection authority.'],
+  ['Purpose and updates', 'We use the information you provide to respond to you and protect the site against abuse. Where applicable, we rely on our legitimate interests in providing support and securing the service, or a legal obligation to respond. We will update this notice before adding new data uses.'],
+];
+const terms = [
+  ['Who can use this site', 'This service is operated by mileschen, an individual based in mainland China. It is intended for adults aged 18 or older in Europe and the United States.'],
+  ['Dream meanings', 'Dictionary entries, guides and examples offer ideas for personal reflection. They cannot diagnose a condition or predict the future. Consider what a symbol means in your own life.'],
+  ['Your content', 'You keep your rights to your writing. Dream notes are processed in the browser. Send only information you are entitled to share through Contact. We use those messages to handle requests.'],
+  ['Availability', 'The dictionary, guides, symbol matching and example reading are free. Personal AI readings, accounts and paid subscriptions are not open in this release. You cannot be charged here.'],
+  ['Cancellations and refunds', 'There are no paid orders or renewals in this release. If you see an unexpected charge, use Contact and include only the date and reference. Never send a card number. Nothing here limits mandatory rights, including applicable withdrawal and refund rights.'],
+  ['Acceptable use', 'Do not interfere with the service, try to access another person’s information or send unlawful, harmful or unsolicited material.'],
+  ['Questions and changes', 'Contact the operator using the Contact form. Material changes to these terms will be published here with an updated effective date. Your mandatory local consumer rights remain in effect.'],
+];
+function policyPage($,sections) {
+  $('main .note').removeClass('bad').text('Effective December 15, 2026');
+  const aside=$('.reader aside').empty(), article=$('.reader article').empty();
+  sections.forEach(([heading,text],i)=>{
+    aside.append($('<a>').attr('href','#s'+i).text(heading));
+    article.append($('<h2>').attr('id','s'+i).text(heading),$('<p>').text(text));
+  });
+  article.append('<a href="/contact">Contact</a> · <a href="/?view=cookies">Cookie settings</a>');
+}
+
+export function preparePublicScreen($,id,routes,settings) {
+  $('form').attr('action',routes[id].path);
+  $('input[type=email]').removeAttr('value');
+  if (id==='privacy'||id==='terms') policyPage($,id==='privacy'?privacy:terms);
+  if (id==='contact'||id==='contact-privacy') {
+    $('form textarea').empty().attr('maxlength','2000');
+    $('main .note div').text('For adults 18+. This form sends your email and message to the site operator. See the Privacy Policy for details.');
+  }
+  if (id==='received') $('main p').text('Your message has been saved for review.');
+  if (id==='cookie-confirm') $('main p').text('You can change your choice at any time.');
+  if (settings.DREAM_EMAIL_ENABLED!=='1') {
+    $('header a[data-target=signin]').attr({'href':'/dream-guides/how-to-interpret-dreams','data-target':'how-to-interpret-dreams'}).text('Guide');
+    if (id==='signin') $('main').html('<h1>Sign-in is not open yet</h1><p class="lead">Explore the dictionary and guides without an account.</p><a class="button gold" href="/dream-dictionary">Explore the dictionary</a>');
+    $('a[data-target=save-signin]').remove();
+  }
+  if (id==='plans' && settings.DREAM_CHECKOUT_ENABLED!=='1') {
+    $('main h1').text('Membership plans');
+    $('main .lead').text('The dictionary and guides are free. Paid plans are coming later. No payments are being taken.');
+    $('.tiers').nextAll().remove();
+    $('.tiers section').first().find('ul').html('<li>Dream Dictionary and guides</li><li>Private, in-browser symbol matching</li><li>Example interpretation</li>');
+    $('.tiers a[data-target=home]').attr('href','/dream-dictionary').text('Browse the dictionary');
+    $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith('<span class="button">Coming soon</span>');
+    $('main').append('<p id="refunds">Planned prices in US dollars. Paid memberships are not yet available. <a href="/terms#s4">Cancellations and refunds</a></p>');
+  }
+  if (settings.DREAM_AI_ENABLED!=='1') {
+    if (id==='home') {
+      routes.home.title='Dream Interpreter – Explore Dream Symbols and Meanings';
+      routes.home.description='Explore your dream with a private symbol search, a sample reading and practical guides to dream meanings, emotions and recurring themes.';
+      $('h1').text('Dream Interpreter');
+      $('.hero .subtitle').text('Explore the symbols in your dreams');
+      $('.step p').last().text('Look up a symbol in the dictionary. Write down the questions you want to revisit.');
+      $('#hint').text('Try a symbol, scene or feeling. Leave out names and identifying details.');
+      $('#dream').attr('maxlength','2000');
+      $('button[type=submit]').contents().filter((_,n)=>n.type==='text').last().replaceWith('Explore my dream');
+      $('.notice').html('Free symbol search · Personal AI readings are not available yet.<small>Your text stays in this tab. <a href="/privacy-policy">Privacy Policy</a></small>');
+      $('details').each((_,el)=>{
+        const question=$(el).find('summary').text();
+        if (question.includes('AI interpretation')) $(el).remove();
+        if (question.includes('for free')) $(el).find('p').text('Yes. Type a few words to find relevant dictionary entries and reflection prompts, or open the sample reading.');
+        if (question.includes('Who can see')) $(el).find('p').text('Your notes stay in this browser tab. Clear the box when you finish, especially on a shared device.');
+      });
+    }
+    $('p').filter((_,e)=>$(e).text().includes('with AI.')).text('Write down the scene and explore related symbols in the dictionary.');
+    $('a[data-target=home]').each((_,e)=>{if ($(e).text().trim()==='Interpret my dream') $(e).text('Explore my dream');});
+    if (id==='result') {
+      $('main h1').text('A train station dream');
+      $('main .lead').first().text('A sample reading of the train dream. It uses no text from your notes.');
+      $('main .eyebrow').text('Example reading');
+    }
+  }
+}

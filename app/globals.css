@@ -1,5 +1,8 @@
 .app-screen { min-height: 100vh; }
 .screen-content { display: contents; }
+.local-reading {max-width: min(100%, 720px); margin: 16px auto; padding: 20px; border:1px solid #8999b5; background:#091932ed; border-radius:18px; text-align:left; scroll-margin:32px}
+.local-reading h2 {font-size:26px; margin:0 0 8px}
+.local-reading a {display:block;color:#ffdfa3;text-decoration:underline;padding:10px 0}
 .preview-bar {
   position: fixed;
   right: 12px;
@@ -21,7 +24,7 @@
 .slot-feedback { scroll-margin-top: 32px; }
 .terms-preview { font-size: 15px; }
 .app-screen[data-busy="true"] .composer { cursor: progress; }
-.app-screen[data-access="account"][data-demo="true"]:not([data-ready="true"]):not([data-fixture="true"]) main {
+.app-screen[data-access="account"]:is([data-demo="true"],[data-integration="true"]):not([data-ready="true"]):not([data-fixture="true"]) main {
   visibility: hidden;
 }
 .app-screen[data-integration="true"]:not([data-ready="true"]):is([data-access="staff"], [data-access="session"]) main {

@@ -25,6 +25,7 @@
     "build": "npm run sync:design && node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start --hostname 127.0.0.1",
     "cf:build": "node scripts/cloudflare.mjs build",
+    "cf:production:build": "node scripts/cloudflare.mjs build-production",
     "cf:migrate:local": "node scripts/cloudflare.mjs migrate-local",
     "cf:preview": "node scripts/cloudflare.mjs local",
     "cf:dry-run": "node scripts/cloudflare.mjs dry-run",
