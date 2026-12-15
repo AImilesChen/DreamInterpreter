@@ -40,7 +40,7 @@ export function connectEditor({id, state, go}) {
   const count = element('span');
   hint.append(count);
   function update() {
-    count.textContent = ' · ' + field.value.length + ' / ' + state.characterLimit + ' characters';
+    count.textContent = (consent ? '' : ' · ') + field.value.length + ' / ' + state.characterLimit + ' characters';
     if (!consent) example.querySelector('span').textContent = field.value.trim() ? 'Read an example' : 'Try an example';
   }
   update();

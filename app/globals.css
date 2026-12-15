@@ -12,6 +12,8 @@
   flex: none;
 }
 .app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
+.app-screen .composer:has(.ai-consent) .hint {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; text-align:left}
+.composer:has(.ai-consent) .hint span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
 .composer label.ai-consent {display:flex; align-items:flex-start; gap:9px; font-size:15px; line-height:1.45; font-weight:400; margin:6px 0 9px; text-align:left}
 .ai-consent input {width:18px; height:18px; flex:none; margin:2px 0; accent-color:#ffdfa3}
 .ai-consent a,.composer #status a,.reading-topics a {color:#ffdfa3; text-decoration:underline; text-underline-offset:3px}

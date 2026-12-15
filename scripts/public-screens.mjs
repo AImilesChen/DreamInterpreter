@@ -77,7 +77,7 @@ export function preparePublicScreen($,id,routes,settings) {
     $('#hint').text('Leave out names, addresses and sensitive details.');
     $('#example span').text('View example');
     $('#status').before('<label class="ai-consent"><input type="checkbox" id="deepseek-consent" required autocomplete="off"><span>I’m 18+ and agree to send my dream to DeepSeek in China for AI interpretation. <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></span></label>');
-    $('.notice').html('One free interpretation · No account or card required<small>Leave out personal and sensitive details. Your reading is available in this tab for 24 hours.</small>');
+    $('.notice').html('One free interpretation · No account or card required<small>Your reading is available in this tab for 24 hours.</small>');
     $('.step p').last().text('Look up a symbol in the dictionary or write down a question you want to revisit.');
     $('details').each((_,el)=>{
       if ($(el).find('summary').text().includes('Who can see')) $(el).find('p').text('Your draft stays in this tab. When you submit, we send the text to DeepSeek in China. The result is available in this tab for 24 hours. Avoid identifying or sensitive details.');
