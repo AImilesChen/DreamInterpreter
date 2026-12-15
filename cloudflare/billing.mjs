@@ -116,6 +116,11 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     const event = await stripe.verifyWorker(raw,signature);
     if (await db.one('SELECT event_id FROM provider_events WHERE event_id=?',event.id)) return;
     const object=event.data.object;
+    // A shared Stripe account delivers events for every site to this endpoint.
+    const project=object.metadata?.project ?? object.parent?.subscription_details?.metadata?.project;
+    if (project && project!=='dreaminterpretation.online') return;
+    if (event.type==='charge.refunded' && (!object.refunded || typeof object.customer!=='string' ||
+        !await db.one('SELECT 1 FROM subscriptions WHERE provider=? AND customer_ref=?',provider,object.customer))) return;
     const checkoutEvents=['checkout.session.completed','checkout.session.async_payment_succeeded',
       'checkout.session.expired','checkout.session.async_payment_failed'];
     if (checkoutEvents.includes(event.type)) {

@@ -72,6 +72,8 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
       const metadata={orderId:order.id,project:'dreaminterpretation.online'};
       const session=await stripe.checkout.sessions.create({
         mode:'subscription',customer_email:email,line_items:[{price:price.id,quantity:1}],
+        branding_settings:{display_name:'Dream Interpreter',button_color:'#18365c'},
+        custom_text:{submit:{message:'Dream Interpreter · dreaminterpretation.online · Support: support@dreaminterpretation.online'}},
         client_reference_id:order.id,metadata,subscription_data:{metadata},
         success_url:origin+'/subscription?view=pending-'+order.plan+'&order='+order.id,
         cancel_url:origin+'/subscription?view=left&order='+order.id,
@@ -86,7 +88,7 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
       if(session.status!=='complete' || session.payment_status!=='paid')return null;
       const line=session.line_items?.data?.[0];
       assert(session.id===order.provider_ref && session.livemode===live && session.mode==='subscription' &&
-        session.client_reference_id===order.id && session.metadata?.orderId===order.id &&
+        session.client_reference_id===order.id && session.metadata?.orderId===order.id && session.metadata.project==='dreaminterpretation.online' &&
         session.amount_total===order.amount && session.currency===order.currency && session.line_items?.data?.length===1 &&
         !session.line_items.has_more && line?.quantity===1 && matches(line.price,order.plan) && typeof session.subscription==='string',
         409,'order_mismatch','Stripe checkout does not match this order.');

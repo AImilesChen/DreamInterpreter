@@ -57,7 +57,7 @@ export async function stripeBilling({id,state,go,url,query}) {
     const plan=state.plans[id],amount=price(plan),period=plan.interval;
     const card=element('section',null,'panel');
     card.append(element('h2',id==='monthly'?'Monthly membership':'Annual membership'),
-      element('p','30 interpretations and 30 dream images every month. Unused credits expire at each monthly reset.'),
+      element('p','30 interpretations and 30 dream images every month. Unused credits expire at each monthly reset. Generation may pause when daily site capacity is reached.'),
       summary([['Due today',amount],['Applicable tax','Included'],['Automatic renewal',amount+' / '+period]]));
     const form=element('form');
     const consent=element('label',null,'agree');

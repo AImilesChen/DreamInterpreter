@@ -30,6 +30,8 @@ test('Stripe checkout uses only the selected inclusive price, with a pinned envi
   assert.equal(request.options.idempotencyKey,order.id);
   assert.deepEqual(request.data.line_items,[{price:'price_y',quantity:1}]);
   assert.deepEqual(request.data.allowed_payment_method_types,['card']);
+  assert.equal(request.data.metadata.project,'dreaminterpretation.online');
+  assert.equal(request.data.branding_settings.display_name,'Dream Interpreter');
   assert.equal(request.data.subscription_data.metadata.orderId,order.id);
   assert.equal(request.data.payment_method_types,undefined);
   assert.equal(request.data.adaptive_pricing.enabled,false);
@@ -105,7 +107,10 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   assert.equal((await service.status(one)).allowance.limit,30);
   assert.equal((await service.status(one)).imageAllowance.limit,30);
   remote={...remote,status:'past_due',refunded:true,paidPeriodEnd:null,renews:false};
-  await event('refund','charge.refunded',{refunded:true});
+  await event('unrelated','charge.refunded',{refunded:true,customer:'cus_other_site'});
+  await event('other-project','customer.subscription.updated',{id:'sub_test',metadata:{project:'other.example'}});
+  assert.equal((await service.status(one)).allowance.limit,30);
+  await event('refund','charge.refunded',{refunded:true,customer:'cus_owner'});
   assert.equal((await service.status(one)).allowance.limit,1);
   assert.equal((await service.status(one)).imageAllowance.limit,1);
   remote={...remote,status:'ended'};

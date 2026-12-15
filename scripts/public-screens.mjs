@@ -90,7 +90,7 @@ export function preparePublicScreen($,id,routes,settings) {
     else $('a[data-target=save-signin]').attr('href','/account?next=save');
     if (['journal','journal-empty','new','entry','edit-entry','delete-entry'].includes(id)) {
       $('main').addClass('journal-screen');
-      $('.tabs [data-target=billing]').remove();
+      if (!checkout) $('.tabs [data-target=billing]').remove();
       $('.tabs [data-target=account-privacy]').attr({href:'/account','data-target':'signin'}).text('Account');
       $('.tabs').attr('aria-label','Your account');
       $('#list').empty();
@@ -178,7 +178,7 @@ export function preparePublicScreen($,id,routes,settings) {
     if (checkout) {
       $('main .lead').text('Choose monthly or yearly billing. Both include 30 readings and 30 dream images each month.');
       $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith((_,el)=>'<button type="button" data-target="'+$(el).attr('data-target')+'" class="button gold" disabled>Checking availability…</button>');
-      $('main').append('<p id="refunds">Prices in USD include applicable taxes. Membership renews automatically until canceled. <a href="/terms#s4">Cancellations and refunds</a></p>');
+      $('main').append('<p id="refunds">Prices in USD include applicable taxes. Membership renews automatically until canceled. Unused credits expire monthly. Daily site capacity may temporarily limit generation. <a href="/terms#s4">Cancellations and refunds</a></p>');
     } else {
       $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith('<span class="button">Coming soon</span>');
       $('main').append('<p id="refunds">Planned prices in US dollars. Paid memberships are not yet available. <a href="/terms#s4">Cancellations and refunds</a></p>');
