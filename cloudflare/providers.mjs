@@ -35,7 +35,7 @@ export function deepSeekModel(env, fetcher = fetch) {
         ].join(' ')},{role:'user',content:dream}],
       }),
     });
-    assert(response.ok,502,'model_unavailable','The interpretation provider is unavailable.');
+    assert(response.ok,502,'provider_http_'+response.status,'The interpretation provider is unavailable.');
     const output=await response.json();
     const choice=output.choices?.[0];
     assert(choice?.finish_reason==='stop' && typeof choice.message?.content==='string',

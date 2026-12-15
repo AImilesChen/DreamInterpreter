@@ -169,8 +169,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     let output;
     try {output = await model(dream);}
-    catch {
-      await db.exec("UPDATE interpretations SET status='failed' WHERE id=? AND status='processing'",id);
+    catch (error) {
+      // Keep only a bounded failure category for operations, never an exception or response body.
+      const failure = error instanceof ApiError && /^(provider_http_[1-5]\d\d|model_(invalid|incomplete|unavailable))$/.test(error.code)
+        ? error.code : ['TimeoutError','AbortError','SyntaxError','TypeError','ReferenceError'].includes(error?.name) ? error.name : 'unknown';
+      await db.exec("UPDATE interpretations SET status='failed',usage=? WHERE id=? AND status='processing'",JSON.stringify({failure}),id);
       return resultView(await db.one('SELECT * FROM interpretations WHERE id=?',id));
     }
     await db.batch([

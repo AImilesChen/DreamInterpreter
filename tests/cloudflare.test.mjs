@@ -76,7 +76,11 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
   await assert.rejects(service.interpret(visitor,dream()),{code:'consent_required'});
   assert.equal(calls,0);
   for (let i=0;i<2;i++) {
-    assert.equal((await service.interpret(visitor,submit())).status,'failed');
+    const failed=await service.interpret(visitor,submit());
+    assert.equal(failed.status,'failed');
+    assert.equal(failed.usage,undefined);
+    const stats=await db.one('SELECT usage FROM interpretations WHERE id=?',failed.id);
+    assert.deepEqual(JSON.parse(stats.usage),{failure:i===0?'provider_http_503':'model_invalid'});
     assert.equal((await service.status(visitor)).allowance.remaining,1);
   }
   const input=submit();
