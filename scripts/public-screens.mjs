@@ -159,8 +159,8 @@ export function preparePublicScreen($,id,routes,settings) {
     if (ai) {
       $('.tiers section').first().find('ul').html('<li>One complete AI interpretation</li><li>Private dream journal with an account</li><li>Dream Dictionary and guides</li>');
       if (art) {
-        $('.tiers section').first().find('ul').append('<li>One private AI illustration with Google sign-in</li>');
-        $('.tiers section').slice(1).find('ul').append('<li>'+monthlyImageAllowance+' FLUX.2 Pro illustrations each month</li>');
+        $('.tiers section').first().find('ul').append('<li>Generate one free dream image with Google sign-in</li>');
+        $('.tiers section').slice(1).find('ul').append('<li>Generate '+monthlyImageAllowance+' dream images per month</li>');
       }
       $('.tiers a[data-target=home]').attr('href','/#interpret').text('Try a free interpretation');
     }
