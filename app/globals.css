@@ -12,6 +12,7 @@
   height:auto;
   flex: none;
 }
+.app-screen[data-staff="false"] footer {background:var(--night)}
 .app-screen[data-staff="false"] footer .brand {
   width:fit-content; gap:10px; min-height:44px; font-size:19px; line-height:1.01; text-align:left;
 }
@@ -19,7 +20,7 @@
 .app-screen[data-staff="false"] footer .brand span {white-space:nowrap}
 .app-screen a[href^="mailto:"] {overflow-wrap:anywhere}
 .app-screen.inside:has(.google-account) {
-  background:linear-gradient(180deg,#06132718,#07172c33 50%,var(--night) 100%) center top/100% 100svh no-repeat,
+  background:linear-gradient(180deg,#06132718,#07172c33 50svh,var(--night) 100svh),
     url('/ui/assets/lake-desktop.webp') center top/100% auto no-repeat,var(--night);
 }
 .inside main.google-account {
@@ -52,7 +53,7 @@
 #login-status:not(:empty) {margin:-6px auto 20px; background:#ffdfa310; border:1px solid #ffdfa348; border-radius:12px; padding:10px 14px; color:var(--moon); font-size:15px; line-height:1.45; text-wrap:balance}
 @media(max-width:760px) {
   .app-screen.inside:has(.google-account) {
-    background:linear-gradient(#06132700,#06132740 65%,var(--night)) center top/100% 100svh no-repeat,
+    background:linear-gradient(#06132700,#06132740 65svh,var(--night) 100svh),
       url('/ui/assets/lake-mobile.webp') center top/100% auto no-repeat,var(--night);
   }
   .inside main.google-account {min-height:calc(100svh - 66px); padding:clamp(56px,12svh,112px) 0 52px; justify-content:flex-start}
