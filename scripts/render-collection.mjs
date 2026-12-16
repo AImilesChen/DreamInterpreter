@@ -3,6 +3,7 @@ import {existsSync} from 'node:fs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {renderScene} from './art-scenes.mjs';
 import {collection} from './art-collection.mjs';
 
 const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
@@ -27,7 +28,7 @@ function illustrate({id,height:h}){
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const r=n=>Math.floor(random()*n);
   const key=Object.keys(palettes).find(k=>({
-    jade:['koi','forest','lotus'],rose:['boat','hot-air-balloon','stairs'],lilac:['castle','comet','house','spaceship'],
+    jade:['koi','forest','lotus'],rose:['boat','hot-air-balloon','stairs'],lilac:['castle','comet','house'],
     dusk:['eclipse','snake','clock'],ink:['maze','jellyfish','window','butterfly']
   }[k]||[]).includes(id))||'blue';
   const colors=palettes[key], horizon=Math.round(h*.68);
@@ -87,9 +88,6 @@ function illustrate({id,height:h}){
     case 'koi':
       body=water()+repeat(6,i=>`<circle cx="500" cy="518" r="${300+16*i}" stroke="#ffde93" fill="none" opacity=".32"/>`)+
         group(309,476,1.19,koi(),28)+group(686,551,1.12,koi(),208)+moon(505,503,.46)+glints(500,464,160);break;
-    case 'aurora':
-      body=repeat(245,i=>`<path d="M${i*5-160} 0v${355+Math.sin(i/33)*123+r(45)}h6V0Z" transform="skewX(19)" opacity=".76" fill="url(#silk)"/>`)+
-        mountains()+water()+repeat(88,i=>pine(r(330)+(i%2?710:-65),h+22,.25+random()*1.8));break;
     case 'lighthouse':
       body=moon(315,273,1.4,true)+water(665)+path('M330 527L1100 371V706Z','#ffeea633')+
         group(328,horizon,1.3,path('M-55 0L-27 -254H27L55 0Z','#f9d9a7')+path('M-50 -50L46 -85L42 -125L-45 -89ZM-37 -166L33 -192L29 -226L-32 -208Z','#9c3943')+
@@ -125,9 +123,6 @@ function illustrate({id,height:h}){
         path('M0 751L298 464L210 620L351 510L545 241L481 471L611 417L758 505L535 403L418 611L415 512L164 730L211 646Z','#ffd6a0')+
         path('M545 241L481 471L611 417L494 590L670 515L811 692L1000 725L758 505Z','#152746')+
         ridge(767,1.46,dark)+birds(119,290);break;
-    case 'moon':
-      body=moon(500,horizon-276,2.76)+water()+birds(615,416)+ridge(h-59,1.04,dark)+
-        repeat(47,i=>pine(i%2?r(215):808+r(210),h+20,random()*1.69));break;
     case 'snake':
       body=moon(478,441,2.48)+mountains()+repeat(485,i=>{
         const a=i*.022,t=i/485,x=495+Math.sin(a)*(t*210+83),y=1071-i*1.73;
@@ -151,11 +146,6 @@ function illustrate({id,height:h}){
           path('M0 '+(90+i*38)+'v38M0 -'+(90+i*38)+'v-38','none','#85c8c9',11),i*58))+group(500,500,2.2,star);break;
     case 'lotus':
       body=moon(500,315,.75,true)+water()+group(500,623,1,repeat(11,i=>group(0,0,1,path('M0 0Q-138 -155 0 -309Q138 -166 0 0Z','url(#amber)',cream,3),(i%2?1:-1)*Math.floor((11-i)/2)*17)))+glow(500,594,143)+glints(500,519,197);break;
-    case 'spaceship':
-      body=mountains()+group(500,392,1,
-        `<ellipse rx="475" ry="98" fill="none" stroke="#f6d69a" stroke-width="26"/>`+
-        dot(0,0,251,'url(#amber)')+repeat(8,i=>path(`M-${436+i*10} 0a${436+i*10} ${85+i*4} 0 0 0 ${872+i*20} 0`,'none',cream,4)),-23)+
-        group(685,704,1.3,path('M-78 0L77 -37L24 23L-22 0L-47 19Z',dark,gold,2)+glow(-49,8,44));break;
     case 'stairs':
       body=moon(678,256,1.64)+clouds(horizon-144,'#eda8ad')+mountains()+repeat(27,i=>{
         const t=i/27,x=627-380*t*t,y=371+i*17+i*i*.63,w=53+t*201;
@@ -170,7 +160,8 @@ export async function renderCollection(sharp,target){
   const dir=target('public/ui/assets/collection/');
   await mkdir(dir,{recursive:true});
   for(const entry of collection){
-    const source=entry.asset===entry.id?illustrate(entry):await readFile(target('public/ui/assets/'+entry.asset+'.webp'));
+    const source=['moon','spaceship','aurora'].includes(entry.id)?await renderScene(sharp,entry):
+      entry.asset===entry.id?illustrate(entry):await readFile(target('public/ui/assets/'+entry.asset+'.webp'));
     // Fingerprints keep thumbnails and large pictures in sync across deployments.
     const fingerprint=createHash('sha256').update(source).digest('hex').slice(0,12);
     const name=entry.id+'-'+fingerprint;

@@ -22,15 +22,15 @@ export function artPage(){
   return `<section class="art-intro">
     <div class="studio-welcome">
       <h1>Dream Art</h1>
-      <p class="lead">Turn your dream into an AI illustration, from a single detail to an entire world.</p>
+      <p class="lead">Turn your dream into art. Your scene and its mood guide the style, from a film still to soft watercolor.</p>
       <div class="row">${create}<a class="button" href="/dream-art?tab=mine">My artwork</a></div>
       <p class="studio-credit">Your first image is free with Google sign-in.</p>
       <p class="studio-private"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Private unless you share it</p>
     </div>
     <div class="studio-feature" data-featured="${featured.join(' ')}" aria-label="Featured illustrations" role="region">
       <a class="feature-open" href="${first.src}" aria-haspopup="dialog">
-        <img width="1000" height="760" fetchpriority="high" src="${first.src}" alt="">
-        <span><small>Illustration example</small><strong>${escape(first.title)}</strong></span>
+        <img width="1000" height="${first.height}" fetchpriority="high" src="${first.src}" alt="">
+        <span><small>Studio example</small><strong>${escape(first.title)}</strong></span>
       </a>
       <div class="feature-controls" hidden>
         <button type="button" aria-label="Previous illustration">${chevron}</button>
@@ -42,7 +42,7 @@ export function artPage(){
   <section class="studio-collection" aria-labelledby="collection-title">
     <div class="studio-line"><h2 id="collection-title">Dream Art Collection</h2>
       <a href="#gallery-body">Community gallery ↓</a></div>
-    <p>Explore original illustrations from our studio. Open a piece to read the dream behind it.</p>
+    <p>Explore studio examples based on fictional dreams. Open a piece to read the story behind it.</p>
     <div class="studio-themes" role="group" aria-label="Filter illustrations by theme">
       ${['All',...themes].map(theme=>`<button type="button" aria-pressed="${theme==='All'}">${theme}</button>`).join('')}
     </div>
@@ -63,6 +63,7 @@ export function artPage(){
       <details><summary>Can I try Dream Art for free?</summary><p>Yes. Preview your dream, then sign in with Google to get your first full reading and illustration free. No card required.</p></details>
       <details><summary>Who can see my artwork?</summary><p>Only you can see it on the site unless you choose to share it. You can review the public details before sharing and withdraw a post later.</p></details>
       <details><summary>Where are my images saved?</summary><p>Open <a href="/dream-art?tab=mine">My artwork</a> or revisit the dream in your <a href="/account?view=journal">private journal</a>. You can download a JPG there.</p></details>
+      <details><summary>How is the style chosen?</summary><p>When you create an image, we use the setting and feelings you describe to guide the AI. A childhood memory might get soft film grain, while a floating house might become a sculptural 3D scene. You don’t need to pick a style.</p></details>
       <details><summary>Does browsing use image credits?</summary><p>No. Viewing examples and shared artwork is free. Generating an illustration uses an image credit, separate from your reading allowance.</p></details>
     </div>
   </section>
