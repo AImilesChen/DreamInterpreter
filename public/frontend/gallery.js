@@ -177,7 +177,24 @@ async function choose(target,state,query){
   }
   input.addEventListener('input',render);render();
 }
-async function sharing(target,item){
+export async function showSharing(id,control){
+  const {items}=await api('gallery/mine?art='+resource(id));
+  const item=items.find(i=>i.id===id);
+  if(!item)throw Error('This image is no longer available.');
+  if(item.post)return location.assign('/dream-art?tab=mine&art='+resource(id));
+  const dialog=el('dialog',null,'gallery-main share-dialog');
+  dialog.setAttribute('aria-label','Share artwork');
+  const target=el('div');
+  dialog.append(action('Close',()=>dialog.close(),'art-action'),target);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+  try{
+    await sharing(target,item,()=>dialog.close(),()=>{control.textContent='Manage sharing';});
+  }catch(e){dialog.close();throw e;}
+}
+
+async function sharing(target,item,close,onShared){
   const entry=await api('journal/'+resource(item.entryId));
   const form=el('form',null,'panel art-share');
   const title=el('input');title.maxLength=100;title.placeholder='A title for the gallery';title.required=true;
@@ -186,7 +203,7 @@ async function sharing(target,item){
   const text=toggle('Dream text'),ai=toggle('AI interpretation'),country=toggle('Country or region');
   const tags=symbols.map(s=>toggle(s));
   const consent=toggle('Share in the art gallery. Anyone can view and save this artwork and the details shown above.');
-  form.append(el('h2','Choose what to share'),el('p','Preview what others can see before you submit it for review.'),
+  form.append(el('h2','Choose what to share'),el('p','Preview what others can see. Private reflections are never included.'),
     photo(privateURL(item.id),'Artwork selected for sharing'),field('Public title (required)',title),
     el('p','Sharing includes the artwork and public title. Everything below is optional.','art-meta'));
   function option(toggle,input){
@@ -208,7 +225,7 @@ async function sharing(target,item){
   form.append(el('p',notice,'art-meta'));
   const confirm=el('section',null,'panel art-share');confirm.hidden=true;
   const preview=el('button','Preview public dream','button gold');preview.type='submit';
-  form.append(box(preview,link('/dream-art?tab=mine','Cancel')));
+  form.append(box(preview,close?action('Cancel',close):link('/dream-art?tab=mine','Cancel')));
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const payload={artId:item.id,version:entry.updatedAt,title:title.value.trim(),artwork:true,shareText:text.c.checked,shareReading:ai.c.checked,shareCountry:country.c.checked,
@@ -221,6 +238,7 @@ async function sharing(target,item){
       box(action('Share artwork',async()=>{
         if(!consent.c.checked)return note(confirm,'Confirm sharing in the gallery first.','bad');
         const r=await api('gallery','POST',{...payload,consent:true});
+        onShared?.();
         confirm.replaceChildren(el('h2',r.status==='published'?'Shared in the gallery':'Submitted for review'),
           r.status==='published'?link(dreamURL(r.id),'View dream','button gold'):el('p','Your dream stays private until the selected details are approved for sharing.'),
           box(link('/dream-art?tab=mine','My artwork'),back()));
@@ -321,7 +339,7 @@ export async function connectGallery({id,state,query}){
   if(!state.account){
     if(requested==='create'){
       const recent=tab.get('result')&&Number(tab.get('resultUntil'))>Date.now();
-      target.append(el('h1','Create dream art'),el('p','Start with a free reading, then create your first picture without signing in.','lead'),
+      target.append(el('h1','Create dream art'),el('p','Preview a dream, then sign in to finish your first reading and create your first picture for free.','lead'),
         box(link(recent?'/dream-interpretation?view=result':'/#interpret',recent?'Open my reading':'Start with a dream','button gold'),link('/account?next=create','Sign in to open my journal')));
       return;
     }

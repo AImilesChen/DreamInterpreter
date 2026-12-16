@@ -1,5 +1,6 @@
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
-import {api, resource, tab} from './integration-api.js';
+import {attachReflections} from './reflections.js';
+import {api, resource, tab, startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
 import {connectArt} from './integration-art.js';
 
@@ -33,8 +34,7 @@ export async function connectGoogle({state,go,query,url}) {
     if(returning){
       const token=tab.get('returnReading');
       tab.drop('returnReading');tab.drop('offerCheckout');
-      if(state.allowance.limit>1)tab.put('unlockReading',token);
-      else if(['monthly','annual'].includes(checkout)&&outcome==='success'&&state.services.stripe){
+      if(state.allowance.limit===1&&['monthly','annual'].includes(checkout)&&outcome==='success'&&state.services.stripe){
         try{return await openCheckout(state,checkout,go,token);}
         catch{ return go('result',{checkout:'retry'},true); }
       }
@@ -95,7 +95,7 @@ export async function connectGoogle({state,go,query,url}) {
   }
   if (saving||returning) {
     main.querySelector('h1').textContent=returning?(checkout?'Sign in to continue to Stripe':'Sign in to return to your reading'):intent==='share'?'Sign in to preview your share':'Sign in to save';
-    main.querySelector('.lead').textContent=returning?(checkout?'Your '+checkout+' plan is selected. Confirm payment on Stripe after sign-in.':'We’ll check your membership and return you to this reading.'):
+    main.querySelector('.lead').textContent=returning?(checkout?'Your '+checkout+' plan is selected. Confirm payment on Stripe after sign-in.':'Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.'):
       'Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.';
     const back=main.querySelector('.guest-link');
     back.href=url('result');
@@ -125,10 +125,7 @@ export async function connectGoogle({state,go,query,url}) {
     button.disabled=true;
     status.textContent='Opening Google…';
     try {
-      const {url}=await api('auth/google/start','POST',{});
-      const target=new URL(url);
-      if (target.origin!=='https://accounts.google.com') throw new Error();
-      location.assign(target.href);
+      await startGoogle();
     } catch (error) {
       button.disabled=false;
       status.textContent=error.status?error.message:'Could not open Google. Please try again.';
@@ -337,6 +334,11 @@ export async function connectJournal({id, state, go, url, query}) {
   main.querySelector('blockquote')?.remove();
   const historyList=select('#reading-history');
   if (state.services.art && historyList) connectArt(entry,historyList);
+  if(state.mode==='production'&&historyList){
+    const mount=element('section');
+    historyList.before(mount);
+    attachReflections(mount,entry.id);
+  }
   if (historyList && entry.history?.length) {
     historyList.hidden=false;
     historyList.append(element('h2','Saved interpretations'));

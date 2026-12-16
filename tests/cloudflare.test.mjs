@@ -403,10 +403,67 @@ test('A second reading requires login, returns only a preview and unlocks once a
   assert.equal((await service.saveResult(owner,view.id)).description,second.dream);
 });
 
+test('Production first reading is only a preview until Google sign-in and a second browser cannot reset it',async t=>{
+  let readings=0,images=0;
+  const google={finish:async()=>({subject:'demo-1',email:'dream@example.test'})};
+  const {service,guest}=setup(t,{google,production:true,stripe:{},artists:{free:async()=>{images++;return fakeJpeg;}},
+    model:async d=>{readings++;return sampleInterpretation(d);}});
+  const v=await guest(),input={...dream(),consent:true};
+  const first=await service.interpret(v,input);
+  for(const item of [first,await service.getResult(v,first.id),await service.getRequestResult(v,input.requestKey),await service.interpret(v,input)]){
+    assert.equal(item.signInRequired,true);
+    assert.deepEqual(Object.keys(item.result),['summary','symbols']);
+    assert.equal(item.originalDream,undefined);
+  }
+  await assert.rejects(service.art.start(v,{readingId:first.id,style:'auto',consent:true,tier:'free',requestKey:crypto.randomUUID()}),{status:401});
+  assert.equal(images,0);
+  const login=async v=>service.identify(v.visitor,await service.finishGoogle(v));
+  const identity=await login(v);
+  const full=await service.getResult(identity,first.id);
+  assert.equal(full.result.details,input.dream);
+  assert.equal(full.signInRequired,false);
+  assert.equal(readings,1);
+  assert.equal((await service.status(identity)).previewAvailable,true);
+  const entry=await service.saveResult(identity,first.id);
+  assert.equal((await service.art.start(identity,draw(entry))).status,'ready');
+  assert.equal(images,1);
+  const other=await guest(),next=await service.interpret(other,{...dream(),consent:true});
+  const returning=await login(other);
+  const locked=await service.getResult(returning,next.id);
+  assert.equal(locked.locked,true);
+  assert.equal(locked.result.questions,undefined);
+  await assert.rejects(service.saveResult(returning,next.id),{status:402});
+  assert.equal((await service.status(returning)).imageAllowance.remaining,0);
+});
+
+test('Reflections stay with the owner, separate from shared art, and are removed with the dream',async t=>{
+  const {service,login,guest,db}=setup(t,{artists:{free:async()=>fakeJpeg}});
+  const person=(await login(await guest())).identity,other=(await login(await guest(),'else@example.test')).identity;
+  const entry=await service.writeEntry(person,null,{description:'A lake'});
+  const request={id:crypto.randomUUID(),text:'A private thought.'};
+  const call=(who,method='GET',data)=>service.reflections(who,entry.id,method,data);
+  await assert.rejects(call(await guest()),{status:401});
+  await assert.rejects(call(other,'POST',request),{status:404});
+  await assert.rejects(call(person,'POST',{...request,text:' '}),{status:400});
+  const note=(await call(person,'POST',request)).items[0];
+  assert.equal((await call(person,'POST',request)).items.length,1);
+  assert.equal((await call(person,'PATCH',{...note,text:'Private change'})).items[0].text,'Private change');
+  await assert.rejects(call(person,'DELETE',note),{status:409});
+  await assert.rejects(call(other),{status:404});
+  const artwork=await service.art.start(person,draw(entry));
+  const shared=await service.gallery.submit(person,{artId:artwork.id,version:entry.updatedAt,artwork:true,consent:true,title:'Clear lake',symbols:[]});
+  assert.equal(JSON.stringify(await service.gallery.detail(other,shared.id)).includes('Private change'),false);
+  const recent=(await call(person)).items[0];
+  assert.equal((await call(person,'DELETE',recent)).items.length,0);
+  await call(person,'POST',request);
+  await service.deleteEntry(person,entry.id);
+  assert.equal((await db.one('SELECT count(*) n FROM journal_reflections')).n,0);
+});
+
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
-  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql']) {
+  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql','0007_private_reflections.sql']) {
     sqlite.exec(readFileSync(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8'));
   }
   const binding={
@@ -641,7 +698,8 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
   const input=submit();
   const result=await service.interpret(visitor,input);
   assert.equal(result.status,'ready');
-  assert.equal(result.result.details,input.dream);
+  assert.equal(result.signInRequired,true);
+  assert.deepEqual(Object.keys(result.result),['summary','symbols']);
   assert.equal(result.result.extra,undefined);
   assert.equal((await service.interpret(visitor,input)).id,result.id);
   assert.equal(JSON.parse((await db.one('SELECT usage FROM interpretations WHERE id=?',result.id)).usage).inputTokens,50);

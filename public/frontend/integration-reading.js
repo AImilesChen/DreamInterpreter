@@ -1,4 +1,6 @@
 import {element, note, select, link} from './dom.js';
+import {attachReflections} from './reflections.js';
+import {showSharing} from './gallery.js';
 import {previewReading,readingOffer} from './reading-offer.js';
 import {api, resource, tab} from './integration-api.js';
 
@@ -95,13 +97,20 @@ export async function connectEditor({id, state, go, query, url}) {
   const text = button.lastChild;
   if(consent && state.services.stripe && !state.account && !state.allowance.remaining && !tab.get('request')){
     const links=element('div',null,'row');
-    links.append(link(url('signin',{next:'interpret'}),'Sign in for another reading','button gold'));
-    if(tab.get('result')&&Number(tab.get('resultUntil'))>Date.now())links.append(link(url('result'),'View my reading'));
-    form.replaceChildren(element('h2','Your first reading is complete'),element('p','Sign in to preview another dream. Membership unlocks the full interpretation.'),links);
-    select('.notice').textContent='Sign-in is free. No charge until you confirm a subscription on Stripe.';
+    const recent=tab.get('result')&&Number(tab.get('resultUntil'))>Date.now();
+    const signIn=link(url('signin',{next:recent?'reading':'interpret'}),recent?'Sign in to finish reading':'Sign in to continue','button gold');
+    if(recent){
+      signIn.addEventListener('click',()=>tab.put('returnReading',tab.get('result')));
+      links.append(signIn,link(url('result'),'View my preview'));
+    }else links.append(signIn);
+    form.replaceChildren(element('h2',recent?'Your preview is ready':'Welcome back'),element('p',recent?'Continue with Google to read the rest of your dream.':'Sign in to check your reading allowance and open your journal.'),links);
+    select('.notice').textContent='Sign-in is free. No card required.';
     return;
   }
   const preview=state.previewAvailable&&!entry;
+  if(consent&&state.account&&state.allowance.limit===1&&state.allowance.remaining){
+    select('.notice').textContent='Your first interpretation is free. No card required.';
+  }
   if(preview){
     select('.notice').textContent='Your first reading was free. Preview your next dream here. Membership unlocks the rest.';
     text.textContent='Preview my reading';
@@ -267,7 +276,7 @@ export async function connectResult({id, state, go, url, query}) {
   if (!result.result || result.status !== 'ready') return go('unavailable', {}, true);
   if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
-  if(result.locked){
+  if(result.signInRequired||result.locked){
     await previewReading(main,{state,url,go},token,result.result);
     if(query.get('checkout')==='retry')note(main,'Checkout could not open. Please try again.','bad');
     if(Number(tab.get('firstUntil'))>Date.now())main.append(' · ',link(url('result',{show:'first'}),'View my first reading'));
@@ -312,21 +321,51 @@ export async function connectResult({id, state, go, url, query}) {
   }
   const journalLink = select('[data-target=entry]');
   if (journalLink && result.savedId) journalLink.href = url('entry', {entry: result.savedId});
-  if (state.services.art) {
+  const full=state.mode==='production'&&state.account;
+  const content=element('div',null,'reading-copy');
+  const layout=element('div',null,'reading-layout');
+  const intro=main.querySelector('.lead');
+  function markSaved(id){
+    result.savedId=id;
+    intro.textContent='Saved in your private journal.';
+    const action=main.querySelector('.save-reading');
+    if(action)action.replaceWith(link(url('entry',{entry:id}),'View journal entry','button'));
+  }
+  if(full){
+    main.classList.add('full-reading');
+    while(intro.nextSibling)content.append(intro.nextSibling);
+    layout.append(content);
+    main.append(layout);
+    const notes=element('section');
+    content.querySelector('blockquote').after(notes);
+    attachReflections(notes,result.savedId,token,markSaved);
+    const footer=content.querySelector(':scope > .row');
+    if(footer&&result.savedId&&id==='saved'){
+      footer.replaceChildren(link(url('entry',{entry:result.savedId}),'View journal entry','button'),
+        link('/#interpret','Interpret another dream'));
+    }
+  }
+  if (state.services.art && state.account) {
     const area=element('section',null,'dream-art result-art');
-    main.querySelector('.lead').after(area);
+    if(full){
+      layout.classList.add('with-art');
+      layout.prepend(area);
+    }else intro.after(area);
     const create=element('button','Create dream art','button gold');
     create.type='button';
-    const status=element('p','The illustration stays private. Creating it saves this dream and reading in your journal and uses one image credit.','art-status');
+    const status=element('p',state.imageAllowance?.tier==='free'?'Your first image is free. We’ll save it with this reading in your private journal.':'Uses one image credit and saves the artwork with this reading in your private journal.','art-status');
     status.setAttribute('role','status');
     const provider=state.imageAllowance?.tier==='member'?'fal.ai':'Cloudflare Workers AI';
-    const info=element('small','By choosing Create dream art, you agree to send a description based on this dream to '+provider+'. ');
+    const info=element('small','Creating art sends a description of your dream to '+provider+'. ');
     info.append(link('/privacy-policy','Privacy Policy'));
-    area.append(create,status,info);
+    const heading=element('h2','Dream art');
+    const artwork=element('div',null,'reading-art-cover');
+    artwork.setAttribute('aria-hidden','true');
+    area.append(artwork,heading,create,status,info);
     const storage='illustrate-'+token;
     async function show(job,temporary=false) {
       if(job.status==='processing'){
-        area.replaceChildren(status);
+        area.replaceChildren(artwork,heading,status);
         status.textContent='Creating your dream artwork…';
         setTimeout(async()=>{
           try{await show(temporary?(await api('interpretations/'+resource(token))).temporaryArt:await api('art/'+resource(job.id)),temporary);}
@@ -337,7 +376,7 @@ export async function connectResult({id, state, go, url, query}) {
       if(job.status!=='ready'){
         status.textContent='Your illustration was not saved. No image credit was used.';
         create.disabled=false;
-        area.replaceChildren(status,create,info);return;
+        area.replaceChildren(artwork,heading,status,create,info);return;
       }
       const img=element('img');
       img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt='AI illustration of your dream';
@@ -351,13 +390,25 @@ export async function connectResult({id, state, go, url, query}) {
         status.textContent='This image expires with your reading. Save it privately or preview what you’d like to share.';
         area.replaceChildren(img,status,actions);
       }else{
-        actions.append(link(img.src+'?download=1','Download artwork'),link('/dream-art?tab=mine&art='+resource(job.id),'Sharing settings'));
+        const share=element('button','Share artwork','button gold');
+        share.type='button';
+        share.addEventListener('click',async()=>{
+          if(share.disabled)return;
+          share.disabled=true;
+          try{await showSharing(job.id,share);}
+          catch(error){note(area,error.message,'bad');}
+          finally{share.disabled=false;}
+        });
+        actions.append(share,link(img.src+'?download=1','Download artwork'));
         area.replaceChildren(img,actions);
+        api('gallery/mine?art='+resource(job.id)).then(({items})=>{
+          if(items.some(i=>i.id===job.id&&i.post))share.textContent='Manage sharing';
+        }).catch(()=>{});
       }
       if(state.services.stripe&&state.allowance.limit===1){
         const more=element('button','Create another image','button');
         more.type='button';
-        more.addEventListener('click',()=>{more.remove();const offer=readingOffer({state,url,go},token,true);area.after(offer);offer.scrollIntoView({block:'nearest'});});
+        more.addEventListener('click',()=>{more.remove();const offer=readingOffer({state,url,go},token,true);layout.after(offer);offer.scrollIntoView({block:'nearest'});});
         actions.append(more);
       }else if(state.account&&state.imageAllowance?.tier==='member'&&state.imageAllowance.remaining){
         const next=element('button',temporary?'Save & create another image':'Create another image','button');
@@ -380,15 +431,11 @@ export async function connectResult({id, state, go, url, query}) {
       try{
         const requestKey=tab.get(storage)||crypto.randomUUID();
         tab.put(storage,requestKey);
-        if(!state.account){
-          const job=await api('art','POST',{readingId:token,style:'auto',consent:true,tier:'free',requestKey});
-          await show(job,true);return;
-        }
         const saved=await api('interpretations/'+resource(token)+'/save','POST',{});
-        tab.drop('resultUntil');
+        if(tab.get('result')===token)tab.drop('resultUntil');
+        markSaved(saved.id);
         if(saved.description!==result.result.details)throw Error('This entry has changed. Open your journal to illustrate the current version.');
         const job=await api('art','POST',{entryId:saved.id,version:saved.updatedAt,style:'auto',consent:true,tier:state.imageAllowance.tier,requestKey});
-        if(!result.savedId)return go('saved',{reading:token},true);
         await show(job);
       }catch(error){
         status.textContent=error.message;
@@ -397,7 +444,6 @@ export async function connectResult({id, state, go, url, query}) {
       }
     }
     create.addEventListener('click',generate);
-    if(!state.account)status.textContent='Your first image is free. No sign-in needed. It stays private and expires with this reading unless you save it.';
     if(result.temporaryArt&&result.temporaryArt.status!=='failed')await show(result.temporaryArt,true);
     if(result.savedId){
       const data=await api('art?entry='+resource(result.savedId));
@@ -405,7 +451,15 @@ export async function connectResult({id, state, go, url, query}) {
       if(existing)await show(existing);
     }
     if(create.isConnected && state.account && !state.imageAllowance?.remaining){
-      if(state.services.stripe&&state.imageAllowance?.tier==='free')area.replaceWith(readingOffer({state,url,go},token,true));
+      if(state.services.stripe&&state.imageAllowance?.tier==='free'){
+        const more=element('button','View image plans','button');
+        more.type='button';
+        more.addEventListener('click',()=>{
+          more.remove();const offer=readingOffer({state,url,go},token,true);
+          layout.after(offer);offer.scrollIntoView({block:'nearest'});
+        });
+        area.replaceChildren(artwork,heading,element('p','You’ve used your free image.'),more);
+      }
       else area.replaceChildren(element('p','No image credits remaining this month.'),link('/account?view=billing','Open billing'));
     }
 
@@ -428,16 +482,16 @@ export async function connectResult({id, state, go, url, query}) {
       return;
     }
     if (query.get('save')==='retry') note(main,'We couldn’t save this reading. Please try again.','bad');
-    const action=element('button','Save to my journal','button gold');
+    const action=element('button','Save to my journal','button save-reading');
     save.replaceWith(action);
     action.addEventListener('click',async()=>{
       if (action.disabled) return;
       action.disabled=true;
       action.textContent='Saving…';
       try {
-        await api('interpretations/'+resource(token)+'/save','POST',{});
+        const entry=await api('interpretations/'+resource(token)+'/save','POST',{});
         tab.drop('resultUntil');
-        go('saved',{reading:token},true);
+        markSaved(entry.id);
       } catch (error) {
         action.disabled=false;
         action.textContent='Save to my journal';

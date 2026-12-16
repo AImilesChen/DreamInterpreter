@@ -182,6 +182,13 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         if(method==='POST' && operation==='unlock' && service.unlock)return reply(await service.unlock(identity,id));
         if (method === 'POST' && operation === 'save') return reply(await service.saveResult(identity, id));
       }
+      if(resource==='journal' && operation==='reflections' && service.reflections){
+        if(method==='DELETE'){
+          const query=new URL(request.url).searchParams;
+          body={id:query.get('id'),version:Number(query.get('version'))};
+        }
+        return reply(await service.reflections(identity,id,method,body));
+      }
       if (resource === 'journal' && !operation) {
         if (method === 'GET') return reply(await service.getEntry(identity, id));
         if (method === 'PATCH') return reply(await service.writeEntry(identity, id, body));

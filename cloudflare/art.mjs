@@ -11,7 +11,7 @@ const owner=identity=>{
 const fields='id,entry_id AS entryId,entry_version AS version,created_at AS createdAt,style,model,status,failure';
 const unavailable='This artwork is unavailable.';
 
-export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil}={}) {
+export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil,production=false}={}) {
   const enabled=Boolean(Number.isSafeInteger(artDailyLimit) && artDailyLimit>0);
   const expire=()=>db.batch(['dream_art','guest_art'].map(table=>[
     "UPDATE "+table+" SET status='failed',failure='timeout' WHERE status='processing' AND created_at<=?",now()-minute]));
@@ -105,7 +105,10 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     }
   }
   async function start(identity,body) {
-    if(body.readingId)return startGuest(identity,body);
+    if(body.readingId){
+      assert(!production,401,'sign_in_required','Sign in before creating dream art.');
+      return startGuest(identity,body);
+    }
     const account=owner(identity);
     assert(enabled,503,'art_disabled','Image generation is temporarily unavailable.');
     const entryId=key(body.entryId),request=key(body.requestKey);

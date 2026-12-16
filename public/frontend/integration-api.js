@@ -22,6 +22,13 @@ export async function api(path, method = 'GET', data) {
   return output;
 }
 
+export async function startGoogle(){
+  const {url}=await api('auth/google/start','POST',{});
+  const target=new URL(url);
+  if(target.origin!=='https://accounts.google.com')throw new Error('Could not open Google.');
+  location.assign(target.href);
+}
+
 const prefix = 'dreamintegration.';
 export const tab = {
   get: name => sessionStorage.getItem(prefix + name),

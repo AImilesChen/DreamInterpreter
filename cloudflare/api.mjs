@@ -18,14 +18,16 @@ limitedPaths.set('/api/billing/cancel',8);
 export const loopback = hostname => ['127.0.0.1','localhost','[::1]'].includes(hostname);
 
 async function rateCheck(db,request,env,url,local) {
-  const limit = limitedPaths.get(url.pathname.startsWith('/api/gallery/')?'/api/gallery':url.pathname);
-  if (!limit || request.method!=='POST' || local) return;
+  const reflection=/^\/api\/journal\/[^/]+\/reflections$/.test(url.pathname);
+  const group=reflection?'/api/journal':url.pathname.startsWith('/api/gallery/')?'/api/gallery':url.pathname;
+  const limit=limitedPaths.get(group);
+  if (!limit || local || (reflection?request.method==='GET':request.method!=='POST')) return;
   assert(env.DREAM_RATE_LIMIT_SECRET && env.DREAM_RATE_LIMIT_SECRET.length>=32,503,'rate_limiter_unavailable','The service is not ready.');
   const address = request.headers.get('cf-connecting-ip');
   assert(address,503,'rate_limiter_unavailable','The service is not ready.');
   const encoder=new TextEncoder();
   const secret=await crypto.subtle.importKey('raw',encoder.encode(env.DREAM_RATE_LIMIT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const bytes=await crypto.subtle.sign('HMAC',secret,encoder.encode((url.pathname.startsWith('/api/gallery/')?'/api/gallery':url.pathname)+':'+address));
+  const bytes=await crypto.subtle.sign('HMAC',secret,encoder.encode(group+':'+address));
   const window=Math.floor(Date.now()/minute)*minute;
   const digest=Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
   const allowed = await db.exec(`INSERT INTO rate_windows VALUES (?,?,1) ON CONFLICT(key,window_start)
