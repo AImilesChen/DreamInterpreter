@@ -36,6 +36,12 @@ async function initialize() {
 
   if (app.dataset.integration === 'true') {
     bindMenu();
+    if(id==='map'){
+      const script=document.createElement('script');
+      script.type='module';script.src='/ui/dream-map.js';
+      script.onerror=()=>{select('#map-status').textContent='We couldn’t load the map. Reload this page to try again.';};
+      document.head.append(script);
+    }
     setupDictionary(select, all);
     await setupIntegration({...context, app});
     return;

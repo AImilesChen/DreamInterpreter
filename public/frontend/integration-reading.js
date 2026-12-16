@@ -1,6 +1,6 @@
 import {element, note, select, link} from './dom.js';
 import {attachReflections} from './reflections.js';
-import {showSharing} from './gallery.js';
+import {showSharing,sharingButton} from './gallery.js';
 import {previewReading,readingOffer} from './reading-offer.js';
 import {api, resource, tab} from './integration-api.js';
 
@@ -340,9 +340,20 @@ export async function connectResult({id, state, go, url, query}) {
     content.querySelector('blockquote').after(notes);
     attachReflections(notes,result.savedId,token,markSaved);
     const footer=content.querySelector(':scope > .row');
-    if(footer&&result.savedId&&id==='saved'){
+    if(footer&&result.savedId&&id==='saved') {
       footer.replaceChildren(link(url('entry',{entry:result.savedId}),'View journal entry','button'),
         link('/#interpret','Interpret another dream'));
+    }
+    if(state.services.map){
+      const share=sharingButton(async()=>{
+        if(!result.savedId){
+          const entry=await api('interpretations/'+resource(token)+'/save','POST',{});
+          tab.drop('resultUntil');markSaved(entry.id);
+        }
+        share.textContent='Sharing settings';
+        return result.savedId;
+      },result.savedId?'Sharing settings':'Save privately & open sharing');
+      (footer||content).append(share);
     }
   }
   if (state.services.art && state.account) {

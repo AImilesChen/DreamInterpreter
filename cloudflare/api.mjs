@@ -21,7 +21,7 @@ async function rateCheck(db,request,env,url,local) {
   const reflection=/^\/api\/journal\/[^/]+\/reflections$/.test(url.pathname);
   const group=reflection?'/api/journal':url.pathname.startsWith('/api/gallery/')?'/api/gallery':url.pathname;
   const limit=limitedPaths.get(group);
-  if (!limit || local || (reflection?request.method==='GET':request.method!=='POST')) return;
+  if (!limit || local || (reflection||group==='/api/gallery'?request.method==='GET':request.method!=='POST')) return;
   assert(env.DREAM_RATE_LIMIT_SECRET && env.DREAM_RATE_LIMIT_SECRET.length>=32,503,'rate_limiter_unavailable','The service is not ready.');
   const address = request.headers.get('cf-connecting-ip');
   assert(address,503,'rate_limiter_unavailable','The service is not ready.');
@@ -55,6 +55,7 @@ export async function handleApi(request,env,ctx) {
     if (!local) options.model=production?deepSeekModel(env):openAiModel(env);
     if (production) options.dailyLimit=Number(env.DREAM_AI_DAILY_LIMIT||100);
     if (production && env.DREAM_ART_ENABLED==='1') {
+      options.mapEnabled=env.DREAM_MAP_ENABLED==='1';
       options.artists={free:cloudflareArtist(env),member:falArtist(env)};
       options.reviewerEmail=env.DREAM_GALLERY_REVIEWER?.trim().toLowerCase();
       options.artDailyLimit=Number(env.DREAM_ART_DAILY_LIMIT||0);

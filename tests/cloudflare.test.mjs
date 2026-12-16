@@ -123,6 +123,139 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
 const fakeJpeg=Buffer.from([255,216,255,...Array(1500).fill(17),255,217]).toString('base64');
 const draw=(entry,tier='free')=>({entryId:entry.id,version:entry.updatedAt,consent:true,style:'moonlight',tier,requestKey:crypto.randomUUID()});
 
+const mapQuery=(params='')=>new URLSearchParams(params);
+const storyPost=e=>({entryId:e.id,version:e.updatedAt,map:true,consent:true,title:'Silver lake',country:'CA',
+  shareText:true,story:'A small boat.',symbols:['water'],themes:['Discovery']});
+
+test('Dream Map publishes a country-level snapshot, protects the journal and retains its first date',async t=>{
+  let clock=Date.now();
+  const {service:s,login,guest}=setup(t,{artists:{},now:()=>clock});
+  const a=(await login(await guest())).identity,b=(await login(await guest(),'other@example.test')).identity;
+  const g=s.gallery,m=s.map,e=await s.writeEntry(a,null,{description:'Unpublished memory.'}),p=storyPost(e);
+  const anon=await guest();
+  await assert.rejects(g.submit(anon,p),{status:401});
+  await assert.rejects(g.submit(b,p),{status:404});
+  await assert.rejects(g.settings(b,e.id),{status:404});
+  for(const patch of [{country:''},{country:'ZZ'},{consent:false},{gallery:true},{shareText:false},{story:'Contact me at 12345678'},{map:false,gallery:false}]){
+    await assert.rejects(g.submit(a,{...p,...patch}),{status:400});
+  }
+  await assert.rejects(g.submit(a,{...p,shareReading:true,reading:'Not a saved reading'}),{status:409});
+  p.requestKey=crypto.randomUUID();
+  const {id}=await g.submit(a,{...p,reading:'Hidden',latitude:32,reflection:'Never public'});
+  assert.equal((await g.submit(a,p)).id,id);
+  const first=clock;
+  const row=await m.preview(id);
+  assert.deepEqual(Object.keys(row).sort(),['country','hasArt','id','likes','publishedAt','title']);
+  assert.equal(row.hasArt,0);
+  assert.equal((await m.summary(mapQuery())).countries[0].id,id);
+  assert.equal((await g.browse(mapQuery())).items.length,0);
+  const detail=await g.detail(anon,id);
+  assert.equal(detail.story,p.story);
+  assert.doesNotMatch(JSON.stringify(detail),/Unpublished|Never public|latitude|Hidden/);
+  await assert.rejects(g.image(anon,id),{status:404});
+  await assert.rejects(g.extend(a,id,{destination:'gallery',consent:true}),{status:400});
+  await assert.rejects(g.withdraw(b,id,'map'),{status:404});
+  await g.withdraw(a,id,'map');
+  await assert.rejects(m.preview(id),{status:404});
+  await assert.rejects(g.detail(anon,id),{status:404});
+  clock+=90000000;
+  const again=await g.submit(a,p);
+  assert.equal((await m.preview(again.id)).publishedAt,first);
+  await s.deleteEntry(a,e.id);
+  assert.equal((await m.summary(mapQuery())).total,0);
+});
+
+test('Gallery and Map have separate grants, shared reactions and independent withdrawal',async t=>{
+  const {service:s,login,guest}=setup(t,{artists:{free:async()=>fakeJpeg}});
+  const a=(await login(await guest())).identity,b=(await login(await guest(),'other@example.test')).identity;
+  const g=s.gallery,m=s.map,e=await s.writeEntry(a,null,{description:'A quiet boat.'});
+  const art=await s.art.start(a,draw(e));
+  const {id}=await g.submit(a,{...storyPost(e),artwork:true,artId:art.id,map:false,gallery:true});
+  assert.equal((await m.summary(mapQuery())).total,0);
+  const opt={consent:true,destination:'map',country:'CA'};
+  await assert.rejects(g.extend(b,id,opt),{status:404});
+  await assert.rejects(g.extend(a,id,{...opt,consent:false}),{status:400});
+  await g.extend(a,id,opt);
+  assert.equal((await g.browse(mapQuery())).items[0].country,null);
+  assert.equal((await g.browse(mapQuery('country=CA'))).items.length,0);
+  assert.equal((await m.preview(id)).country,'CA');
+  await g.like(b,id,true);
+  assert.equal((await m.preview(id)).likes,1);
+  await g.withdraw(a,id,'map');
+  assert.equal((await g.detail(a,id)).country,null);
+  await assert.rejects(m.preview(id),{status:404});
+  await g.extend(a,id,opt);
+  await g.withdraw(a,id,'gallery');
+  assert.equal((await g.browse(mapQuery())).items.length,0);
+  assert.equal((await g.image(a,id)).toString('base64'),fakeJpeg);
+  await g.extend(a,id,{consent:true,destination:'gallery'});
+  assert.equal((await g.browse(mapQuery())).items[0].id,id);
+  await g.withdraw(a,id);
+  await assert.rejects(g.image(a,id),{status:404});
+  assert.equal((await m.summary(mapQuery())).total,0);
+});
+
+test('Two distinct reports remove a shared post everywhere and review respects subsequent withdrawal',async t=>{
+  const reviewerEmail='mod@example.test';
+  const {service:s,login,guest}=setup(t,{artists:{free:async()=>fakeJpeg},reviewerEmail});
+  const [a,b,c,mod]=await Promise.all(['a@example.test','b@example.test','c@example.test',reviewerEmail].map(async email=>(await login(await guest(),email)).identity));
+  const g=s.gallery,m=s.map,e=await s.writeEntry(a,null,{description:'A quiet boat.'});
+  const art=await s.art.start(a,draw(e));
+  const {id}=await g.submit(a,{...storyPost(e),artwork:true,artId:art.id,gallery:true});
+  const report={reason:'Personal information'};
+  await assert.rejects(g.report(a,id,report),{status:404});
+  await g.report(b,id,report);await g.report(b,id,report);
+  assert.equal((await m.summary(mapQuery())).total,1);
+  await g.report(c,id,report);
+  assert.equal((await m.summary(mapQuery())).total,0);
+  assert.equal((await g.browse(mapQuery())).items.length,0);
+  await assert.rejects(g.image(a,id),{status:404});
+  await g.withdraw(a,id,'map');
+  const alerts=(await g.queue(mod,mapQuery('queue=reports'))).items[0].reports;
+  await g.decide(mod,id,'dismiss',alerts.map(r=>r.id));
+  assert.equal((await g.detail(a,id)).map,0);
+  assert.equal((await g.browse(mapQuery())).items.length,1);
+  await assert.rejects(m.preview(id),{status:404});
+});
+
+test('Map counts reflect visible dreams only and anonymous listing never needs a session',async t=>{
+  const {service:s,guest,login,db}=setup(t,{artists:{}});
+  const a=(await login(await guest())).identity;
+  const q=mapQuery('country=CA');
+  for(let n=0;n<13;n++){
+    const e=await s.writeEntry(a,null,{description:'A hidden memory.'});
+    await s.gallery.submit(a,{...storyPost(e),themes:n<2?['Freedom']:['Discovery']});
+    if(n===8)assert.equal((await s.map.dreams(q)).symbols,undefined);
+  }
+  const r=await s.map.dreams(q);
+  assert.equal(r.more,true);assert.equal(r.items.length,12);
+  assert.equal((await s.map.dreams(mapQuery('country=CA&offset=12'))).items.length,1);
+  assert.deepEqual(r.themes.map(t=>t.label),['Discovery']);
+  assert.equal(r.symbols[0].n,13);
+  const origin='https://example.test',handler=makeHandler({service:s,origin});
+  const res=await handler(new Request(origin+'/api/map/summary?load=1'),['map','summary']);
+  assert.equal(res.headers.get('set-cookie'),null);
+  const summary=await res.json();
+  assert.equal(summary.total,13);assert.equal(summary.countries[0].id,null);
+  assert.equal((await db.one('SELECT sum(loads) AS n FROM map_usage_daily')).n,1);
+});
+
+test('The Dream Map migration preserves legacy gallery links, likes and reports without map consent',async t=>{
+  const {service:s,login,guest,sqlite}=setup(t,{artists:{free:async()=>fakeJpeg},legacy:true});
+  const a=(await login(await guest())).identity,b=(await login(await guest(),'other@example.test')).identity;
+  const e=await s.writeEntry(a,null,{description:'Private boat.'}),art=await s.art.start(a,draw(e)),id=crypto.randomUUID();
+  sqlite.prepare("INSERT INTO gallery_posts VALUES (?,?,?,?,'Old dream','CA',null,null,'[]','gallery-preview-v1',null,1,'published',2,2)").run(id,art.id,e.id,a.account.id);
+  sqlite.prepare('INSERT INTO gallery_likes VALUES (?,?)').run(id,b.account.id);
+  sqlite.prepare("INSERT INTO gallery_reports VALUES (?,?,?,'Something else','',3,null)").run(crypto.randomUUID(),id,b.account.id);
+  sqlite.exec(readFileSync(new URL('../cloudflare/migrations/0008_dream_map.sql',import.meta.url),'utf8'));
+  assert.equal((await s.gallery.detail(b,id)).liked,true);
+  assert.equal((await s.gallery.browse(mapQuery('country=CA'))).items[0].id,id);
+  assert.equal(sqlite.prepare('SELECT count(*) n FROM shared_reports').get().n,1);
+  assert.equal((await s.map.summary(mapQuery())).total,0);
+  await s.gallery.withdraw(a,id);
+  assert.equal(sqlite.prepare('SELECT count(*) n FROM gallery_posts').get().n,0);
+});
+
 test('Gallery publishes only authorized fields and hides after two independent reports',async t=>{
   const reviewerEmail='mod@example.test';
   const {service,login,guest,db}=setup(t,{artists:{free:async()=>fakeJpeg},reviewerEmail});
@@ -170,7 +303,7 @@ test('Gallery publishes only authorized fields and hides after two independent r
   assert.ok(await g.detail(visitor,id));
   await g.withdraw(a,id);
   await assert.rejects(g.image(visitor,id),{status:404});
-  assert.equal((await db.one('SELECT count(*) n FROM gallery_reports')).n,0);
+  assert.equal((await db.one('SELECT count(*) n FROM shared_reports')).n,0);
   const flag=await g.submit(a,{...body,title:'Private address me@example.test',shareText:true,shareCountry:true});
   assert.equal(flag.status,'pending');
   assert.deepEqual({...await g.counts(mod)},{pending:1,reports:0});
@@ -179,7 +312,7 @@ test('Gallery publishes only authorized fields and hides after two independent r
   assert.equal((await g.detail(visitor,flag.id)).country,'US');
   await service.deleteEntry(a,entry.id);
   await assert.rejects(g.detail(visitor,flag.id),{status:404});
-  assert.equal((await db.one('SELECT count(*) n FROM gallery_posts')).n,0);
+  assert.equal((await db.one('SELECT count(*) n FROM shared_posts')).n,0);
 });
 
 test('Image generation preserves safe scenes and never forwards flagged source material',async t=>{
@@ -463,7 +596,8 @@ test('Reflections stay with the owner, separate from shared art, and are removed
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
-  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql','0007_private_reflections.sql']) {
+  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql','0007_private_reflections.sql','0008_dream_map.sql']) {
+    if(options.legacy&&file.startsWith('0008'))break;
     sqlite.exec(readFileSync(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8'));
   }
   const binding={
@@ -498,7 +632,7 @@ function setup(t,options={}) {
     const token=await service.finishLogin(visitor,test.localToken);
     return {identity:await service.identify(visitor.visitor,token),test,token};
   }
-  return {db,service,billing,guest,login};
+  return {db,service,billing,guest,login,sqlite};
 }
 const dream = () => ({requestKey:crypto.randomUUID(),dream:'A fictional lake dream.'});
 

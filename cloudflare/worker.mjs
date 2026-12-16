@@ -33,14 +33,14 @@ export default {
     if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx);
     const rendered=await next.fetch(request,env,ctx);
     const shared=live && /^\/dreams\/[a-f0-9-]{36}$/.test(url.pathname);
-    const missing=shared && !await env.DB.prepare("SELECT 1 FROM gallery_posts WHERE id=? AND status='published'").bind(url.pathname.split('/')[2]).first();
+    const missing=shared && !await env.DB.prepare("SELECT 1 FROM shared_posts WHERE id=? AND status='published' AND (in_gallery=1 OR ?=1)").bind(url.pathname.split('/')[2],Number(env.DREAM_MAP_ENABLED==='1')).first();
     const response=new Response(rendered.body,missing?{status:404,headers:rendered.headers}:rendered);
-    if(shared || (url.pathname==='/dream-art'&&url.search))response.headers.set('X-Robots-Tag','noindex, nofollow');
+    if(shared || (['/dream-art','/dream-map'].includes(url.pathname)&&url.search))response.headers.set('X-Robots-Tag','noindex, nofollow');
     if (!live || url.searchParams.has('view') || rendered.status>=400) response.headers.set('X-Robots-Tag','noindex, nofollow');
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('X-Content-Type-Options','nosniff');
     response.headers.set('X-Frame-Options','DENY');
-    if (live && url.pathname.startsWith('/ui/assets/')) response.headers.set('Cache-Control','public, max-age=86400');
+    if (live && (url.pathname.startsWith('/ui/assets/')||url.pathname.startsWith('/map/'))) response.headers.set('Cache-Control','public, max-age=86400');
     else if (!local && (!live || !url.pathname.startsWith('/_next/static/'))) response.headers.set('Cache-Control','private, no-store, no-transform');
     return response;
   },

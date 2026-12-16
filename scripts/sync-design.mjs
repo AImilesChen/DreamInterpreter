@@ -62,6 +62,11 @@ for (const route of Object.values(routes)) {
   if(live && settings.DREAM_ART_ENABLED==='1' && route.group!=='后台') {
     $('header [data-target=dictionary]').before('<a href="/dream-art" data-target="art">Art</a>');
     $('footer [data-target=plans]').before('<a href="/dream-art">Dream Art</a>');
+    if(settings.DREAM_MAP_ENABLED==='1'){
+      $('header [data-target=dictionary]').before('<a href="/dream-map" data-target="map">Map</a>');
+      $('footer [data-target=plans]').before('<a href="/dream-map">Dream Map</a>');
+      if(route.id==='home')$('.beneath .feature').after('<section class="feature"><div><h2>Dreams around the world</h2><p>Explore dreams people chose to share, country by country.</p></div><div><a class="button" href="/dream-map">Explore the dream map →</a></div></section>');
+    }
   }
   if (live) $('img[src="/ui/assets/moon-mark.png"]').attr('src','/ui/assets/moon-mark.webp');
   screens[route.id] = {html: $('body').html(), theme: $('body').attr('class')};
@@ -90,6 +95,16 @@ if(live && settings.DREAM_ART_ENABLED==='1'){
   screens.shared={theme:'inside',html:$('body').html()};
   visibility.shared={id:'shared',path:'/dreams',url:'/dreams',access:'public',seo:'noindex',title:'Shared Dream · Dream Interpreter'};
   liveViews.push('shared');
+  if(settings.DREAM_MAP_ENABLED==='1'){
+    $('header .current, header [aria-current]').removeClass('current').removeAttr('aria-current');
+    $('header [data-target=map]').addClass('current').attr('aria-current','page');
+    $('main').attr('class','dream-map').html(await readFile(target('scripts/dream-map.html'),'utf8'));
+    screens.map={theme:'inside',html:$('body').html()};
+    visibility.map={id:'map',path:'/dream-map',url:'/dream-map',access:'public',seo:'index',
+      title:'Dream Map – Explore Shared Dreams Around the World',
+      description:'Explore an interactive globe of dreams people chose to share. Browse by country or open a dream to see the details made public by its author.'};
+    liveViews.push('map');
+  }
 }
 await mkdir(target('public/ui/assets/'), {recursive: true});
 for (const name of await readdir(source('assets/'))) {
@@ -103,6 +118,12 @@ if (live) {
   const require=createRequire(import.meta.url);
   const sharp=require('sharp');
   const {build}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
+  if(visibility.map){
+    await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',outfile:'public/ui/dream-map.js'});
+    for(const ext of ['js','css'])await copyFile(target('node_modules/maplibre-gl/dist/maplibre-gl.'+ext),target('public/ui/assets/maplibre-gl.'+ext));
+    await copyFile(target('node_modules/maplibre-gl/LICENSE.txt'),target('public/ui/assets/maplibre-license.txt'));
+    await copyFile(target('app/dream-map.css'),target('public/ui/dream-map.css'));
+  }
   const visibleRoutes=Object.fromEntries(liveViews.map(key=>[key,{url:visibility[key].url}]));
   await build({entryPoints:['public/frontend/index.js'],bundle:true,minify:true,format:'esm',target:'es2022',
     define:{PUBLIC_ROUTES:JSON.stringify(visibleRoutes)},outfile:'public/ui/content.js'});

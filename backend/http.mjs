@@ -57,6 +57,12 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         }
         assert(body && typeof body === 'object' && !Array.isArray(body), 400, 'invalid_json', 'The request is invalid.');
       }
+      if(parts[0]==='map' && method==='GET' && service.map){
+        const q=new URL(request.url).searchParams;
+        if(path==='map/summary')return reply(await service.map.summary(q));
+        if(path==='map/dreams')return reply(await service.map.dreams(q));
+        if(parts.length===3&&parts[1]==='dreams')return reply(await service.map.preview(parts[2]));
+      }
       const visitor = cookieValue(request.headers, visitorCookie);
       const session = cookieValue(request.headers, sessionCookie);
       const identity = await service.identify(visitor, session);
@@ -68,10 +74,12 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         const [,id,op]=parts;
         if(action==='GET gallery')return reply(await g.browse(q));
         if(action==='POST gallery')return reply(await g.submit(identity,body),201);
+        if(action==='GET gallery/sharing')return reply(await g.settings(identity,q.get('entry')));
         if(action==='GET gallery/mine')return reply(await g.mine(identity,q));
         if(action==='GET gallery/review')return reply(await g.queue(identity,q));
         if(parts.length===2 && method==='GET')return reply(await g.detail(identity,id));
-        if(parts.length===2 && method==='DELETE')return reply(await g.withdraw(identity,id));
+        if(parts.length===2 && method==='DELETE')return reply(await g.withdraw(identity,id,q.get('destination')));
+        if(parts.length===2 && method==='PATCH')return reply(await g.extend(identity,id,body));
         if(parts.length===3){
           if(method==='GET' && ['image','preview'].includes(op)){
             const data=await g.image(identity,id,op==='preview');

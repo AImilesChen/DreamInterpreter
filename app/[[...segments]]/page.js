@@ -9,7 +9,7 @@ async function resolvePage({params, searchParams}) {
   const query = await searchParams;
   const path = '/' + (segments || []).join('/');
   if(productionBuild && design.routes.art){
-    const id=path==='/dream-art'?'art':/^\/dreams\/[a-f0-9-]{36}$/.test(path)?'shared':null;
+    const id=path==='/dream-map'&&design.routes.map?'map':path==='/dream-art'?'art':/^\/dreams\/[a-f0-9-]{36}$/.test(path)?'shared':null;
     if(id)return {path,id,route:design.routes[id],query};
   }
   if (productionBuild && isAdmin(path)) notFound();
@@ -23,7 +23,7 @@ async function resolvePage({params, searchParams}) {
 
 export async function generateMetadata(props) {
   const {path, route, query} = await resolvePage(props);
-  const publicPage = route.seo === 'index' && !query.view && !(route.id==='art' && Object.keys(query).length);
+  const publicPage = route.seo === 'index' && !query.view && !(['art','map'].includes(route.id) && Object.keys(query).length);
   const index = publicPage && indexingEnabled;
   const metadata = {title: route.title, robots: {index, follow: index}};
   if (publicPage) Object.assign(metadata, {

@@ -1,0 +1,38 @@
+<link rel="stylesheet" href="/ui/assets/maplibre-gl.css">
+<link rel="stylesheet" href="/ui/dream-map.css">
+<div class="dm-intro">
+  <div><h1>Dream Map</h1>
+    <p>Explore dreams people chose to share. Select a country or a map marker to see what's public.</p></div>
+  <div class="dm-search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="dm-find" aria-label="Find a country" placeholder="Find a country" autocomplete="off" aria-controls="dm-results">
+    <div id="dm-results" hidden></div>
+  </div>
+</div>
+<div class="dm-grid">
+  <section class="dm-stage" aria-label="Interactive globe">
+    <a class="dm-skip" href="#dm-list">Browse the country list</a>
+    <div class="dm-sky"><div id="dm-earth"></div><div id="dm-marks"></div>
+      <div id="map-status" role="status">Loading the dream map…</div>
+      <div class="dm-tools" hidden>
+        <button id="dm-plus" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="dm-minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="dm-reset" aria-label="Reset globe view" title="Reset globe view"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg></button>
+      </div>
+      <button id="dm-spin" hidden></button>
+      <aside id="dm-card" aria-label="Dream preview" hidden></aside>
+    </div>
+    <div class="dm-key"><span><i></i>Shared dream</span><span><i class="recent"></i>Recently shared dream</span><span><i class="group">3</i>Grouped dreams</span></div>
+  </section>
+  <aside class="dm-panel" aria-label="Browse dreams">
+    <div class="dm-stats">
+      <div><strong id="dm-total">–</strong>Shared dreams</div>
+      <div><strong id="dm-places">–</strong>Countries and regions represented</div>
+    </div>
+    <div id="dm-updated"></div>
+    <div class="dm-tabs"><button id="dm-countries" aria-label="Show countries" aria-pressed="true">Countries</button><button id="dm-recent" aria-label="Show recent dreams" aria-pressed="false">Recent dreams</button></div>
+    <section id="dm-list" tabindex="-1" aria-live="polite"></section>
+  </aside>
+</div>
+<div class="dm-foot"><span>The map shows approximate places people chose to share. Counts reflect public dreams on this site.</span>
+<span><a href="https://www.naturalearthdata.com/" rel="noreferrer">Natural Earth</a> · <a href="https://maplibre.org/" rel="noreferrer">MapLibre</a></span></div>

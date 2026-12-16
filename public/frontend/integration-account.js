@@ -2,6 +2,7 @@ import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {attachReflections} from './reflections.js';
 import {api, resource, tab, startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
+import {sharingButton,showEntrySharing} from './gallery.js';
 import {connectArt} from './integration-art.js';
 
 function submit(form, action) {
@@ -46,6 +47,7 @@ export async function connectGoogle({state,go,query,url}) {
       try {
         const entry=await api('interpretations/'+resource(pending)+'/save','POST',{});
         tab.drop('resultUntil');
+        if(intent==='share'&&state.services.map)return go('entry',{entry:entry.id,share:'1'},true);
         if(intent==='share'){
           const data=await api('art?entry='+resource(entry.id));
           if(data.items[0])return location.replace('/dream-art?tab=mine&share=1&art='+resource(data.items[0].id));
@@ -333,6 +335,14 @@ export async function connectJournal({id, state, go, url, query}) {
   main.querySelector('.lead').textContent = entry.description;
   main.querySelector('blockquote')?.remove();
   const historyList=select('#reading-history');
+  if(state.services.map&&historyList){
+    const share=sharingButton(()=>entry.id);
+    historyList.before(share);
+    if(new URLSearchParams(location.search).get('share')==='1'){
+      history.replaceState({},'',url('entry',{entry:entry.id}));
+      showEntrySharing(entry.id,share).catch(e=>note(main,e.message,'bad'));
+    }
+  }
   if (state.services.art && historyList) connectArt(entry,historyList);
   if(state.mode==='production'&&historyList){
     const mount=element('section');

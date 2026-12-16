@@ -3,6 +3,7 @@ import {ApiError, agreementVersion, allowanceWindow, assert, characterLimit, cle
   emailAddress, key, minute, monthlyAllowance, plans} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {createArt} from './art.mjs';
+import {createDreamMap} from './dream-map.mjs';
 import {createGallery} from './gallery.mjs';
 
 const newId = () => crypto.randomUUID();
@@ -23,8 +24,9 @@ function accountId(identity) {
 }
 
 export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,artists,artDailyLimit,waitUntil,
-  sendLogin, stripe, google, production=false, dailyLimit=100, staffEmails = new Set(), reviewerEmail, now = Date.now} = {}) {
-  const gallery=artists?createGallery(db,{now,reviewerEmail,production}):null;
+  sendLogin, stripe, google, production=false, dailyLimit=100, staffEmails = new Set(), reviewerEmail, mapEnabled=true, now = Date.now} = {}) {
+  const gallery=artists?createGallery(db,{now,reviewerEmail,production,mapEnabled}):null;
+  const map=gallery&&mapEnabled?createDreamMap(db,{now,waitUntil}):null;
   const art=artists?createArt(db,{artists,artDailyLimit,waitUntil,now,production}):null;
   async function identify(visitorId, token) {
     const old = /^[a-f0-9-]{36}$/.test(visitorId || '') && await db.one('SELECT id FROM visitors WHERE id=?', visitorId);
@@ -144,7 +146,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       galleryQueue:gallery?.canReview(identity)?await gallery.counts(identity):undefined,
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
-      services:{ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(art?{art:true}:{}),...(google?{google:true}:{})}};
+      services:{...(map?{map:true}:{}),ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(art?{art:true}:{}),...(google?{google:true}:{})}};
   }
 
   async function find(identity,id,byKey = false) {
@@ -399,7 +401,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {art,gallery,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);

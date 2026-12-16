@@ -43,7 +43,13 @@ dialog.share-dialog{width:min(94%,700px);padding:12px 18px 18px;max-height:92dvh
 dialog.share-dialog .art-action{display:block;margin-left:auto}
 dialog.share-dialog .art-share img{max-height:28vh}
 dialog.share-dialog .art-share{margin:0}
-dialog.share-dialog .art-share[hidden]{display:none}
+dialog.share-dialog [hidden]{display:none!important}
+dialog.share-dialog :is(input:not([type=checkbox]),select,textarea){width:100%;max-width:100%;margin:6px 0 12px}
+dialog.share-dialog .art-check{display:flex;align-items:center;gap:10px;min-height:42px}
+dialog.share-dialog .art-check input{flex-shrink:0;width:19px;height:19px;accent-color:var(--moon)}
+dialog.share-dialog .art-share img{max-height:26vh}
+dialog.share-dialog .art-share+article{margin-top:16px}
+dialog.share-dialog .row{margin-top:14px}
 @media(max-width:810px){
   .reading-layout.with-art{display:flex;flex-direction:column;gap:22px}
   .reading-layout .result-art{position:static;width:100%;order:2}
