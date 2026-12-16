@@ -23,6 +23,9 @@
 #dm-earth{filter:drop-shadow(0 0 4px #70bfff80) drop-shadow(0 0 32px #4284ec42)}
 #dm-earth:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(140deg,#adf4ff33 20%,transparent 44%,#08123299 76%);mask-image:radial-gradient(circle closest-side,#000 72%,transparent 85%)}
 #dm-marks{overflow:hidden;pointer-events:none}
+.dm-labels span{position:absolute;left:0;top:0;white-space:nowrap;max-width:calc(100% - 30px);overflow:hidden;text-overflow:ellipsis;color:#f5f9ff;font:600 12px/1.35 Arial,sans-serif;text-shadow:0 1px 3px #04152f,0 0 3px #071b39,0 0 6px #071b39;user-select:none}
+.dm-labels .chosen,.dm-labels .hovered{background:#0b1d38eb;padding:3px 9px;border-radius:9px;box-shadow:0 2px 8px #08152d54;outline:1px solid #cbdef6aa}
+.dm-labels .chosen{color:var(--moon);outline-color:#ffdc94}
 .dm-skip{position:absolute;transform:translateY(-200%);left:15px;top:14px;z-index:4;background:var(--panel);padding:8px}
 .dm-skip:focus{transform:none}
 .dm-tools,#dm-spin,#dm-card,#map-status{position:absolute;background:#10203aee;border:1px solid #92acd154;box-shadow:0 6px 28px #0003;border-radius:14px}

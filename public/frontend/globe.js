@@ -1,4 +1,5 @@
 import {element as el} from './dom.js';
+import {countryLabels} from './globe-labels.js';
 import {countries} from './gallery-options.js';
 
 const byId=id=>document.getElementById('dm-'+id);
@@ -21,6 +22,7 @@ export async function globe({select,preview,fallback}){
 
   const container=byId('earth'),marks=byId('marks'),spin=byId('spin');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let hovered='',returning=false;
   let paused=reduced.matches,points=[],selected='',active='',timer,dead=false,spinning=false;
   const home=()=>Math.log2(Math.min(container.clientWidth,container.clientHeight)*.95*Math.PI/512);
   const center=[26,25];
@@ -56,42 +58,75 @@ export async function globe({select,preview,fallback}){
     clearTimeout(timer);
     if(spinning){spinning=false;map.stop();}
   }
-  function schedule(delay=8000){
+  function inspecting(){
+    return !!(selected||active||map.getZoom()>home()+.8);
+  }
+  function schedule(delay=6000){
     clearTimeout(timer);
-    if(paused||active||selected||document.hidden||dead||reduced.matches||map.getZoom()>home()+.8)return;
+    if(paused||inspecting()||document.hidden||dead)return;
     timer=setTimeout(()=>{
       if(map.isMoving()||marks.contains(document.activeElement))return schedule();
+      hovered='';
       spinning=true;
       const p=map.getCenter();
-      map.easeTo({center:[p.lng-2,p.lat],duration:1000,easing:t=>t});
+      // One turn in 100 seconds. Explicit play also works with reduced motion.
+      map.easeTo({center:[p.lng-3.6,p.lat],duration:1000,easing:t=>t,essential:true});
     },delay);
   }
-  map.on('moveend',()=>{const auto=spinning;spinning=false;schedule(auto?0:8000);});
-  for(const name of ['wheel','pointerdown','keydown','touchstart'])container.addEventListener(name,()=>{stop();schedule();},{passive:true,capture:true});
-  document.addEventListener('visibilitychange',()=>{stop();schedule();});
+  map.on('moveend',()=>{
+    const immediate=spinning||returning;
+    spinning=false;returning=false;
+    schedule(immediate?0:6000);
+  });
+  for(const name of ['wheel','pointerdown','keydown','touchstart'])container.addEventListener(name,()=>{
+    hovered='';returning=false;stop();schedule();
+  },{passive:true,capture:true});
+  document.addEventListener('visibilitychange',()=>{stop();schedule(500);});
   function label(){
-    spin.classList.toggle('play',paused);
-    spin.textContent=paused?'Resume':'Pause';
-    spin.setAttribute('aria-label',spin.textContent+' rotation');
-    spin.hidden=reduced.matches||!!active||!!selected||map.getZoom()>home()+.8;
+    const play=paused||inspecting();
+    spin.classList.toggle('play',play);
+    spin.textContent=play?'Rotate globe':'Pause';
+    spin.title=inspecting()?'Return to global view and rotate':play?'Start rotation':'Pause rotation';
+    spin.setAttribute('aria-label',spin.title);
+    spin.hidden=!!active||dead;
   }
-  reduced.onchange=()=>{stop();label();schedule();};
-  spin.onclick=()=>{paused=!paused;stop();label();schedule(0);};
+  reduced.onchange=()=>{if(reduced.matches)paused=true;stop();label();schedule();};
+  spin.onclick=()=>{
+    const reset=inspecting();
+    paused=!reset&&!paused;
+    stop();
+    if(reset)select('');
+    label();schedule(0);
+  };
   function fly(code,zoom){
     stop();
+    returning=!code;
     map.easeTo({center:code?centres[code]:center,zoom,duration:reduced.matches?0:750});
   }
   const zoomBy=delta=>{stop();map.zoomTo(Math.max(home()-.3,map.getZoom()+delta),{duration:reduced.matches?0:350});};
   byId('plus').onclick=()=>zoomBy(.75);
   byId('minus').onclick=()=>zoomBy(-.75);
   byId('reset').onclick=()=>select('');
-  map.on('click','land',e=>{
-    const code=e.features[0].properties.code;
-    if(centres[code]&&countries.includes(code))select(code);
-  });
-  map.on('mouseenter','land',()=>{map.getCanvas().style.cursor='pointer';});
-  map.on('mouseleave','land',()=>{map.getCanvas().style.cursor='';});
   const names=new Intl.DisplayNames(['en'],{type:'region'});
+  const labels=countryLabels(marks,map,lib,centres,names);
+  function countryAt(point){
+    const code=labels.at(point)||map.queryRenderedFeatures(point,{layers:['land']})[0]?.properties.code;
+    return countries.includes(code)?code:'';
+  }
+  map.on('click',e=>{
+    const code=countryAt(e.point);
+    if(code)select(code);
+  });
+  map.on('mousemove',e=>{
+    if(map.isMoving()&&!spinning)return;
+    const code=countryAt(e.point);
+    map.getCanvas().style.cursor=code?'pointer':'';
+    if(code===hovered)return;
+    hovered=code;
+    if(code){stop();schedule();}
+    draw();
+  });
+  map.on('mouseout',()=>{hovered='';draw();});
   // Project one fixed anchor per country. Merge overlapping anchors in screen space.
   const buttons=new Map();
   function draw(){
@@ -106,6 +141,7 @@ export async function globe({select,preview,fallback}){
       if(group){group.count+=item.count;group.codes.push(item.country);}
       else groups.push({...item,x,y,codes:[item.country]});
     }
+    labels.draw(groups,selected,hovered);
     const visible=new Set();
     for(const g of groups){
       const multiple=g.codes.length>1,key=g.country;
@@ -137,8 +173,16 @@ export async function globe({select,preview,fallback}){
     for(const [key,b] of buttons)if(!visible.has(key)){b.remove();buttons.delete(key);}
   }
   map.on('move',draw);
+  map.on('resize',draw);
   map.on('zoom',label);
-  new ResizeObserver(()=>{if(!dead){map.resize();if(!selected&&!active&&!spinning&&map.getZoom()<home()+.5)map.jumpTo({zoom:home()});}}).observe(container);
+  let size=[container.clientWidth,container.clientHeight];
+  new ResizeObserver(()=>{
+    if(dead||size[0]===container.clientWidth&&size[1]===container.clientHeight)return;
+    size=[container.clientWidth,container.clientHeight];
+    stop();map.resize();
+    if(!inspecting())map.jumpTo({zoom:home()});
+    label();schedule(850);
+  }).observe(container);
   label();schedule(650);
   return {
     update(rows){
@@ -147,11 +191,11 @@ export async function globe({select,preview,fallback}){
     },
     focus(code,reset=true,view=null){
       if(dead)return;
-      selected=code;active='';
+      selected=code;active='';hovered='';
       map.setPaintProperty('land','fill-color',['case',['==',['get','code'],code],'#bb9466','#38769a']);
       if(view){stop();map.jumpTo(view);}
       else if(reset)fly(code,code?Math.min(4.8,home()+1.55):home());
-      draw();label();schedule();
+      draw();label();schedule(code?6000:850);
     },
     highlight(code){
       if(dead)return;
