@@ -1,5 +1,6 @@
 import './globals.css';
 import './art-center.css';
+import './art-collection.css';
 import './dictionary.css';
 import './home.css';
 import {origin} from '../lib/routes.mjs';

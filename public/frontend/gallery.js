@@ -2,6 +2,7 @@ import {element as el,entryTitle,link,note,formatDate} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {countries,symbolName,reasons,themes} from './gallery-options.js';
 import {loadDictionary} from './dictionary.js';
+import {updateArtLinks} from './art-collection.js';
 import {connectArt} from './integration-art.js';
 
 const main=()=>document.querySelector('.gallery-main');
@@ -68,7 +69,7 @@ async function browse(target,query){
   const list=el('div',null,'art-grid');
   const status=el('div',null,'art-results');status.setAttribute('role','status');
   const results=el('section');
-  const heading=el('div',null,'art-line');heading.append(el('h2','Shared dream artwork'),sorts);
+  const heading=el('div',null,'art-line');heading.append(el('h2','Community gallery'),sorts);
   filters.append(field('Search the gallery',search),field('Country',country),field('Date',date),submit);
   const symbol=query.get('symbol');
   if(symbol&&/^[a-z0-9-]{1,80}$/.test(symbol)){
@@ -79,6 +80,7 @@ async function browse(target,query){
   }
   const footer=el('div',null,'art-line');
   results.append(list,status);
+  filters.hidden=sorts.hidden=true;
   target.replaceChildren(heading,filters,footer,results);
   let sort=query.get('sort')==='popular'?'popular':'latest',version=0,offset=0;
   for(const [s,label] of [['latest','Latest'],['popular','Popular'],['random','Surprise me']]){
@@ -93,7 +95,7 @@ async function browse(target,query){
     for(const name of ['q','date','country'])if(!q.get(name))q.delete(name);
     const filtered=!!q.size;
     if(sort==='popular')q.set('sort',sort);
-    history.replaceState({},'','/dream-art'+(q.size?'?'+q:''));
+    history.replaceState({},'','/dream-art'+(q.size?'?'+q:'')+location.hash);
     q.set('sort',order);q.set('offset',String(offset));
     footer.replaceChildren();
     if(filtered)footer.append(link('/dream-art','Clear filters'));
@@ -103,6 +105,7 @@ async function browse(target,query){
       if(seq!==version)return;
       status.replaceChildren();
       if(data.items.length && order==='random')return location.assign(dreamURL(data.items[0].id));
+      filters.hidden=sorts.hidden=!(filtered||offset||data.items.length);
       list.append(...data.items.map(publicCard));
       offset+=data.items.length;
       if(!offset){
@@ -113,7 +116,10 @@ async function browse(target,query){
           const row=box(link('/dream-art','See latest artwork'));
           if(data.nearby)row.append(link('/dream-art?date='+new Date(data.nearby).toISOString().slice(0,10),'See artwork from '+day(data.nearby)));
           empty.append(row);
-        }else empty.append(el('p','Your illustrations stay private until you choose to share them.'),link('/dream-art?tab=create','Illustrate one of my dreams'));
+        }else {
+          empty.replaceChildren(el('p','No public artwork yet. Your illustrations stay private until you choose to share them.'));
+          empty.className='community-quiet';
+        }
         status.append(empty);
       }else if(data.more)status.append(action('Load more artwork',()=>load(sort,true)));
     }catch{if(seq===version)status.replaceChildren(el('p',"We couldn't load the gallery."),action('Try again',()=>load(order,more)));}
@@ -121,6 +127,7 @@ async function browse(target,query){
   filters.addEventListener('submit',e=>{e.preventDefault();load(sort);});
   for(const input of [country,date])input.addEventListener('change',()=>load(sort));
   await load(sort);
+  if(['symbol','q','country','date','sort'].some(k=>query.has(k))||location.hash==='#gallery-body')target.scrollIntoView();
 }
 
 async function detail(state){
@@ -179,6 +186,7 @@ async function choose(target,state,query){
   if(!entries.length){
     target.append(el('p','Save a reading or write a dream in your journal first.'),box(link('/#interpret','Start with a dream','button gold'),link('/account?view=new','Write a dream','button')));return;
   }
+  target.append(link('/#interpret','Start with a new dream','button'));
   const input=el('input');input.type='search';input.placeholder='Search my journal';input.setAttribute('aria-label','Search my journal');
   const list=el('div',null,'art-choices');
   const balance=state.imageAllowance;
@@ -468,12 +476,13 @@ export async function connectGallery({id,state,query}){
   if(id==='shared')return detail(state);
   const requested=query.get('tab');
   const target=document.querySelector('#gallery-body');
-  if(!['create','mine','review'].includes(requested)){
+  if(document.querySelector('.studio-collection')){
     if(state.canReviewArt)document.querySelector('.art-intro .row').append(link('/dream-art?tab=review','Review artwork ('+state.galleryQueue.pending+')'),link('/dream-art?tab=review&queue=reports','Reports ('+state.galleryQueue.reports+')'));
+    updateArtLinks(state);
     return browse(target,query);
   }
   const nav=box(back(),link('/dream-art?tab=create','Create'),link('/dream-art?tab=mine','My artwork'));
-  document.querySelector('.art-intro').replaceWith(nav);target.replaceChildren();
+  target.before(nav);target.replaceChildren();
   if(!state.account){
     if(requested==='create'){
       const recent=tab.get('result')&&Number(tab.get('resultUntil'))>Date.now();

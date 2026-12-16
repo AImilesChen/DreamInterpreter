@@ -56,6 +56,7 @@ export default async function Page(props) {
   const screen = id==='symbol'?design.screens.snake:design.screens[id];
   const html = id==='dictionary'?dictionaryPage(design.screens,selection)
     : id==='symbol'?symbolPage(design.screens,entry)
+    : id==='art' && ['create','mine','review'].includes(query.tab)?screen.tabHtml
     : entry?featuredPage(screen.html,entry)
     : screen.readingHtml && query.example!=='train' ? screen.readingHtml : screen.html;
   const fixture = demoEnabled && query.fixture === '1';

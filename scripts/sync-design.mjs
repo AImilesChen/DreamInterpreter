@@ -1,6 +1,8 @@
 import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {prepareHome} from './home.mjs';
+import {artPage} from './art-page.mjs';
+import {renderCollection} from './render-collection.mjs';
 import {buildHomeArt} from './home-art.mjs';
 import {defaults, viewUrl} from '../lib/routes.mjs';
 import {preparePublicScreen} from './public-screens.mjs';
@@ -84,16 +86,11 @@ if(live && settings.DREAM_ART_ENABLED==='1'){
   const $=load(screens.dictionary.html);
   $('header .current').removeClass('current');
   $('header [data-target=art]').addClass('current').attr('aria-current','page');
-  $('main').removeAttr('id').attr('class','gallery-main').html(`
-    <section class="art-intro"><h1>Dream Art</h1>
-    <p class="lead">Browse artwork people chose to share, or make an illustration from one of your own dreams.</p>
-    <div class="row"><a class="button gold" href="/dream-art?tab=create">Choose a dream to illustrate</a>
-    <a class="button" href="/dream-art?tab=mine">My artwork</a></div></section>
-    <div id="gallery-body"><h2>Shared dream artwork</h2><p role="status">Loading artwork…</p></div>`);
-  screens.art={theme:'inside',html:$('body').html()};
+  $('main').removeAttr('id').attr('class','gallery-main').html('<div id="gallery-body"><p role="status">Loading artwork…</p></div>');
+  screens.art={theme:'inside',tabHtml:$('body').html()};
   visibility.art={id:'art',path:'/dream-art',url:'/dream-art',access:'public',seo:'index',
     title:'Dream Art – Explore AI-Generated Dream Illustrations',
-    description:'Browse dream artwork shared by other dreamers, or turn a dream from your journal into an AI-generated illustration.'};
+    description:'Explore 24 original dream illustrations and their meanings. Turn your own dreams into AI art, keep it private or share it with the community.'};
   liveViews.push('art');
   $('main').html('<p role="status">Loading artwork…</p>').addClass('art-detail');
   screens.shared={theme:'inside',html:$('body').html()};
@@ -121,7 +118,13 @@ await copyFile(source('system/site.css'), target('public/ui/system/site.css'));
 if (live) {
   const require=createRequire(import.meta.url);
   const sharp=require('sharp');
-  if(settings.DREAM_ART_ENABLED==='1' && settings.DREAM_AI_ENABLED==='1')await buildHomeArt(sharp,target,Boolean(visibility.map));
+  if(screens.art){
+    await buildHomeArt(sharp,target,Boolean(visibility.map));
+    await renderCollection(sharp,target);
+    const $=load(screens.art.tabHtml);
+    $('main').html(artPage());
+    screens.art.html=$('body').html();
+  }
   const {build}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
   if(visibility.map){
     await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',outfile:'public/ui/dream-map.js'});

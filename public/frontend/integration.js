@@ -4,6 +4,7 @@ import {connectEditor, connectResult} from './integration-reading.js';
 import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
 import {connectBilling} from './integration-billing.js';
 import {connectGallery} from './gallery.js';
+import {setupArtCollection} from './art-collection.js';
 import {getAnalyticsChoice,saveAnalyticsChoice} from './analytics.js';
 
 const accountScreens = new Set(['signin','save-signin','sent','save-sent']);
@@ -17,6 +18,7 @@ export async function setupIntegration(context) {
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
   try {
+    if(id==='art')setupArtCollection();
     const privateView=app.dataset.access==='account'||app.dataset.access==='session'||id==='art'||id==='shared';
     const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login, .tiers button[data-target=monthly]') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
@@ -93,6 +95,7 @@ export async function setupIntegration(context) {
       retry.addEventListener('click',()=>location.reload());
       const feedback=note(main, error.message || 'The integration is unavailable.', 'bad', [retry]);
       if (id==='home') select('.notice')?.after(feedback);
+      if (id==='art') select('#gallery-body')?.replaceChildren(feedback);
     }
   }
   app.dataset.ready = 'true';
