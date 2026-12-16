@@ -2,18 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {bySlug} from '../backend/dictionary.mjs';
+import {reports} from '../content/dream-reports.mjs';
 import {collection,featured,themes} from '../scripts/art-collection.mjs';
 import {artPage} from '../scripts/art-page.mjs';
 import {illustrationAction} from '../public/frontend/art-collection.js';
 
 test('Editorial dream illustrations have complete theme, reading and dictionary data',()=>{
   assert.equal(collection.length,24);
-  for(const key of ['id','title','dream','reading','asset'])assert.equal(new Set(collection.map(item=>item[key])).size,collection.length);
+  for(const key of ['id','title','asset'])assert.equal(new Set(collection.map(item=>item[key])).size,collection.length);
   assert.deepEqual(new Set(collection.flatMap(item=>item.tags)),new Set(themes));
   for(const id of featured)assert.ok(collection.some(item=>item.id===id));
   for(const item of collection){
     assert.ok(bySlug.has(item.symbol),item.symbol);
-    assert.ok(item.tags.length && item.dream.length>45 && item.reading.length>45);
+    assert.ok(item.tags.length);
+    assert.equal(item.title,reports[item.id].title);
+    assert.ok(reports[item.id].story.join(' ').length>45);
   }
 });
 
@@ -24,11 +27,14 @@ test('Official examples are separate from community, private and billing actions
   }
   const $=load(artPage());
   assert.equal($('.studio-collection .print-open img[loading=lazy]').length,24);
-  assert.equal($('.print .symbol-link').length,24);
+  assert.equal($('.studio-viewer,.print-text').length,0);
+  for (const item of collection){
+    assert.equal($('.print[data-art-id="'+item.id+'"] a').attr('href'),'/dream-art/'+item.id);
+  }
   assert.equal($('#gallery-body .print,.studio-collection .art-tile').length,0);
   assert.equal($('.studio-collection a[href^="/dreams/"],.studio-collection a[href^="/api/"]').length,0);
   assert.equal($('.studio-themes button').length,8);
-  assert.equal($('.feature-open').attr('href'),collection.find(item=>item.id===featured[0]).src);
+  assert.equal($('.feature-open').attr('href'),'/dream-art/'+featured[0]);
   assert.ok($('.studio-welcome [data-illustrate][href="/#interpret"]').length);
 });
 

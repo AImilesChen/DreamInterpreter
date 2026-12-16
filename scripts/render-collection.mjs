@@ -84,6 +84,31 @@ function illustrate({id,height:h}){
   const blossom=(n,width,length)=>repeat(n,i=>group(0,0,1,path(`M0 0 Q-${width} -${length*.5} 0 -${length} Q${width} -${length*.5} 0 0Z`,'url(#amber)',cream,2),360*i/n));
   let body='';
   switch(id){
+    case 'stranded':{
+      const hex='M0 -59L51 -29V29L0 59L-51 29V-29Z';
+      const base=repeat(7,row=>repeat(7,col=>{
+        const y=row-3,x=col-3+(row%2===0 ? .5 : 0);
+        if(x*x+y*y*.75>9)return '';
+        return group(x*106,y*92,.98,path(hex,'#24364d','#b2f5ff',3)+
+          group(0,0,.84,path(hex,'#07142d','#486785',5))+
+          group(0,0,.62,path(hex,r(4)?'#0f2940':'#ffe8a2','#8ab9ce',2))+
+          repeat(6,i=>group(0,0,1,dot(0,-46,3,cream),60*i)));
+      }));
+      body=water()+glow(665,309,500)+group(510,457,.72,base,-15)+
+        path('M0 0H1000V452Q494 -85 0 508Z M0 815Q480 627 1000 775V1080H0Z','#030c20')+
+        path('M0 512Q492 -71 1000 456M0 813Q500 632 1000 777','none','#63bfe8',6)+
+        repeat(8,i=>group(28+138*i,908-84*Math.sin(i*.42),1,
+          '<rect width="116" height="62" rx="8" fill="#102745" stroke="#284963"/>'+
+          repeat(24,j=>dot(10+j%8*14,15+Math.floor(j/8)*15,3,r(5)?'#56bde0':'#ffba5f'))));
+      break;
+    }
+    case 'orbit-town':
+      body=water()+moon(690,253,1.24,true)+mountains()+clouds(705,'#f3bcac')+
+        group(497,542,1.75,island+repeat(9,i=>group(-163+i*40,-11-r(23),.22+random()*.35,cottage))+
+          group(-22,0,.75,cottage)+path('M-212 10Q0 82 212 10Q0 151 -212 10','#071b3d','#f6cd99',2)+
+          repeat(27,i=>dot(-156+i*12,37+Math.sin(i*.121)*25,2.8,cream)))+
+        clouds(940,'#cfb5df')+glints(510,620,60);
+      break;
     case 'house':case 'castle':body=floating();break;
     case 'koi':
       body=water()+repeat(6,i=>`<circle cx="500" cy="518" r="${300+16*i}" stroke="#ffde93" fill="none" opacity=".32"/>`)+
@@ -156,10 +181,10 @@ function illustrate({id,height:h}){
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${h}">${defs}${sky}${body}</svg>`);
 }
 
-export async function renderCollection(sharp,target){
+export async function renderCollection(sharp,target,items=collection){
   const dir=target('public/ui/assets/collection/');
   await mkdir(dir,{recursive:true});
-  for(const entry of collection){
+  for(const entry of items){
     const source=['moon','spaceship','aurora'].includes(entry.id)?await renderScene(sharp,entry):
       entry.asset===entry.id?illustrate(entry):await readFile(target('public/ui/assets/'+entry.asset+'.webp'));
     // Fingerprints keep thumbnails and large pictures in sync across deployments.

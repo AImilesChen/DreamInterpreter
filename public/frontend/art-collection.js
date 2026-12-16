@@ -42,14 +42,13 @@ export function setupArtCollection(){
   const load=root.querySelector('.studio-more button');
   const count=root.querySelector('[role=status]');
   const tabs=root.querySelectorAll('.studio-themes button');
-  const viewer=document.querySelector('.studio-viewer');
   const feature=document.querySelector('.studio-feature');
   const cover=feature.querySelector('a');
   const works=feature.dataset.featured.split(' ').map(id=>cards.find(card=>card.dataset.artId===id));
   const controls=feature.querySelector('.feature-controls');
   const [prev,toggle,next]=controls.querySelectorAll('button');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let stopped=reduce.matches,featured=0,active=cards,position=0,rotator,visible=false;
+  let stopped=reduce.matches,featured=0,rotator,visible=false;
   let matches=cards;
 
   function filter(selected,limit=9){
@@ -73,7 +72,7 @@ export function setupArtCollection(){
     clearInterval(rotator);
     toggle.textContent=stopped?'▶':'Ⅱ';
     toggle.setAttribute('aria-label',stopped?'Play slideshow':'Pause slideshow');
-    if(!stopped && visible && !document.hidden && !viewer.open)
+    if(!stopped && visible && !document.hidden)
       rotator=setInterval(()=>showFeature(1),8000);
   }
   function showFeature(delta){
@@ -81,7 +80,7 @@ export function setupArtCollection(){
     const work=works[featured];
     const image=cover.querySelector('img');
     cover.href=work.querySelector('a').href;
-    image.src=cover.href;
+    image.src=work.querySelector('a').dataset.image;
     cover.querySelector('strong').textContent=work.querySelector('h3').textContent;
     if(!reduce.matches)image.animate([{opacity:.45},{opacity:1}],{duration:580});
   }
@@ -97,34 +96,4 @@ export function setupArtCollection(){
   controls.hidden=false;
   schedule();
 
-  function show(delta){
-    position=(position+delta+active.length)%active.length;
-    const card=active[position],title=card.querySelector('h3').textContent;
-    const image=viewer.querySelector('img');
-    image.alt=title;
-    image.src=card.querySelector('a').href;
-    viewer.querySelector('#studio-title').textContent=title;
-    viewer.querySelector('.studio-story').replaceChildren(card.querySelector('.print-text').cloneNode(true));
-    viewer.querySelector('.print-text').hidden=false;
-    viewer.querySelector('.studio-nav').hidden=active.length===1;
-    viewer.scrollTop=0;
-  }
-  function open(event,list,idx){
-    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    event.preventDefault();
-    active=list;position=idx;
-    show(0);
-    viewer.showModal();
-    schedule();
-  }
-  cover.addEventListener('click',event=>open(event,works,featured));
-  for(const card of cards)card.querySelector('a').addEventListener('click',event=>open(event,matches,matches.indexOf(card)));
-  viewer.querySelector('.studio-close').onclick=()=>viewer.close();
-  viewer.querySelector('.studio-nav button').onclick=()=>show(-1);
-  viewer.querySelector('.studio-nav button:last-child').onclick=()=>show(1);
-  viewer.addEventListener('keydown',e=>{
-    if(e.key==='ArrowLeft')show(-1);
-    if(e.key==='ArrowRight')show(1);
-  });
-  viewer.addEventListener('close',schedule);
 }

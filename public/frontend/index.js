@@ -16,6 +16,10 @@ async function initialize() {
   const store = createDemoStore(sessionStorage);
   const current = demo ? store.read() : {profile: null};
   const query = new URLSearchParams(location.search);
+  if(id==='home' && query.get('symbol')==='spaceship' && location.hash==='#interpret'){
+    const dream=select('#dream');
+    if(dream)dream.placeholder='Where was the spaceship going? Who was with you, and how did you feel?';
+  }
   const routes = typeof PUBLIC_ROUTES !== 'undefined' ? PUBLIC_ROUTES : await fetch('/ui/routes.json').then(response => {
     if (!response.ok) throw new Error('Route list unavailable');
     return response.json();

@@ -2,6 +2,8 @@ import './globals.css';
 import './art-center.css';
 import './art-collection.css';
 import './dictionary.css';
+import './spaceship.css';
+import './dream-detail.css';
 import './home.css';
 import {origin} from '../lib/routes.mjs';
 import {indexingEnabled, productionBuild} from '../lib/config.mjs';

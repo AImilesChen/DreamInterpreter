@@ -5,16 +5,12 @@ const create=`<a class="button gold" data-illustrate href="/#interpret"><img cla
 const chevron=`<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 3 6 6-6 6"/></svg>`;
 function card(item){
   return `<article class="print" data-themes="${item.tags.join(' ')}" data-art-id="${item.id}">
-    <a href="${item.src}" aria-haspopup="dialog" class="print-open">
+    <a href="/dream-art/${item.id}" data-image="${item.src}" class="print-open">
       <img src="${item.thumb}" alt="" width="1000" height="${item.height}" loading="lazy" decoding="async">
       <h3>${escape(item.title)}</h3>
       <span class="print-expand" aria-hidden="true">↗</span>
     </a>
-    <div class="print-text" hidden>
-      <h3>The dream</h3><p>“${escape(item.dream)}”</p>
-      <h3>One possible meaning</h3><p>${escape(item.reading)}</p>
-      <a class="symbol-link" href="/dream-dictionary/${item.symbol}">Explore ${item.symbol} dreams →</a>
-    </div></article>`;
+  </article>`;
 }
 
 export function artPage(){
@@ -28,9 +24,9 @@ export function artPage(){
       <p class="studio-private"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Private unless you share it</p>
     </div>
     <div class="studio-feature" data-featured="${featured.join(' ')}" aria-label="Featured illustrations" role="region">
-      <a class="feature-open" href="${first.src}" aria-haspopup="dialog">
+      <a class="feature-open" href="/dream-art/${first.id}">
         <img width="1000" height="${first.height}" fetchpriority="high" src="${first.src}" alt="">
-        <span><small>Studio example</small><strong>${escape(first.title)}</strong></span>
+        <span><small>Featured dream</small><strong>${escape(first.title)}</strong></span>
       </a>
       <div class="feature-controls" hidden>
         <button type="button" aria-label="Previous illustration">${chevron}</button>
@@ -42,7 +38,7 @@ export function artPage(){
   <section class="studio-collection" aria-labelledby="collection-title">
     <div class="studio-line"><h2 id="collection-title">Dream Art Collection</h2>
       <a href="#gallery-body">Community gallery ↓</a></div>
-    <p>Explore studio examples based on fictional dreams. Open a piece to read the story behind it.</p>
+    <p>Choose a picture to read the dream and its interpretation.</p>
     <div class="studio-themes" role="group" aria-label="Filter illustrations by theme">
       ${['All',...themes].map(theme=>`<button type="button" aria-pressed="${theme==='All'}">${theme}</button>`).join('')}
     </div>
@@ -64,15 +60,7 @@ export function artPage(){
       <details><summary>Who can see my artwork?</summary><p>Only you can see it on the site unless you choose to share it. You can review the public details before sharing and withdraw a post later.</p></details>
       <details><summary>Where are my images saved?</summary><p>Open <a href="/dream-art?tab=mine">My artwork</a> or revisit the dream in your <a href="/account?view=journal">private journal</a>. You can download a JPG there.</p></details>
       <details><summary>How is the style chosen?</summary><p>When you create an image, we use the setting and feelings you describe to guide the AI. A childhood memory might get soft film grain, while a floating house might become a sculptural 3D scene. You don’t need to pick a style.</p></details>
-      <details><summary>Does browsing use image credits?</summary><p>No. Viewing examples and shared artwork is free. Generating an illustration uses an image credit, separate from your reading allowance.</p></details>
+      <details><summary>Does browsing use image credits?</summary><p>No. Reading dreams and viewing artwork is free. Generating an illustration uses an image credit, separate from your reading allowance.</p></details>
     </div>
-  </section>
-  <dialog class="studio-viewer" aria-labelledby="studio-title">
-    <button type="button" aria-label="Close illustration" class="studio-close" autofocus>×</button>
-    <div class="studio-view"><img alt=""><div class="studio-description">
-      <small>Dream Art Collection · Example</small><h2 id="studio-title"></h2>
-      <div class="studio-story"></div><div class="studio-nav"><button type="button">← Previous</button><button type="button">Next →</button></div>
-      ${create}</div>
-    </div>
-  </dialog>`;
+  </section>`;
 }

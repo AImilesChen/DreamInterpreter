@@ -816,6 +816,10 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
     assert.equal(request.redirect,'manual');
     assert.equal(request.headers.Authorization,'Bearer fixture');
     assert.equal(body.messages[1].content,dream().dream);
+    assert.match(body.messages[0].content,/turning point/);
+    assert.match(body.messages[0].content,/one possible everyday situation/);
+    assert.match(body.messages[0].content,/one small optional action/);
+    assert.equal(body.max_tokens,900);
     assert.equal(body.response_format.type,'json_object');
     assert.equal(body.thinking.type,'disabled');
     if (calls===1) return new Response('private provider failure',{status:503});

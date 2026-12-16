@@ -1,6 +1,7 @@
-import {notFound} from 'next/navigation';
+import {notFound, redirect} from 'next/navigation';
 import {bySlug, browse} from '../../backend/dictionary.mjs';
 import {dictionaryPage, symbolPage, featuredPage, symbolSchema} from '../../lib/dictionary-pages.mjs';
+import {findStory,storyPage} from '../../lib/art-story.mjs';
 import Script from 'next/script';
 import design from '../../generated/design.json';
 import {getView, integrationView, isAdmin} from '../../lib/routes.mjs';
@@ -10,6 +11,14 @@ async function resolvePage({params, searchParams}) {
   const {segments} = await params;
   const query = await searchParams;
   const path = '/' + (segments || []).join('/');
+  if(path==='/dream-art' && typeof query.example==='string' && findStory(query.example,design.screens.story.images)){
+    redirect('/dream-art/'+query.example);
+  }
+  if(segments?.length===2 && segments[0]==='dream-art'){
+    const story=findStory(segments[1],design.screens.story.images);
+    if(!story)notFound();
+    return {path,id:'story',query,story,route:{id:'story',path,access:'public',seo:'noindex',title:story.title+' – Dream Interpretation'}};
+  }
   const match=/^\/dream-dictionary\/([^/]+)$/.exec(path);
   if(match){
     const entry=bySlug.get(match[1]);
@@ -52,9 +61,10 @@ export async function generateMetadata(props) {
 }
 
 export default async function Page(props) {
-  const {path, id, route, query, entry, selection} = await resolvePage(props);
+  const {path, id, route, query, entry, selection, story} = await resolvePage(props);
   const screen = id==='symbol'?design.screens.snake:design.screens[id];
-  const html = id==='dictionary'?dictionaryPage(design.screens,selection)
+  const html = story?storyPage(screen.html,story)
+    : id==='dictionary'?dictionaryPage(design.screens,selection)
     : id==='symbol'?symbolPage(design.screens,entry)
     : id==='art' && ['create','mine','review'].includes(query.tab)?screen.tabHtml
     : entry?featuredPage(screen.html,entry)

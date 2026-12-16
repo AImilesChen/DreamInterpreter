@@ -48,8 +48,19 @@ const tasks=entries.map(entry=>async()=>{
     assert.ok($('article a[href="'+base+'/'+slug+'"]').length,path+' -> '+slug);
     links++;
   }
-  assert.equal($('article a[href="/#interpret"]').length,1,path);
-  assert.ok($('article a[href="/dream-art?symbol='+entry.slug+'"]').length,path);
+  if(entry.slug==='spaceship'){
+    assert.equal($('article a[href="/?symbol=spaceship#interpret"]').length,2,path);
+    assert.equal($('.flight-cards a').length,3,path);
+    assert.equal($('.flight-case,.dream-reading').length,0,path);
+    for(const link of $('.flight-cards a').toArray()){
+      const detail=load(await get($(link).attr('href')));
+      assert.equal(detail('h2').text(),'Dream Interpretation',path);
+      assert.equal(detail('.dream-text').length,1,path);
+    }
+  }else{
+    assert.equal($('article a[href="/#interpret"]').length,1,path);
+    assert.ok($('article a[href="/dream-art?symbol='+entry.slug+'"]').length,path);
+  }
   assert.equal(JSON.parse(await get('/api/dictionary/'+entry.slug)).slug,entry.slug);
 });
 for(const [alias,slug] of aliases)tasks.push(async()=>{

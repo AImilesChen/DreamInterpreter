@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promise
 import {load} from 'cheerio';
 import {prepareHome} from './home.mjs';
 import {artPage} from './art-page.mjs';
+import {collection} from './art-collection.mjs';
 import {renderCollection} from './render-collection.mjs';
 import {buildHomeArt} from './home-art.mjs';
 import {defaults, viewUrl} from '../lib/routes.mjs';
@@ -147,6 +148,15 @@ if (live) {
     .replace('@import url("../tokens.css");',await readFile(source('tokens.css'),'utf8'));
   await writeFile(target('public/ui/system/site.css'),css);
 }
+// Only the two additional dictionary cases need new covers in live builds.
+const extra=['stranded','orbit-town'].map(id=>({id,asset:id,height:1080,symbol:'spaceship'}));
+const works=[...collection,...extra];
+const missing=works.filter(w=>!w.src&&(live||w.symbol==='spaceship'||w.id==='moon'));
+await renderCollection(createRequire(import.meta.url)('sharp'),target,missing);
+screens.story={
+  theme:'inside',html:screens.art?.tabHtml||screens.snake.html,
+  images:Object.fromEntries(works.filter(w=>w.src).map(({id,src,thumb,height,symbol})=>[id,{src,thumb,height,symbol}]))
+};
 await copyFile(source('assets/og-image.png'), target('public/og-image.png'));
 await writeFile(target('public/ui/routes.json'), JSON.stringify(live?Object.fromEntries(Object.entries(visibility).map(([key,r])=>[key,{url:r.url,path:r.path}])):visibility));
 await mkdir(target('generated/'), {recursive: true});

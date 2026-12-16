@@ -314,7 +314,7 @@ export async function connectResult({id, state, go, url, query}) {
     const key = keys.get(heading.textContent);
     if (key) heading.nextElementSibling.textContent = result.result[key];
   }
-  main.querySelector('blockquote').replaceChildren(element('small', 'Questions to reflect on'),
+  main.querySelector('blockquote').replaceChildren(element('small', 'A reflection for daily life'),
     document.createTextNode(result.result.questions));
   if (state.mode==='production') {
     main.querySelector('.lead').textContent=result.savedId?'Saved in your private journal. This AI reading reflects the original dream text.':

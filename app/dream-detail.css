@@ -1,0 +1,41 @@
+.app-screen[data-screen="story"] {
+  background:radial-gradient(ellipse 60% 440px at 25% 25%,#162d49,transparent),#081425
+}
+.app-screen main.dream-detail {padding:18px 0 84px}
+.dream-back,.dream-subject {
+  display:inline-flex;align-items:center;min-height:44px;
+  font-size:16px;color:var(--moon);text-decoration:none
+}
+.dream-back {margin-bottom:18px}
+.dream-detail a:not(.button):hover {text-decoration:underline}
+.dream-detail article {
+  display:grid;grid-template-columns:minmax(0, .88fr) minmax(0,1.12fr);
+  align-items:start;gap:clamp(34px,5vw,74px)
+}
+.dream-picture {position:sticky;top:32px}
+.dream-picture img {
+  display:block;width:100%;height:auto;border-radius:21px;
+  box-shadow:0 0 0 1px #bfdcff38,0 18px 54px #0003
+}
+.dream-narrative h1 {font-size:clamp(38px,4vw,56px);letter-spacing:-.035em}
+.dream-subject {margin-top:6px;font-size:15px}
+.dream-narrative p {line-height:1.72;font-size:18px;margin:0 0 16px;color:#d1ddec}
+.dream-text {margin:18px 0 32px;padding-left:22px;border-left:2px solid var(--moon)}
+.dream-text p {color:#eff4ff}
+.dream-reading {border-top:1px solid var(--rule);padding-top:30px}
+.dream-reading h2 {margin:0 0 18px;font-size:clamp(27px,2.7vw,37px)}
+.dream-reading h3 {margin:22px 0 7px;font:600 18px/1.45 var(--ui);letter-spacing:0;color:var(--moon)}
+.dream-narrative .dream-credit {margin:22px 0;color:var(--secondary);font-size:14px}
+@media(max-height:700px) {.dream-picture {position:static}}
+@media(max-width:760px){
+  .app-screen main.dream-detail {padding:0 0 54px;max-width:560px}
+  .dream-back {margin:0 0 10px;font-size:15px}
+  .dream-detail article {display:flex;flex-direction:column;align-items:stretch;gap:24px}
+  .dream-picture {position:static}
+  .dream-picture img {max-height:48svh;object-fit:cover;border-radius:16px}
+  .dream-narrative h1 {font-size:clamp(32px,8vw,42px)}
+  .dream-narrative p {font-size:17px}
+  .dream-text {margin:12px 0 24px;padding-left:16px}
+  .dream-reading {padding-top:24px}
+  .dream-narrative .button {width:100%}
+}
