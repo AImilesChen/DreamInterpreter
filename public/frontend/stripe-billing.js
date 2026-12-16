@@ -8,6 +8,24 @@ function destination(raw,hostname) {
   location.assign(url.href);
 }
 
+export async function openCheckout(state,plan,go,reading) {
+  const key='checkout-'+plan;
+  const requestKey=tab.get(key)||crypto.randomUUID();
+  tab.put(key,requestKey);
+  let order;
+  try{
+    order=await api('billing/orders','POST',{plan,requestKey,consent:true,agreementVersion:state.agreementVersion,expectedOwner:state.account.id});
+  }catch(error){
+    if(error.status===409)tab.drop(key);
+    if(error.code==='order_conflict'||error.code==='active_subscription')return go('billing');
+    throw error;
+  }
+  tab.drop(key);
+  if(reading)tab.put('order-reading-'+order.id,reading);
+  if(order.checkoutUrl)return destination(order.checkoutUrl,'checkout.stripe.com');
+  go('pending-'+order.plan,{order:order.id});
+}
+
 export async function stripeBilling({id,state,go,url,query}) {
   const main=select('main'),member=state.membership;
   const test=state.mode!=='production';
@@ -75,19 +93,8 @@ export async function stripeBilling({id,state,go,url,query}) {
       event.preventDefault();
       if(!check.checked||submit.disabled)return;
       submit.disabled=true;
-      const key='checkout-'+id;
-      const requestKey=tab.get(key)||crypto.randomUUID();
-      tab.put(key,requestKey);
-      try{
-        const order=await api('billing/orders','POST',{plan:id,requestKey,consent:true,agreementVersion:state.agreementVersion,expectedOwner:state.account.id});
-        tab.drop(key);
-        if(order.checkoutUrl)return destination(order.checkoutUrl,'checkout.stripe.com');
-        go('pending-'+order.plan,{order:order.id});
-      }catch(error){
-        if(error.status===409)tab.drop(key);
-        if(error.code==='order_conflict'||error.code==='active_subscription')return go('billing');
-        alert(error);submit.disabled=false;
-      }
+      try{await openCheckout(state,id,go);}
+      catch(error){alert(error);submit.disabled=false;}
     });
     return;
   }
@@ -106,8 +113,17 @@ export async function stripeBilling({id,state,go,url,query}) {
     async function update() {
       clearTimeout(timer);
       const receipt=await api(path);
-      if(receipt.status==='paid')return go('billing',{},true);
+      const reading=tab.get('order-reading-'+order);
+      if(receipt.status==='paid'){
+        if(reading){
+          tab.put('result',reading);
+          tab.put('unlockReading',reading);
+          return go('result',{},true);
+        }
+        return go('billing',{},true);
+      }
       actions.replaceChildren();
+      if(reading && reading===tab.get('result'))actions.append(link(url('result'),'Back to your reading'));
       if(receipt.status!=='pending') {
         status.textContent=receipt.status==='failed'?'Payment failed. No new membership was activated.':'Checkout closed. No new membership was activated.';
         actions.append(plansLink());return;

@@ -72,6 +72,10 @@ export async function purge(env) {
   const db=connectD1(env.DB);
   const time=Date.now();
   await db.batch([
+    ...(env.DREAM_MODE==='production'&&env.DREAM_ART_ENABLED==='1'?[
+      [`UPDATE guest_art SET image_data=NULL,stored_bytes=0 WHERE image_data IS NOT NULL
+        AND reading_id IN (SELECT id FROM interpretations WHERE expires_at<=?)`,time],
+    ]:[]),
     ["UPDATE interpretations SET dream='',output=NULL,status=CASE WHEN status='processing' THEN 'failed' ELSE status END WHERE expires_at<=? AND (dream<>'' OR output IS NOT NULL)",time],
     ['DELETE FROM login_links WHERE expires_at<=?',time-day],
     ['DELETE FROM sessions WHERE expires_at<=?',time],

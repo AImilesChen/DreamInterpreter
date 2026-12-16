@@ -1,5 +1,6 @@
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {api, resource, tab} from './integration-api.js';
+import {openCheckout} from './stripe-billing.js';
 import {connectArt} from './integration-art.js';
 
 function submit(form, action) {
@@ -19,28 +20,40 @@ export async function connectGoogle({state,go,query,url}) {
   const outcome=query.get('google');
   if (outcome) history.replaceState({},'',location.pathname);
   const pending=tab.get('journalSave');
-  const intent=outcome==='success'?tab.get('afterLogin'):query.get('next');
-  const illustrating=intent==='illustrate'&&tab.get('artAfterGoogle')&&tab.get('artAfterGoogle')===tab.get('result');
+  const intent=outcome?tab.get('afterLogin'):query.get('next');
+  const returning=['reading','checkout'].includes(intent)&&tab.get('returnReading')&&tab.get('returnReading')===tab.get('result');
+  const checkout=returning&&intent==='checkout'?tab.get('offerCheckout'):null;
   const artTab=state.services.art && ['create','mine','review'].includes(intent)?intent:null;
   const billingNext=state.services.stripe && ['monthly','annual','billing'].includes(intent)?intent:null;
   const openJournal=query.get('next')==='journal' || (outcome==='success' && tab.get('afterLogin')==='journal');
-  const saving=query.get('next')==='save' && pending && pending===tab.get('result');
+  const saving=['save','share'].includes(intent) && pending && pending===tab.get('result');
   if (outcome) tab.drop('afterLogin');
   if (state.account) {
-    if(illustrating){
-      tab.put('artResume',tab.get('artAfterGoogle'));tab.drop('artAfterGoogle');
+    if(intent==='interpret')return location.replace('/#interpret');
+    if(returning){
+      const token=tab.get('returnReading');
+      tab.drop('returnReading');tab.drop('offerCheckout');
+      if(state.allowance.limit>1)tab.put('unlockReading',token);
+      else if(['monthly','annual'].includes(checkout)&&outcome==='success'&&state.services.stripe){
+        try{return await openCheckout(state,checkout,go,token);}
+        catch{ return go('result',{checkout:'retry'},true); }
+      }
       return go('result',{},true);
     }
     if(artTab)return location.replace('/dream-art?tab='+artTab);
-    if (outcome==='success' && pending && pending===tab.get('result')) {
+    if (saving) {
       tab.drop('journalSave');
       try {
-        await api('interpretations/'+resource(pending)+'/save','POST',{});
+        const entry=await api('interpretations/'+resource(pending)+'/save','POST',{});
         tab.drop('resultUntil');
+        if(intent==='share'){
+          const data=await api('art?entry='+resource(entry.id));
+          if(data.items[0])return location.replace('/dream-art?tab=mine&share=1&art='+resource(data.items[0].id));
+        }
         return go('saved',{reading:pending},true);
       } catch {return go('result',{save:'retry'},true);}
     }
-    if (saving) return go('result',{},true);
+
     if (billingNext) return go(billingNext,{},true);
     if (openJournal) return go('journal',{},true);
     const panel=element('section',undefined,'account-panel');
@@ -76,18 +89,18 @@ export async function connectGoogle({state,go,query,url}) {
     return;
   }
   const button=select('#google-login'), status=select('#login-status');
-  if(illustrating){
-    main.querySelector('h1').textContent='Sign in to create dream art';
-    main.querySelector('.lead').textContent='After sign-in we’ll save the dream privately and start its illustration if an image credit is available.';
+  if(intent==='interpret'){
+    main.querySelector('h1').textContent='Sign in for another reading';
+    main.querySelector('.lead').textContent='Preview your next dream before you choose a membership.';
   }
-  if (saving) {
-    main.querySelector('h1').textContent='Sign in to save';
-    main.querySelector('.lead').textContent='Your dream and interpretation will stay in your private journal until you delete them.';
+  if (saving||returning) {
+    main.querySelector('h1').textContent=returning?(checkout?'Sign in to continue to Stripe':'Sign in to return to your reading'):intent==='share'?'Sign in to preview your share':'Sign in to save';
+    main.querySelector('.lead').textContent=returning?(checkout?'Your '+checkout+' plan is selected. Confirm payment on Stripe after sign-in.':'We’ll check your membership and return you to this reading.'):
+      'Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.';
     const back=main.querySelector('.guest-link');
     back.href=url('result');
     back.textContent='Back to my reading';
   }
-  if (outcome && !state.account) tab.drop('journalSave');
   if (!state.services.google) {
     status.textContent='Google sign-in is temporarily unavailable. You can still use the interpreter.';
     return;
@@ -103,7 +116,7 @@ export async function connectGoogle({state,go,query,url}) {
   if (outcome) status.textContent=messages.get(outcome)||'We couldn’t verify this sign-in. Try again below.';
   button.disabled=false;
   button.addEventListener('click',async()=>{
-    if (illustrating) tab.put('afterLogin','illustrate');
+    if(returning||saving||intent==='interpret')tab.put('afterLogin',intent);
     else if (artTab) tab.put('afterLogin',artTab);
     else if (billingNext) tab.put('afterLogin',billingNext);
     else if (openJournal) tab.put('afterLogin','journal');

@@ -326,10 +326,87 @@ test('Artists validate inline JPEG, private request headers and provider selecti
   await assert.rejects(rejected('A boat','surreal'),{code:'invalid_image'});
 });
 
+test('Guest art is private, tied to one reading and moves on explicit save without another generation',async t=>{
+  let calls=0;
+  const {service,login,guest,db}=setup(t,{artists:{free:async()=>{calls++;return fakeJpeg;},member:async()=>assert.fail()}});
+  const visitor=await guest(),other=await guest();
+  const result=await service.interpret(visitor,dream());
+  const request={readingId:result.id,style:'auto',requestKey:crypto.randomUUID(),consent:true,tier:'free'};
+  await assert.rejects(service.art.start(other,request),{status:404});
+  await assert.rejects(service.art.start(visitor,{...request,tier:'member'}),{status:400});
+  await assert.rejects(service.art.start(visitor,{...request,consent:false}),{status:400});
+  const job=await service.art.start(visitor,request);
+  assert.equal(job.status,'ready');
+  assert.equal((await service.art.start(visitor,{...request,requestKey:crypto.randomUUID()})).id,job.id);
+  assert.equal(calls,1);
+  assert.equal((await service.status(visitor)).imageAllowance.remaining,0);
+  assert.equal((await service.getResult(visitor,result.id)).temporaryArt.id,job.id);
+  await assert.rejects(service.art.temporary(other,result.id,job.id),{status:404});
+  assert.equal((await service.art.temporary(visitor,result.id,job.id)).toString('base64'),fakeJpeg);
+  await assert.rejects(service.saveResult(visitor,result.id),{status:401});
+  const {identity}=await login(visitor);
+  assert.equal((await service.entries(identity)).length,0);
+  await assert.rejects(service.art.temporary(visitor,result.id,job.id),{status:404});
+  assert.equal((await service.status(identity)).imageAllowance.remaining,0);
+  const saved=await service.saveResult(identity,result.id);
+  assert.equal((await service.saveResult(identity,result.id)).id,saved.id);
+  assert.equal((await service.art.list(identity,saved.id)).items[0].id,job.id);
+  assert.equal((await service.art.image(identity,job.id)).toString('base64'),fakeJpeg);
+  assert.equal((await db.one('SELECT count(*) n FROM art_usage_all')).n,1);
+  assert.equal((await db.one('SELECT count(*) n FROM guest_art')).n,0);
+  await service.deleteEntry(identity,saved.id);
+  assert.equal((await service.status(identity)).imageAllowance.remaining,0);
+});
+
+test('Temporary art expires, and guest attempts share the daily signed-in budget',async t=>{
+  let time=Date.now();
+  const {service,login,guest}=setup(t,{now:()=>time,artDailyLimit:1,artists:{free:async()=>fakeJpeg}});
+  const visitor=await guest(),person=(await login(await guest())).identity;
+  const reading=await service.interpret(visitor,dream());
+  const job=await service.art.start(visitor,{readingId:reading.id,style:'auto',requestKey:crypto.randomUUID(),consent:true,tier:'free'});
+  const entry=await service.writeEntry(person,null,{description:'A calm lake'});
+  await assert.rejects(service.art.start(person,draw(entry)),{code:'daily_limit'});
+  time=reading.expiresAt;
+  await assert.rejects(service.art.temporary(visitor,reading.id,job.id),{status:404});
+});
+
+test('A second reading requires login, returns only a preview and unlocks once after verified payment',async t=>{
+  const start=Date.now();
+  const stripe={provider:'stripe-live',verifyWorker:async raw=>JSON.parse(raw),
+    createCheckout:async()=>({id:'cs_test_preview',url:'https://checkout.stripe.com/test'}),
+    verifiedCheckout:async()=>({reference:'sub_preview',customer:'cus_owner',anchor:start,end:start+86400000,renews:true})};
+  const {service,login,billing,guest}=setup(t,{production:true,stripe,artists:{free:async()=>fakeJpeg}});
+  const v=await guest(),second={...dream(),dream:'A train crossing the sea.',preview:true,consent:true};
+  await service.interpret(v,{...dream(),consent:true});
+  await assert.rejects(service.interpret(v,second),{status:401});
+  const owner=(await login(v)).identity;
+  assert.equal((await service.status(owner)).previewAvailable,true);
+  const view=await service.interpret(owner,second);
+  assert.equal(view.locked,true);
+  for(const row of [view,await service.getResult(owner,view.id),await service.getRequestResult(owner,second.requestKey),await service.interpret(owner,second)]){
+    assert.deepEqual(Object.keys(row.result),['summary','symbols']);
+  }
+  assert.equal((await service.status(owner)).previewAvailable,false);
+  await assert.rejects(service.interpret(owner,{...second,requestKey:crypto.randomUUID()}),{code:'free_used'});
+  await assert.rejects(service.saveResult(owner,view.id),{status:402});
+  await assert.rejects(service.unlock(v,view.id),{status:401});
+  await assert.rejects(service.unlock(owner,view.id),{status:402});
+  const body={plan:'annual',requestKey:crypto.randomUUID(),consent:true,agreementVersion};
+  await assert.rejects(billing.start(v,body),{status:401});
+  const order=await billing.start(owner,body);
+  await assert.rejects(service.unlock(owner,view.id),{status:402});
+  const invoice={parent:{subscription_details:{subscription:'sub_preview',metadata:{orderId:order.id}}}};
+  await billing.webhook(JSON.stringify({id:'paid',type:'invoice.paid',data:{object:invoice}}),'fixture');
+  assert.equal((await service.unlock(owner,view.id)).result.details,second.dream);
+  assert.equal((await service.unlock(owner,view.id)).locked,false);
+  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.saveResult(owner,view.id)).description,second.dream);
+});
+
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
-  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql']) {
+  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql']) {
     sqlite.exec(readFileSync(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8'));
   }
   const binding={

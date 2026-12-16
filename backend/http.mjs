@@ -91,7 +91,8 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         if (parts.length===2 && method==='GET') return reply(await service.art.read(identity,artId));
         if (parts.length===2 && method==='DELETE') return reply(await service.art.cancel(identity,artId));
         if (parts.length===3 && method==='GET' && operation==='image') {
-          const bytes=await service.art.image(identity,artId);
+          const reading=url.searchParams.get('reading');
+          const bytes=reading?await service.art.temporary(identity,reading,artId):await service.art.image(identity,artId);
           const disposition=url.searchParams.get('download')==='1'?'attachment':'inline';
           return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff',
             'Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none'",
@@ -178,6 +179,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (resource === 'interpretations') {
         if (method === 'GET' && id === 'by-key' && operation) return reply(await service.getRequestResult(identity, operation));
         if (method === 'GET' && !operation) return reply(await service.getResult(identity, id));
+        if(method==='POST' && operation==='unlock' && service.unlock)return reply(await service.unlock(identity,id));
         if (method === 'POST' && operation === 'save') return reply(await service.saveResult(identity, id));
       }
       if (resource === 'journal' && !operation) {

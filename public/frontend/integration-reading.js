@@ -1,4 +1,5 @@
 import {element, note, select, link} from './dom.js';
+import {previewReading,readingOffer} from './reading-offer.js';
 import {api, resource, tab} from './integration-api.js';
 
 const topics=[
@@ -92,20 +93,39 @@ export async function connectEditor({id, state, go, query, url}) {
   }
 
   const text = button.lastChild;
-  if (consent && (!state.services.ai || (!state.allowance.remaining && !tab.get('request')))) {
+  if(consent && state.services.stripe && !state.account && !state.allowance.remaining && !tab.get('request')){
+    const links=element('div',null,'row');
+    links.append(link(url('signin',{next:'interpret'}),'Sign in for another reading','button gold'));
+    if(tab.get('result')&&Number(tab.get('resultUntil'))>Date.now())links.append(link(url('result'),'View my reading'));
+    form.replaceChildren(element('h2','Your first reading is complete'),element('p','Sign in to preview another dream. Membership unlocks the full interpretation.'),links);
+    select('.notice').textContent='Sign-in is free. No charge until you confirm a subscription on Stripe.';
+    return;
+  }
+  const preview=state.previewAvailable&&!entry;
+  if(preview){
+    select('.notice').textContent='Your first reading was free. Preview your next dream here. Membership unlocks the rest.';
+    text.textContent='Preview my reading';
+    if(tab.get('result')&&Number(tab.get('resultUntil'))>Date.now())select('.notice').append(' ',link(url('result'),'View my first reading'));
+  }
+  if (consent && (!state.services.ai || (!preview && !state.allowance.remaining && !tab.get('request')))) {
     button.disabled = true;
     field.readOnly = true;
     consent.closest('label').remove();
     status.textContent = !state.services.ai ? 'AI readings are temporarily unavailable. You can still view the example.' :
       state.allowance.limit>1?'Your monthly readings have been used. ':
-      'Your free reading has been used. You can still explore the dictionary. ';
-    if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
+      state.previewId?'Your preview is ready. ':'Your free reading has been used. You can still explore the dictionary. ';
+    if (!state.previewId && tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
       const link=element('a','View your reading');
       link.href='/dream-interpretation?view=result';
       status.append(link);
     }
     const notice=select('.notice');
     notice.textContent='The example and dictionary are always free.';
+    if(state.previewId) {
+      const reopen=link(url('result'),'Open your preview');
+      reopen.addEventListener('click',()=>tab.put('result',state.previewId));
+      notice.append(' ',reopen);
+    }
     if(state.services.stripe && state.allowance.limit===1) {
       const plans=element('a','See membership options');plans.href=url('plans');notice.append(' ',plans);
     }
@@ -176,12 +196,16 @@ export async function connectEditor({id, state, go, query, url}) {
     button.disabled = true;
     form.setAttribute('aria-busy', 'true');
     status.textContent = text.textContent = checking ? 'Checking status…' : 'Interpreting your dream…';
-    let retry = 'Interpret my dream';
+    let retry = preview?'Preview my reading':'Interpret my dream';
     try {
       const result = checking
         ? await api('interpretations/by-key/' + resource(requestKey))
-        : await api('interpretations', 'POST', {requestKey, dream: field.value, entryId: entry?.id || (consent ? null : tab.get('draftEntry')),consent:consent?.checked});
+        : await api('interpretations', 'POST', {requestKey, preview:Boolean(preview), dream: field.value, entryId: entry?.id || (consent ? null : tab.get('draftEntry')),consent:consent?.checked});
       if (result.status === 'ready') {
+        if(result.locked&&tab.get('result')&&Number(tab.get('resultUntil'))>Date.now()){
+          tab.put('firstReading',tab.get('result'));tab.put('firstUntil',tab.get('resultUntil'));
+        }
+        if(result.locked){tab.put('previewReading',result.id);tab.put('previewUntil',String(result.expiresAt));}
         tab.put('result', result.id);
         if (result.expiresAt) tab.put('resultUntil', String(result.expiresAt));
         else tab.drop('resultUntil');
@@ -227,6 +251,11 @@ export async function connectResult({id, state, go, url, query}) {
     return;
   }
   if (id === 'unavailable') return;
+  if(id==='result'&&['first','preview'].includes(query.get('show'))){
+    const prefix=query.get('show');
+    const target=tab.get(prefix+'Reading');
+    if(target){tab.put('result',target);tab.put('resultUntil',tab.get(prefix+'Until'));history.replaceState({},'',url('result'));}
+  }
   const token = id==='saved' && state.mode==='production' ? query.get('reading') : tab.get('result');
   if (!token) return go('unavailable', {}, true);
   let result;
@@ -238,6 +267,13 @@ export async function connectResult({id, state, go, url, query}) {
   if (!result.result || result.status !== 'ready') return go('unavailable', {}, true);
   if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
+  if(result.locked){
+    await previewReading(main,{state,url,go},token,result.result);
+    if(query.get('checkout')==='retry')note(main,'Checkout could not open. Please try again.','bad');
+    if(Number(tab.get('firstUntil'))>Date.now())main.append(' · ',link(url('result',{show:'first'}),'View my first reading'));
+    return;
+  }
+  if(tab.get('previewReading')!==token&&Number(tab.get('previewUntil'))>Date.now())main.append(link(url('result',{show:'preview'}),'View my second reading','back'));
   main.querySelector('.lead').textContent = state.mode === 'local'
     ? 'Sample interpretation for personal reflection.'
     : 'AI-generated interpretation for personal reflection.';
@@ -283,41 +319,71 @@ export async function connectResult({id, state, go, url, query}) {
     create.type='button';
     const status=element('p','The illustration stays private. Creating it saves this dream and reading in your journal and uses one image credit.','art-status');
     status.setAttribute('role','status');
-    const provider=state.account?(state.imageAllowance?.tier==='member'?'fal.ai':'Cloudflare Workers AI'):'Cloudflare Workers AI or fal.ai';
+    const provider=state.imageAllowance?.tier==='member'?'fal.ai':'Cloudflare Workers AI';
     const info=element('small','By choosing Create dream art, you agree to send a description based on this dream to '+provider+'. ');
     info.append(link('/privacy-policy','Privacy Policy'));
     area.append(create,status,info);
     const storage='illustrate-'+token;
-    async function show(job) {
+    async function show(job,temporary=false) {
       if(job.status==='processing'){
         area.replaceChildren(status);
         status.textContent='Creating your dream artwork…';
         setTimeout(async()=>{
-          try{await show(await api('art/'+resource(job.id)));}
-          catch{status.textContent='Check My artwork for the latest status.';area.append(link('/dream-art?tab=mine','My artwork'));}
+          try{await show(temporary?(await api('interpretations/'+resource(token))).temporaryArt:await api('art/'+resource(job.id)),temporary);}
+          catch{status.textContent='Refresh to check your illustration.';area.append(link(location.href,'Refresh'));}
         },2200);return;
       }
       tab.drop(storage);
       if(job.status!=='ready'){
         status.textContent='Your illustration was not saved. No image credit was used.';
-        area.replaceChildren(status,link('/account?view=entry&entry='+resource(job.entryId)+'#art','Open dream'));return;
+        create.disabled=false;
+        area.replaceChildren(status,create,info);return;
       }
       const img=element('img');
-      img.src='/api/art/'+resource(job.id)+'/image';img.alt='AI illustration of your dream';
+      img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt='AI illustration of your dream';
       const actions=element('div',null,'row');
-      actions.append(link(img.src+'?download=1','Download artwork'),link('/dream-art?tab=mine&art='+resource(job.id),'Sharing settings'));
-      area.replaceChildren(img,actions);
+      if(temporary){
+        for(const intent of ['save','share']){
+          const a=link(url('signin',{next:intent}),state.account?(intent==='save'?'Save privately':'Share'):(intent==='save'?'Sign in to save privately':'Sign in to share'),intent==='save'?'button gold':'button');
+          a.addEventListener('click',()=>tab.put('journalSave',token));
+          actions.append(a);
+        }
+        status.textContent='This image expires with your reading. Save it privately or preview what you’d like to share.';
+        area.replaceChildren(img,status,actions);
+      }else{
+        actions.append(link(img.src+'?download=1','Download artwork'),link('/dream-art?tab=mine&art='+resource(job.id),'Sharing settings'));
+        area.replaceChildren(img,actions);
+      }
+      if(state.services.stripe&&state.allowance.limit===1){
+        const more=element('button','Create another image','button');
+        more.type='button';
+        more.addEventListener('click',()=>{more.remove();const offer=readingOffer({state,url,go},token,true);area.after(offer);offer.scrollIntoView({block:'nearest'});});
+        actions.append(more);
+      }else if(state.account&&state.imageAllowance?.tier==='member'&&state.imageAllowance.remaining){
+        const next=element('button',temporary?'Save & create another image':'Create another image','button');
+        next.type='button';
+        next.addEventListener('click',async()=>{
+          if(next.disabled)return;
+          next.disabled=true;
+          try{
+            const id=result.savedId||(await api('interpretations/'+resource(token)+'/save','POST',{})).id;
+            location.assign('/dream-art?tab=create&entry='+resource(id));
+          }catch(error){note(area,error.message,'bad');next.disabled=false;}
+        });
+        actions.append(next);
+      }
     }
     async function generate(){
       if(create.disabled)return;
-      if(!state.account){
-        tab.put('artAfterGoogle',token);
-        return go('signin',{next:'illustrate'});
-      }
+
       create.disabled=true;status.textContent='Preparing your illustration…';
       try{
         const requestKey=tab.get(storage)||crypto.randomUUID();
         tab.put(storage,requestKey);
+        if(!state.account){
+          const job=await api('art','POST',{readingId:token,style:'auto',consent:true,tier:'free',requestKey});
+          await show(job,true);return;
+        }
         const saved=await api('interpretations/'+resource(token)+'/save','POST',{});
         tab.drop('resultUntil');
         if(saved.description!==result.result.details)throw Error('This entry has changed. Open your journal to illustrate the current version.');
@@ -331,22 +397,25 @@ export async function connectResult({id, state, go, url, query}) {
       }
     }
     create.addEventListener('click',generate);
-    if(!state.account)status.textContent='Sign in with Google to create your illustration and save this reading privately. One image credit will be used.';
+    if(!state.account)status.textContent='Your first image is free. No sign-in needed. It stays private and expires with this reading unless you save it.';
+    if(result.temporaryArt&&result.temporaryArt.status!=='failed')await show(result.temporaryArt,true);
     if(result.savedId){
       const data=await api('art?entry='+resource(result.savedId));
       const existing=data.items.find(a=>a.status==='processing'||a.status==='ready');
       if(existing)await show(existing);
     }
     if(create.isConnected && state.account && !state.imageAllowance?.remaining){
-      area.replaceChildren(element('p','No image credits remaining.'),link('/subscription','Membership plans'));
+      if(state.services.stripe&&state.imageAllowance?.tier==='free')area.replaceWith(readingOffer({state,url,go},token,true));
+      else area.replaceChildren(element('p','No image credits remaining this month.'),link('/account?view=billing','Open billing'));
     }
-    if(state.account && tab.get('artResume')===token){
-      tab.drop('artResume');
-      if(create.isConnected)await generate();
-    }
+
   }
   const save = select('[data-target=save-signin], [data-target=saved]');
   if (save && state.mode==='production') {
+    if(state.services.stripe&&state.allowance.limit===1&&!state.allowance.remaining){
+      const again=link(state.account?'/#interpret':url('signin',{next:'interpret'}),state.account?'Interpret another dream':'Sign in for another reading');
+      save.parentElement.querySelector('[data-target=home]')?.replaceWith(again);
+    }
     if (result.savedId) {
       save.textContent='View journal entry';
       save.href=url('entry',{entry:result.savedId});

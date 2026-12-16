@@ -128,9 +128,13 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const quota = await allowance(identity,time,plan);
     const filter = quotaFilter(identity,quota);
     const used = (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
-    const images=art && identity.account ? await art.balance(identity) : null;
+    const images=art ? await art.balance(identity) : null;
+    const previewEnabled=production && Boolean(stripe) && Boolean(identity.account) && quota.limit===1 && used>0;
+    const preview=previewEnabled && await db.one(`SELECT id,expires_at,status FROM interpretations WHERE quota_key LIKE 'preview:%'
+      AND account_id=? AND status IN ('processing','ready') ORDER BY created_at DESC LIMIT 1`,identity.account.id);
+    const previewAvailable=previewEnabled&&!preview;
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
-      imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
+      previewAvailable,previewId:preview?.status==='ready'&&preview.expires_at>time?preview.id:null,imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
       galleryQueue:gallery?.canReview(identity)?await gallery.counts(identity):undefined,
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
@@ -147,7 +151,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return job;
   }
   function resultView(row) {
-    return {id:row.id,status:row.status,expiresAt:row.expires_at,result:row.output?JSON.parse(row.output):null,
+    const locked=row.quota_key.startsWith('preview:');
+    const data=row.output?JSON.parse(row.output):null;
+    // Never serialize the paid sections, even on request recovery or retries.
+    const result=locked && data?{summary:data.summary,symbols:data.symbols}:data;
+    return {id:row.id,status:row.status,expiresAt:row.expires_at,result,locked,
       savedId:row.saved_entry_id,model:row.model,canRetry:row.status==='failed'};
   }
   async function interpret(identity,payload) {
@@ -166,7 +174,15 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     const time = now();
     const quota = await allowance(identity,time,await planRow(identity));
+    const preview=production && stripe && payload.preview===true && quota.limit===1;
     const filter = quotaFilter(identity,quota);
+    if(preview){
+      accountId(identity);
+      assert(!entry,400,'preview_unavailable','Start a preview from the interpreter.');
+      quota.key='preview:'+account;
+      filter.sql="quota_key=? AND status IN ('processing','ready')";
+      filter.args=[quota.key];
+    }
     const id = newId();
     const today = Math.floor(time/day)*day;
     const withinBudget = production ? 'AND (SELECT count(*) FROM interpretations WHERE created_at>=?)<?' : '';
@@ -175,10 +191,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       [`INSERT OR IGNORE INTO interpretations(id,client_key,visitor_id,account_id,source_entry_id,quota_key,status,dream,created_at,expires_at)
        SELECT ?,?,?,?,?,?,'processing',?,?,? WHERE (SELECT count(*) FROM interpretations WHERE ${filter.sql})<?
        AND (SELECT count(*) FROM interpretations WHERE visitor_id=? AND created_at>?)<6 ${withinBudget}
+       ${preview?"AND EXISTS (SELECT 1 FROM interpretations WHERE quota_key LIKE 'free:%' AND status='ready' AND (account_id=? OR visitor_id=?))":''}
        AND (? IS NULL OR EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?))
        AND (? = 1 OR EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?))`,
        id,request,identity.visitor,account,entry,quota.key,dream,time,time+day,...filter.args,quota.limit,
-       identity.visitor,time-minute,...(production?[today,dailyLimit]:[]),entry,entry,account,quota.limit,account,time],
+       identity.visitor,time-minute,...(production?[today,dailyLimit]:[]),...(preview?[account,identity.visitor]:[]),entry,entry,account,quota.limit,account,time],
     ]);
     if (!reservation[1].meta.changes) {
       const duplicate = await db.one('SELECT id FROM interpretations WHERE visitor_id=? AND client_key=?',identity.visitor,request);
@@ -263,11 +280,28 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     return getEntry(identity,id);
   }
+  async function unlock(identity,id) {
+    const owner=accountId(identity);
+    const row=await find(identity,id);
+    if(!row.quota_key.startsWith('preview:'))return resultView(row);
+    const time=now(),quota=await allowance(identity,time,await planRow(identity));
+    assert(quota.limit>1,402,'subscription_required','An active membership is required to finish this reading.');
+    await db.exec(`UPDATE interpretations SET quota_key=? WHERE id=? AND account_id=? AND status='ready'
+      AND expires_at>? AND quota_key LIKE 'preview:%'
+      AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)
+      AND (SELECT count(*) FROM interpretations WHERE quota_key=? AND status IN ('processing','ready'))<?`,
+      quota.key,id,owner,time,owner,time,quota.key,quota.limit);
+    const result=resultView(await find(identity,id));
+    assert(!result.locked,409,'allowance_exhausted','Check your membership and remaining readings.');
+    return result;
+  }
   async function saveResult(identity,id) {
     const owner = accountId(identity);
     const job = await find(identity,id);
     assert(job.status==='ready' && job.output,409,'result_pending','The interpretation is still processing.');
+    assert(!job.quota_key.startsWith('preview:'),402,'subscription_required','Unlock the full reading before saving.');
     if (job.saved_entry_id) return getEntry(identity,job.saved_entry_id);
+    if(art)assert((await art.temporary(identity,id))?.status!=='processing',409,'art_busy','Wait for the illustration to finish before saving.');
     await db.batch([
       [`INSERT OR IGNORE INTO journal(id,account_id,title,dream_date,description,updated_at)
         SELECT id,?,'','',dream,? FROM interpretations WHERE id=? AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
@@ -327,11 +361,12 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {art,gallery,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {art,gallery,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);
       const result=resultView(row);
+      if(art&&!result.locked&&!result.savedId)result.temporaryArt=await art.temporary(identity,id);
       if (row.saved_entry_id && row.account_id && row.account_id===identity.account?.id) result.originalDream=row.dream;
       return result;
     },

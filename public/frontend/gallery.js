@@ -1,5 +1,5 @@
 import {element as el,entryTitle,link,note,formatDate} from './dom.js';
-import {api,resource} from './integration-api.js';
+import {api,resource,tab} from './integration-api.js';
 import {countries,symbols,reasons} from './gallery-options.js';
 import {connectArt} from './integration-art.js';
 
@@ -240,6 +240,7 @@ async function mine(target,query){
     const r=await api('gallery/mine?offset='+offset+(selected?'&art='+resource(selected):''));
     more.replaceChildren();
     if(!r.items.length && !offset)more.append(el('p',selected?'Artwork unavailable.':'No saved artwork yet.'),link('/dream-art?tab=create','Choose a dream to illustrate','button gold'));
+    if(selected&&query.get('share')==='1'&&r.items[0]?.id===selected&&!r.items[0].post)return sharing(target,r.items[0]);
     for(const item of r.items){
       const a=el('article',null,'art-tile');
       const body=el('div');
@@ -318,7 +319,13 @@ export async function connectGallery({id,state,query}){
   const nav=box(back(),link('/dream-art?tab=create','Create'),link('/dream-art?tab=mine','My artwork'));
   document.querySelector('.art-intro').replaceWith(nav);target.replaceChildren();
   if(!state.account){
-    target.append(el('h1','Dream Art'),el('p',requested==='create'?'Sign in to choose a dream from your journal.':'Sign in to continue.','lead'),
+    if(requested==='create'){
+      const recent=tab.get('result')&&Number(tab.get('resultUntil'))>Date.now();
+      target.append(el('h1','Create dream art'),el('p','Start with a free reading, then create your first picture without signing in.','lead'),
+        box(link(recent?'/dream-interpretation?view=result':'/#interpret',recent?'Open my reading':'Start with a dream','button gold'),link('/account?next=create','Sign in to open my journal')));
+      return;
+    }
+    target.append(el('h1','Dream Art'),el('p','Sign in to continue.','lead'),
       box(link('/account?next='+requested,'Sign in','button gold'),link('/#interpret','Start with a dream')));return;
   }
   if(requested==='mine')return mine(target,query);
