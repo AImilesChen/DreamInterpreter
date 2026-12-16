@@ -11,7 +11,7 @@ import {artPage} from '../scripts/art-page.mjs';
 import {illustrationAction} from '../public/frontend/art-collection.js';
 
 test('Editorial dream illustrations have complete theme, reading and dictionary data',()=>{
-  assert.equal(collection.length,24);
+  assert.equal(collection.length,43);
   for(const key of ['id','title','asset'])assert.equal(new Set(collection.map(item=>item[key])).size,collection.length);
   assert.deepEqual(new Set(collection.flatMap(item=>item.tags)),new Set(themes));
   for(const id of featured)assert.ok(collection.some(item=>item.id===id));
@@ -41,7 +41,7 @@ test('Official examples are separate from community, private and billing actions
     work.thumb='/ui/assets/collection/'+work.id+'-small.webp';
   }
   const $=load(artPage());
-  assert.equal($('.studio-collection .print-open img[loading=lazy]').length,24);
+  assert.equal($('.studio-collection .print-open img[loading=lazy]').length,collection.length);
   assert.equal($('.studio-viewer,.print-text').length,0);
   for (const item of collection){
     assert.equal($('.print[data-art-id="'+item.id+'"] a').attr('href'),'/dream-art/'+item.id);
@@ -62,7 +62,7 @@ test('Gallery links resolve and illustrations have distinct captions and descrip
     assert.ok(bySlug.has(slug),slug);
   }
   assert.equal($('.studio-faq details').length,8);
-  assert.equal($('.print-caption small').length,24);
+  assert.equal($('.print-caption small').length,collection.length);
   assert.equal($('.print img[alt=""]').length,0);
   assert.equal($('.feature-open img').attr('alt'),reports[featured[0]].alt);
   assert.equal($('.studio-line a[hidden],#gallery-body[hidden]').length,2);
@@ -70,12 +70,12 @@ test('Gallery links resolve and illustrations have distinct captions and descrip
 
 test('Only curated stories supply indexable metadata and public schema',()=>{
   const ids=Object.keys(reports);
-  assert.equal(ids.length,26);
+  assert.equal(ids.length,collection.length+2);
   const images=Object.fromEntries(ids.map(id=>[id,{src:'/ui/'+id+'.webp'}]));
   const parse=(...args)=>JSON.parse(artSchema(...args))['@graph'];
   const [page]=parse({path:'/dream-art'},null,images);
   assert.equal(page['@type'],'CollectionPage');
-  assert.equal(page.mainEntity.itemListElement.length,24);
+  assert.equal(page.mainEntity.itemListElement.length,collection.length);
   for(const key of ['alt','description'])assert.equal(new Set(ids.map(id=>reports[id][key])).size,ids.length);
   for(const id of ids){
     const story=findStory(id,images),route=storyRoute('/dream-art/'+id,story);

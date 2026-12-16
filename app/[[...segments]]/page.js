@@ -1,6 +1,6 @@
 import {notFound, redirect} from 'next/navigation';
 import {bySlug, browse} from '../../backend/dictionary.mjs';
-import {dictionaryPage, symbolPage, featuredPage, symbolSchema} from '../../lib/dictionary-pages.mjs';
+import {dictionaryPage, symbolPage, symbolHint, symbolSchema} from '../../lib/dictionary-pages.mjs';
 import {artSchema,findStory,storyPage,storyRoute} from '../../lib/art-story.mjs';
 import Script from 'next/script';
 import design from '../../generated/design.json';
@@ -67,9 +67,8 @@ export default async function Page(props) {
   const screen = id==='symbol'?design.screens.snake:design.screens[id];
   const html = story?storyPage(screen.html,story)
     : id==='dictionary'?dictionaryPage(design.screens,selection)
-    : id==='symbol'?symbolPage(design.screens,entry)
+    : entry?symbolPage(design.screens,entry)
     : id==='art' && ['create','mine','review'].includes(query.tab)?screen.tabHtml
-    : entry?featuredPage(screen.html,entry)
     : screen.readingHtml && query.example!=='train' ? screen.readingHtml : screen.html;
   const fixture = demoEnabled && query.fixture === '1';
   return (
@@ -77,6 +76,7 @@ export default async function Page(props) {
       data-ga={productionBuild && indexingEnabled && route.seo==='index' && !Object.keys(query).length &&
         (entry || /^\/dream-(scenarios|themes|emotions|guides)\//.test(path)) ? 'G-GJXQEL24W3' : undefined}
       data-dictionary-entry={entry?.slug}
+      data-symbol-hint={id==='home'?symbolHint(query.symbol):undefined}
       data-screen={id} data-route={path} data-access={route.access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>

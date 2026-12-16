@@ -1,8 +1,10 @@
 import {galleryDreams} from './gallery-dreams.mjs';
+import {dictionaryDreams} from './dictionary-dreams.mjs';
 
 // Editorial retellings of public dream accounts. No personal details or private journal data.
 export const reports={
   ...galleryDreams,
+  ...dictionaryDreams,
 
   stranded:{
     title:'Stranded on the way home',

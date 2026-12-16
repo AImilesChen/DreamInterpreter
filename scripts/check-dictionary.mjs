@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {entries,aliases} from '../backend/dictionary.mjs';
+import {articles} from '../content/dictionary-articles.mjs';
 import {origin} from '../lib/routes.mjs';
 
 const port=Number(process.argv[2]||3348);
@@ -48,14 +49,21 @@ const tasks=entries.map(entry=>async()=>{
     assert.ok($('article a[href="'+base+'/'+slug+'"]').length,path+' -> '+slug);
     links++;
   }
-  if(entry.slug==='spaceship'){
-    assert.equal($('article a[href="/?symbol=spaceship#interpret"]').length,2,path);
-    assert.equal($('.flight-cards a').length,3,path);
+  const article=articles.get(entry.slug);
+  if(article){
+    assert.equal($('article a[href="/?symbol='+entry.slug+'#interpret"]').length,2,path);
+    assert.equal($('.flight-scenes h3').length,article.titles.length,path);
+    assert.equal($('#questions details').length,article.faq.length,path);
+    assert.deepEqual($('.flight-cards a').toArray().map(a=>$(a).attr('href')),article.cases.map(([id])=>'/dream-art/'+id),path);
+    assert.equal($('#dreams').length,article.cases.length?1:0,path);
     assert.equal($('.flight-case,.dream-reading').length,0,path);
     for(const link of $('.flight-cards a').toArray()){
       const detail=load(await get($(link).attr('href')));
+      assert.ok($(link).text().includes(detail('h1').text()),path);
       assert.equal(detail('h2').text(),'Dream Interpretation',path);
       assert.equal(detail('.dream-text').length,1,path);
+      assert.equal(detail('.dream-reading').length,1,path);
+      assert.ok(detail('.dream-reading h3').length>=4,path);
     }
   }else{
     assert.equal($('article a[href="/#interpret"]').length,1,path);

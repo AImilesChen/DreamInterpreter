@@ -148,10 +148,10 @@ if (live) {
     .replace('@import url("../tokens.css");',await readFile(source('tokens.css'),'utf8'));
   await writeFile(target('public/ui/system/site.css'),css);
 }
-// Only the two additional dictionary cases need new covers in live builds.
+// Dictionary stories must also be available in local previews.
 const extra=['stranded','orbit-town'].map(id=>({id,asset:id,height:410,symbol:'spaceship'}));
 const works=[...collection,...extra];
-const missing=works.filter(w=>!w.src&&(live||w.symbol==='spaceship'||w.id==='moon'));
+const missing=works.filter(w=>!w.src);
 await renderCollection(createRequire(import.meta.url)('sharp'),target,missing);
 screens.story={
   theme:'inside',html:screens.art?.tabHtml||screens.snake.html,
