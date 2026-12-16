@@ -1,6 +1,6 @@
 import {notFound, redirect} from 'next/navigation';
 import {bySlug, browse} from '../../backend/dictionary.mjs';
-import {dictionaryPage, symbolPage, symbolHint, symbolSchema} from '../../lib/dictionary-pages.mjs';
+import {dictionaryMetadata, dictionaryPage, symbolPage, symbolHint, symbolSchema} from '../../lib/dictionary-pages.mjs';
 import {artSchema,findStory,storyPage,storyRoute} from '../../lib/art-story.mjs';
 import Script from 'next/script';
 import design from '../../generated/design.json';
@@ -40,7 +40,8 @@ async function resolvePage({params, searchParams}) {
   if (productionBuild && !design.liveViews.includes(id)) id = getView(design.routes,path,null,false);
   const selection=id==='dictionary'?browse(query):null;
   if(selection===false)notFound();
-  return {path, id, route: design.routes[id], query, selection};
+  const route = id==='dictionary'?{...design.routes[id],...dictionaryMetadata}:design.routes[id];
+  return {path, id, route, query, selection};
 }
 
 export async function generateMetadata(props) {

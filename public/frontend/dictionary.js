@@ -26,6 +26,13 @@ export function setupDictionary(select){
   if(!form)return;
   const input=select('#symbol');
   const output=select('#matches');
+  const explore=select('[data-dictionary-explore]');
+  const letters=select('[data-dictionary-letters]');
+  if(letters){
+    const openLetters=()=>{letters.open=true;};
+    if(window.matchMedia('(min-width: 761px)').matches || location.hash==='#browse-letters')openLetters();
+    select('a[href="#browse-letters"]')?.addEventListener('click',openLetters);
+  }
   const initial=[...output.childNodes];
   let revision=0;
   const button=(label,onClick,classes='button')=>{
@@ -37,6 +44,7 @@ export function setupDictionary(select){
   const restore=()=>{
     revision++;
     output.replaceChildren(...initial);
+    if(explore)explore.hidden=false;
   };
   const reset=()=>{
     input.value='';
@@ -45,7 +53,13 @@ export function setupDictionary(select){
   };
   async function search(page=1,focus=false){
     const query=input.value.trim();
+    if(!query && explore){
+      restore();
+      if(focus)input.focus();
+      return;
+    }
     const current=++revision;
+    if(explore)explore.hidden=true;
     output.replaceChildren(element('p','Searching the dictionary…'));
     let items;
     try{
@@ -53,14 +67,15 @@ export function setupDictionary(select){
     }catch{
       if(current!==revision)return;
       output.replaceChildren(element('p','We couldn’t load the dictionary.'),
-        button('Try again',()=>search(page,true)),link(dictionaryPath+'?page=1#matches','Browse all symbols','button'));
+        button('Try again',()=>search(page,true)),link(dictionaryPath+'?page=1#matches','Browse all symbols','button'),
+        button('Clear search',reset,'clear-symbol'));
       return;
     }
     if(current!==revision)return;
     const matches=lookup(items,query);
     const note=element('div','','note');
     const message=element('div',matches.length?(query?'Results for “'+query+'”':'All symbols')+' · '+matches.length
-      :'No symbols match “'+query+'”. Try another spelling or search for a shorter word.');
+      :'No symbols match “'+query+'”. Try a shorter word, like “water” or “house”.');
     message.append(' ',button('Clear search',reset,'clear-symbol'));
     note.append(icon('moon'),message);
     const list=element('div','','listing');
@@ -85,6 +100,9 @@ export function setupDictionary(select){
   }
   form.addEventListener('submit',event=>{event.preventDefault();search(1,true);});
   input.addEventListener('input',()=>input.value.trim()?search():restore());
-  window.addEventListener('pageshow',event=>{if(!event.persisted&&input.value.trim())search();});
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted && input.value.trim())search();
+    else if(!input.value.trim() && explore?.hidden)restore();
+  });
   if(input.value.trim())search();
 }

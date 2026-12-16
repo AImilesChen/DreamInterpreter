@@ -22,7 +22,27 @@ assert.deepEqual(xml('loc').toArray().map(e=>xml(e).text()).sort(),entries.filte
 const home=load(await get(base));
 assert.equal(home('a[data-letter]').length,26);
 assert.equal(home('a[data-cat]').length,10);
-assert.equal(home('main a[href="/#interpret"]').length,1);
+assert.equal(home('.dictionary-cta a[href="/#interpret"]').length,1);
+assert.deepEqual(home('.dictionary-card').toArray().map(a=>home(a).attr('href')),
+  ['water','teeth','snake','moon','house','volcano'].map(slug=>base+'/'+slug));
+assert.equal(home('.dictionary-card img[loading="lazy"]').length,6);
+const symbolImages=home('.dictionary-card img').toArray().map(img=>home(img).attr('src'));
+assert.deepEqual(symbolImages,['water','teeth','snake','moon','house','volcano'].map(slug=>'/dictionary-symbols/'+slug+'.webp'));
+await Promise.all(symbolImages.map(async path=>{
+  const image=await fetch(root+path);
+  assert.equal(image.status,200,path);
+  assert.equal(image.headers.get('content-type'),'image/webp',path);
+  await image.arrayBuffer();
+}));
+for(const id of ['browse-symbols','browse-letters']){
+  assert.equal(home(`.dictionary-quick a[href="#${id}"]`).length,1);
+  assert.equal(home('#'+id).length,1);
+}
+const scenes=['/dream-scenarios/being-chased','/dream-scenarios/falling','/dream-themes/recurring-dreams'];
+assert.deepEqual(home('.dictionary-scenes a').toArray().map(a=>home(a).attr('href')),scenes);
+for(const path of scenes)assert.equal(load(await get(path))('h1').length,1,path);
+assert.equal(home('.dictionary-help ol li').length,3);
+assert.equal(home('#dictionary-faq-title').parent().find('details').length,4);
 const filtered=load(await get(base+'?category=Animals&group=Birds&page=2'));
 assert.match(filtered('meta[name=robots]').attr('content'),/noindex/);
 assert.equal(filtered('#matches .listing a').length,12);
