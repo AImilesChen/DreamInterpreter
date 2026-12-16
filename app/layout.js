@@ -1,6 +1,7 @@
 import './globals.css';
 import './art-center.css';
 import './dictionary.css';
+import './home.css';
 import {origin} from '../lib/routes.mjs';
 import {indexingEnabled, productionBuild} from '../lib/config.mjs';
 

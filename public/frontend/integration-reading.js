@@ -63,7 +63,12 @@ export async function connectEditor({id, state, go, query, url}) {
     footer.parentNode.firstChild.textContent = 'AI readings are offline. Explore the train dream instead.';
     disclosure.textContent = 'Your text stays in this tab. The example uses no credits. ';
   }
-  if (state.allowance.limit > 1 && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
+  const liveHome=select('.home-hero');
+  if(liveHome && state.account){
+    button.lastChild.textContent='Interpret my dream';
+    if(state.allowance.limit>1 && !entry)select('.notice').textContent=state.allowance.remaining+' of '+state.allowance.limit+' readings left this month.';
+  }
+  if (!liveHome && state.allowance.limit > 1 && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
     select('.notice').firstChild.textContent = state.allowance.remaining + ' interpretations remaining this month.';
   }
   const hint = select('#hint');
@@ -119,7 +124,7 @@ export async function connectEditor({id, state, go, query, url}) {
     return;
   }
   const preview=state.previewAvailable&&!entry;
-  if(consent&&state.account&&state.allowance.limit===1&&state.allowance.remaining){
+  if(consent&&!entry&&state.account&&state.allowance.limit===1&&state.allowance.remaining){
     select('.notice').textContent='Your first interpretation is free. No card required.';
   }
   if(preview){
@@ -218,7 +223,7 @@ export async function connectEditor({id, state, go, query, url}) {
     button.disabled = true;
     form.setAttribute('aria-busy', 'true');
     status.textContent = text.textContent = checking ? 'Checking status…' : 'Interpreting your dream…';
-    let retry = preview?'Preview my reading':'Interpret my dream';
+    let retry = preview || (liveHome && !state.account) ? 'Preview my reading' : 'Interpret my dream';
     try {
       const result = checking
         ? await api('interpretations/by-key/' + resource(requestKey))

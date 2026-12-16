@@ -1,5 +1,7 @@
 import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
 import {load} from 'cheerio';
+import {prepareHome} from './home.mjs';
+import {buildHomeArt} from './home-art.mjs';
 import {defaults, viewUrl} from '../lib/routes.mjs';
 import {preparePublicScreen} from './public-screens.mjs';
 import {createRequire} from 'node:module';
@@ -62,10 +64,12 @@ for (const route of Object.values(routes)) {
   if(live && settings.DREAM_ART_ENABLED==='1' && route.group!=='后台') {
     $('header [data-target=dictionary]').before('<a href="/dream-art" data-target="art">Art</a>');
     $('footer [data-target=plans]').before('<a href="/dream-art">Dream Art</a>');
+    if(route.id==='home' && settings.DREAM_AI_ENABLED==='1')prepareHome($,visibility,{
+      map:settings.DREAM_MAP_ENABLED==='1',checkout:settings.DREAM_CHECKOUT_ENABLED==='1'
+    });
     if(settings.DREAM_MAP_ENABLED==='1'){
       $('header [data-target=dictionary]').before('<a href="/dream-map" data-target="map">Map</a>');
       $('footer [data-target=plans]').before('<a href="/dream-map">Dream Map</a>');
-      if(route.id==='home')$('.beneath .feature').after('<section class="feature"><div><h2>Dreams around the world</h2><p>Explore dreams people chose to share, country by country.</p></div><div><a class="button" href="/dream-map">Explore the dream map →</a></div></section>');
     }
   }
   if (live) $('img[src="/ui/assets/moon-mark.png"]').attr('src','/ui/assets/moon-mark.webp');
@@ -117,6 +121,7 @@ await copyFile(source('system/site.css'), target('public/ui/system/site.css'));
 if (live) {
   const require=createRequire(import.meta.url);
   const sharp=require('sharp');
+  if(settings.DREAM_ART_ENABLED==='1' && settings.DREAM_AI_ENABLED==='1')await buildHomeArt(sharp,target,Boolean(visibility.map));
   const {build}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
   if(visibility.map){
     await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',outfile:'public/ui/dream-map.js'});

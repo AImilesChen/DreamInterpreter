@@ -87,7 +87,8 @@ export async function setupIntegration(context) {
       main.replaceChildren(element('h1', 'This page is unavailable'));
     }
     if (main) {
-      for (const control of main.querySelectorAll('form button,form input,form textarea')) control.disabled=true;
+      // Public symbol lookup is initialized independently and needs no account session.
+      for (const control of main.querySelectorAll('form:not(#lookup) :is(button,input,textarea)')) control.disabled=true;
       const retry=element('button','Reload page','button');
       retry.addEventListener('click',()=>location.reload());
       const feedback=note(main, error.message || 'The integration is unavailable.', 'bad', [retry]);
