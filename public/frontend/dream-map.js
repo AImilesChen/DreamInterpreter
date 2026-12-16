@@ -1,6 +1,6 @@
 import {api,resource,tab} from './integration-api.js';
 import {element as el,link,formatDate} from './dom.js';
-import {countries} from './gallery-options.js';
+import {countries,symbolName} from './gallery-options.js';
 import {globe} from './globe.js';
 
 const get=id=>document.getElementById('dm-'+id);
@@ -138,7 +138,15 @@ async function render(restore=0,scroll=0){
         if(!offset){
           if(country){
             if(!r.symbols?.length&&!r.themes?.length)fragment.append(el('small',"There aren't enough shared dreams to show common themes or symbols here yet."));
-            for(const type of ['symbols','themes'])if(r[type]?.length)fragment.append(el('p','Common '+type),el('small',r[type].map(t=>t.label+' ('+t.n+')').join(' · ')));
+            if(r.symbols?.length){
+              const symbols=el('small');
+              for(const {label,n} of r.symbols){
+                if(symbols.childNodes.length)symbols.append(' · ');
+                symbols.append(link('/dream-dictionary/'+label,symbolName(label)+' ('+n+')'));
+              }
+              fragment.append(el('p','Common symbols'),symbols);
+            }
+            if(r.themes?.length)fragment.append(el('p','Common themes'),el('small',r.themes.map(t=>t.label+' ('+t.n+')').join(' · ')));
           }
           fragment.append(el('h2',country?'Recently shared in '+name(country):'Recently shared dreams'));
         }

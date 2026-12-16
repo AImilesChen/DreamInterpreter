@@ -1,3 +1,4 @@
+import {dictionaryAPI} from '../backend/dictionary.mjs';
 import next from '../.open-next/worker.js';
 import {handleApi,loopback,purge} from './api.mjs';
 
@@ -30,11 +31,13 @@ export default {
         status:401,headers:{'WWW-Authenticate':'Basic realm="DreamInterpreter preview"','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'},
       });
     }
+    if (/^\/api\/dictionary(?:\/|$)/.test(url.pathname)) return dictionaryAPI(request);
     if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx);
     const rendered=await next.fetch(request,env,ctx);
     const shared=live && /^\/dreams\/[a-f0-9-]{36}$/.test(url.pathname);
     const missing=shared && !await env.DB.prepare("SELECT 1 FROM shared_posts WHERE id=? AND status='published' AND (in_gallery=1 OR ?=1)").bind(url.pathname.split('/')[2],Number(env.DREAM_MAP_ENABLED==='1')).first();
     const response=new Response(rendered.body,missing?{status:404,headers:rendered.headers}:rendered);
+    if(url.pathname.startsWith('/dream-dictionary') && url.search)response.headers.set('X-Robots-Tag','noindex, follow');
     if(shared || (['/dream-art','/dream-map'].includes(url.pathname)&&url.search))response.headers.set('X-Robots-Tag','noindex, nofollow');
     if (!live || url.searchParams.has('view') || rendered.status>=400) response.headers.set('X-Robots-Tag','noindex, nofollow');
     response.headers.set('Referrer-Policy','no-referrer');

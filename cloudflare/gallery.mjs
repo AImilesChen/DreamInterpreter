@@ -1,5 +1,6 @@
 import {assert, cleanText, key, day} from '../backend/policy.mjs';
-import {countries, reasons, symbols, themes} from '../public/frontend/gallery-options.js';
+import {countries, reasons, themes} from '../public/frontend/gallery-options.js';
+import {symbolSlugs as symbols} from '../backend/dictionary.mjs';
 import {Buffer} from 'node:buffer';
 import {artModels} from './fal.mjs';
 
@@ -47,6 +48,10 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     const where=["p.in_gallery=1","p.status='published'"],args=[];
     const term=cleanText(q.get('q')||'',120,'Search with a shorter title.',true);
     const country=q.get('country'),date=q.get('date');
+    if(q.has('symbol')){
+      where.push('EXISTS (SELECT 1 FROM json_each(p.symbols) t WHERE t.value=?)');
+      args.push(permitted(q.get('symbol'),symbols));
+    }
     const sort=permitted(q.get('sort')||'latest',['latest','popular','random']);
     if(term){where.push('instr(lower(p.title),lower(?))>0');args.push(term);}
     if(country){where.push('p.gallery_country=1 AND p.country=?');args.push(permitted(country,countries));}
@@ -84,6 +89,7 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     const story=body.shareText===true?cleanText(body.story,2000,'Check your public dream text.'):null;
     const reading=body.shareReading===true?cleanText(body.reading,8000,'Check your public interpretation.'):null;
     const country=(map||body.shareCountry===true)?permitted(body.country,countries):null;
+    assert(body.symbols===undefined||(Array.isArray(body.symbols)&&body.symbols.length<=3),400,'invalid_choice','Choose up to three symbols.');
     const tags=(v,list)=>JSON.stringify(Array.isArray(v)?[...new Set(v.map(t=>permitted(t,list)))]:[]);
     const art=body.artwork===true?found(await db.one("SELECT id,model,entry_id FROM dream_art WHERE id=? AND account_id=? AND status='ready' AND image_data IS NOT NULL",key(body.artId),account)):null;
     assert(art||story||reading,400,'content_required','Choose artwork, dream text or an interpretation.');

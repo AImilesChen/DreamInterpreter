@@ -1,4 +1,6 @@
 import {notFound} from 'next/navigation';
+import {bySlug, browse} from '../../backend/dictionary.mjs';
+import {dictionaryPage, symbolPage, featuredPage, symbolSchema} from '../../lib/dictionary-pages.mjs';
 import Script from 'next/script';
 import design from '../../generated/design.json';
 import {getView, integrationView, isAdmin} from '../../lib/routes.mjs';
@@ -8,6 +10,15 @@ async function resolvePage({params, searchParams}) {
   const {segments} = await params;
   const query = await searchParams;
   const path = '/' + (segments || []).join('/');
+  const match=/^\/dream-dictionary\/([^/]+)$/.exec(path);
+  if(match){
+    const entry=bySlug.get(match[1]);
+    if(!entry)notFound();
+    const featured=design.routes[entry.slug]?.path===path;
+    const id=featured?entry.slug:'symbol';
+    const route=featured?design.routes[id]:{...design.routes.snake,id,path,...entry.seo};
+    return {path,id,route,query,entry};
+  }
   if(productionBuild && design.routes.art){
     const id=path==='/dream-map'&&design.routes.map?'map':path==='/dream-art'?'art':/^\/dreams\/[a-f0-9-]{36}$/.test(path)?'shared':null;
     if(id)return {path,id,route:design.routes[id],query};
@@ -18,14 +29,16 @@ async function resolvePage({params, searchParams}) {
     : getView(design.routes,path,query.view,demoEnabled);
   if (!id) notFound();
   if (productionBuild && !design.liveViews.includes(id)) id = getView(design.routes,path,null,false);
-  return {path, id, route: design.routes[id], query};
+  const selection=id==='dictionary'?browse(query):null;
+  if(selection===false)notFound();
+  return {path, id, route: design.routes[id], query, selection};
 }
 
 export async function generateMetadata(props) {
-  const {path, route, query} = await resolvePage(props);
+  const {path, route, query, entry} = await resolvePage(props);
   const publicPage = route.seo === 'index' && !query.view && !(['art','map'].includes(route.id) && Object.keys(query).length);
-  const index = publicPage && indexingEnabled;
-  const metadata = {title: route.title, robots: {index, follow: index}};
+  const index = publicPage && indexingEnabled && !entry?.noindex && !(path.startsWith('/dream-dictionary') && Object.keys(query).length);
+  const metadata = {title: route.title, robots: {index, follow: publicPage && indexingEnabled}};
   if (publicPage) Object.assign(metadata, {
     description: route.description,
     alternates: {canonical: path},
@@ -39,16 +52,22 @@ export async function generateMetadata(props) {
 }
 
 export default async function Page(props) {
-  const {path, id, route, query} = await resolvePage(props);
-  const screen = design.screens[id];
+  const {path, id, route, query, entry, selection} = await resolvePage(props);
+  const screen = id==='symbol'?design.screens.snake:design.screens[id];
+  const html = id==='dictionary'?dictionaryPage(design.screens,selection)
+    : id==='symbol'?symbolPage(design.screens,entry)
+    : entry?featuredPage(screen.html,entry)
+    : screen.readingHtml && query.example!=='train' ? screen.readingHtml : screen.html;
   const fixture = demoEnabled && query.fixture === '1';
   return (
     <div className={'app-screen ' + (id === 'cookies' || id === 'cookie-confirm' ? 'inside' : screen.theme)}
-      data-ga={indexingEnabled && !query.view && route.seo === 'index' ? process.env.DREAM_GA4_ID : undefined}
+      data-ga={indexingEnabled && !query.view && route.seo === 'index' && !(path.startsWith('/dream-dictionary') && Object.keys(query).length) ? process.env.DREAM_GA4_ID : undefined}
+      data-dictionary-entry={entry?.slug}
       data-screen={id} data-route={path} data-access={route.access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
-      <div className="screen-content" dangerouslySetInnerHTML={{__html: screen.readingHtml && query.example!=='train' ? screen.readingHtml : screen.html}} />
+      <div className="screen-content" dangerouslySetInnerHTML={{__html: html}} />
+      {entry && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:symbolSchema(entry)}} />}
       {!productionBuild && (demoEnabled || cloudflareBuild) && <aside className="preview-bar" aria-label="Preview">
         <span>{cloudflareBuild ? 'Staging preview · Use sample data' : integrationEnabled && !fixture ? 'Local integration · Use sample data' : 'Local demo · Use sample data'}</span>
         {demoEnabled && !cloudflareBuild && <a href="/ui-review">Review states</a>}

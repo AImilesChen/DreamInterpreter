@@ -1,4 +1,6 @@
 import {element, note, select, link} from './dom.js';
+import {loadDictionary} from './dictionary.js';
+import {makeMatcher,dictionaryPath} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
 import {showSharing,sharingButton} from './gallery.js';
 import {previewReading,readingOffer} from './reading-offer.js';
@@ -13,6 +15,15 @@ const topics=[
   [/\b(afraid|scared|fear|terrified)\b/i,'Feeling afraid','/dream-emotions/feeling-afraid'],
   [/\b(repeating|again|recurring)\b/i,'Recurring dreams','/dream-themes/recurring-dreams'],
 ];
+
+async function readingTopics(text){
+  const guides=topics.filter(([pattern])=>pattern.test(text));
+  try{
+    const matches=makeMatcher(await loadDictionary())(text);
+    const links=matches.map(entry=>[null,entry.title+' dreams',dictionaryPath+'/'+entry.slug]);
+    return [...links,...guides.filter(([, ,href])=>!links.some(item=>item[2]===href))].slice(0,6);
+  }catch{return guides;}
+}
 
 export async function connectEditor({id, state, go, query, url}) {
   const field = select('#dream');
@@ -153,12 +164,14 @@ export async function connectEditor({id, state, go, query, url}) {
     field.addEventListener('input',()=>{panel.hidden=true;});
     const sample=element('a','Read the train dream example');
     sample.href='/dream-interpretation?view=result&example=train';
-    form.addEventListener('submit',event=>{
+    form.addEventListener('submit',async event=>{
       event.preventDefault();
       if (!field.value.trim()) {status.textContent='Add a few details or try the example.';field.focus();return;}
       const train=field.value.trim()===dialog.querySelector('p').textContent.trim();
       if (train) return go('result',{example:'train'});
-      const matches=topics.filter(([pattern])=>pattern.test(field.value));
+      const text=field.value;
+      const matches=await readingTopics(text);
+      if(field.value!==text)return;
       panel.replaceChildren(element('h2',matches.length?'Related dream meanings':'Reflect on the scene'),
         element('p',matches.length?'Which detail felt most important when you woke up?':'No exact topic matched. What changed in the scene, and how did that change make you feel?'));
       for (const [,label,href] of matches) {
@@ -308,12 +321,9 @@ export async function connectResult({id, state, go, url, query}) {
     }
     const related=element('nav',undefined,'reading-topics');
     related.setAttribute('aria-label','Related dream meanings');
-    for (const [pattern,label,href] of topics) {
-      if (!pattern.test(result.result.details)) continue;
-      const link=element('a',label);
-      link.href=href;
-      related.append(link);
-    }
+    readingTopics(result.originalDream||result.result.details).then(items=>{
+      related.prepend(...items.map(([,label,href])=>link(href,label)));
+    });
     const guide=element('a','How to interpret your dreams');
     guide.href='/dream-guides/how-to-interpret-dreams';
     related.append(guide);

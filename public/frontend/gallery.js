@@ -1,6 +1,7 @@
 import {element as el,entryTitle,link,note,formatDate} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
-import {countries,symbols,reasons,themes} from './gallery-options.js';
+import {countries,symbolName,reasons,themes} from './gallery-options.js';
+import {loadDictionary} from './dictionary.js';
 import {connectArt} from './integration-art.js';
 
 const main=()=>document.querySelector('.gallery-main');
@@ -45,7 +46,7 @@ function textParts(item){
   if(item.country)parts.push(el('p','Shared from '+regionNames.of(item.country),'art-meta'));
   if(item.story)parts.push(el('h3','Dream as shared'),el('p',item.story,'art-text'));
   if(item.reading)parts.push(el('h3','AI-generated interpretation'),el('p',item.reading,'art-text'));
-  if(item.symbols?.length)parts.push(el('h3','Dream symbols'),box(...item.symbols.map(s=>link('/dream-dictionary/'+s,s,'art-tag'))));
+  if(item.symbols?.length)parts.push(el('h3','Dream symbols'),box(...item.symbols.map(s=>link('/dream-dictionary/'+s,symbolName(s),'art-tag'))));
   if(item.themes?.length)parts.push(el('h3','Dream themes'),el('p',item.themes.join(' · ')));
   return parts;
 }
@@ -69,6 +70,13 @@ async function browse(target,query){
   const results=el('section');
   const heading=el('div',null,'art-line');heading.append(el('h2','Shared dream artwork'),sorts);
   filters.append(field('Search the gallery',search),field('Country',country),field('Date',date),submit);
+  const symbol=query.get('symbol');
+  if(symbol&&/^[a-z0-9-]{1,80}$/.test(symbol)){
+    const tag=el('input');
+    tag.type='hidden';tag.name='symbol';tag.value=symbol;
+    filters.append(tag);
+    heading.querySelector('h2').textContent='Dream artwork · '+symbolName(symbol);
+  }
   const footer=el('div',null,'art-line');
   results.append(list,status);
   target.replaceChildren(heading,filters,footer,results);
@@ -288,6 +296,35 @@ export async function showEntrySharing(entryId,control,artId){
   try{await render();}catch(e){close();throw e;}
 }
 
+function symbolPicker(){
+  const selected=new Map();
+  const picker=el('select'),chips=box();
+  const container=el('div');
+  container.append(field('Related symbols (optional, up to 3)',picker),chips);
+  picker.disabled=true;
+  picker.add(new Option('Loading symbols…',''));
+  function refresh(){
+    chips.replaceChildren();
+    for(const [slug,name] of selected){
+      const remove=action(name+' ×',()=>{selected.delete(slug);refresh();picker.focus();},'art-tag');
+      remove.setAttribute('aria-label','Remove '+name);
+      chips.append(remove);
+    }
+    for(const option of picker.options)option.disabled=selected.has(option.value);
+    picker.value='';
+    picker.disabled=selected.size===3;
+  }
+  picker.addEventListener('change',()=>{
+    if(picker.value)selected.set(picker.value,picker.selectedOptions[0].text);
+    refresh();
+  });
+  loadDictionary().then(entries=>{
+    picker.replaceChildren(new Option('Choose a symbol',''));
+    for(const {slug,title} of entries)picker.add(new Option(title,slug));
+    refresh();
+  }).catch(()=>{picker.replaceChildren(new Option('Symbols unavailable',''));});
+  return {container,selected};
+}
 async function sharing(target,entry,images,artId,close,onShared){
   const form=el('form',null,'panel art-share');
   const title=el('input');title.maxLength=100;title.placeholder='A public title';title.required=true;
@@ -295,7 +332,7 @@ async function sharing(target,entry,images,artId,close,onShared){
   story.maxLength=2000;reading.maxLength=8000;
   const text=toggle('Dream text'),ai=toggle('AI interpretation'),country=toggle('Show country in the gallery list');
   const map=toggle('Share on Dream Map'),gallery=toggle('Share in the art gallery');
-  const tags=symbols.map(s=>toggle(s)),topics=themes.map(t=>toggle(t));
+  const tags=symbolPicker(),topics=themes.map(t=>toggle(t));
   const consent=toggle('I agree to make this preview public in the places I selected.');
   form.append(el('h2','Sharing settings'),el('p','Sharing is off by default. Your private reflections are never included.'),map.l);
   if(images.length)form.append(gallery.l);
@@ -330,7 +367,7 @@ async function sharing(target,entry,images,artId,close,onShared){
     reading.value=[result.summary,result.symbols,result.scenes,result.emotion,result.questions].filter(Boolean).join('\n\n');
     reading.readOnly=true;option(ai,reading);
   }
-  form.append(el('p','Related symbols (optional)'),box(...tags.map(t=>t.l)),el('p','Themes (optional)'),box(...topics.map(t=>t.l)),el('p',notice,'art-meta'));
+  form.append(tags.container,el('p','Themes (optional)'),box(...topics.map(t=>t.l)),el('p',notice,'art-meta'));
   const confirm=el('section',null,'panel art-share');confirm.hidden=true;
   const preview=el('button','Preview public dream','button gold');preview.type='submit';
   form.append(box(preview,action('Cancel',close)));
@@ -339,7 +376,7 @@ async function sharing(target,entry,images,artId,close,onShared){
     const payload={requestKey:crypto.randomUUID(),entryId:entry.id,artId:picture.value||undefined,version:entry.updatedAt,title:title.value.trim(),artwork:!!picture.value,
       map:map.c.checked,gallery:gallery.c.checked,shareText:text.c.checked,shareReading:ai.c.checked,shareCountry:gallery.c.checked&&country.c.checked,
       story:text.c.checked?story.value.trim():undefined,reading:ai.c.checked?reading.value:undefined,country:region.required?region.value:undefined,
-      symbols:symbols.filter((s,i)=>tags[i].c.checked),themes:themes.filter((t,i)=>topics[i].c.checked)};
+      symbols:[...tags.selected.keys()],themes:themes.filter((t,i)=>topics[i].c.checked)};
     if(!payload.map&&!payload.gallery)return note(form,'Choose where to share this dream.','bad');
     if(!payload.title)return note(form,'Enter a public title.','bad');
     if(payload.gallery&&!payload.artwork)return note(form,'Choose an artwork for the gallery.','bad');

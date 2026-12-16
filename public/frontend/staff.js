@@ -44,7 +44,7 @@ export async function staffView({state,id,go,routes}) {
 }
 
 function reviewQueue(main,items) {
-  main.append(element('p','Shortlist topics for writing or put them on hold. All candidates remain unpublished.','lead'));
+  main.append(element('p','Review the next round of edits. Changing this queue does not change the public dictionary.','lead'));
   const controls=element('div','','topic-filters');
   const search=element('input');
   search.type='search';
@@ -78,7 +78,8 @@ function reviewQueue(main,items) {
     list.replaceChildren();
     for (const item of hits.slice(offset,offset+size)) {
       const row=element('div','','topic-row');
-      const title=element('div',item.label);
+      const title=element('div');
+      title.append(link('/dream-dictionary/'+item.slug,item.label));
       title.append(element('small',item.category));
       const pick=element('select');
       pick.setAttribute('aria-label','Status for '+item.label);

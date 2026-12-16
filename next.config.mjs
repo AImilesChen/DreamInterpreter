@@ -1,4 +1,7 @@
+import {aliasRedirects} from './backend/dictionary.mjs';
+
 export default {
+  async redirects() { return aliasRedirects(); },
   distDir: process.env.DREAM_BACKEND_LOCAL === '1' ? '.next-integration' : '.next',
   poweredByHeader: false,
   devIndicators: false,

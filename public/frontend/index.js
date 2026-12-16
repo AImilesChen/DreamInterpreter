@@ -84,7 +84,7 @@ async function initialize() {
   if (location.pathname === '/account' && !['billing','manage','cancel','canceled','payment-method','refund','requested','refunded'].includes(id)) {
     setupAccount(context);
   }
-  if (routes[id].group === '账单' || routes[id].group === '会员') setupBilling(context);
+  if (routes[id]?.group === '账单' || routes[id]?.group === '会员') setupBilling(context);
   setupSupport(context);
   if (fixture) {
     for (const form of all('form[data-next]')) {

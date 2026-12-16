@@ -1,3 +1,4 @@
+import {matchSymbols} from '../backend/dictionary.mjs';
 // Editorial prompts adapted from our published dictionary, scenarios,
 // themes and emotions (docs/copy/02). Never use another visitor's dreams.
 const library=[
@@ -11,5 +12,10 @@ const library=[
 ];
 export function readingContext(dream){
   const selected=library.filter(([pattern])=>pattern.test(dream)).map(([,note])=>note);
+  for(const entry of matchSymbols(dream,4)){
+    if(selected.some(note=>note.startsWith(entry.title+':')))continue;
+    selected.push(entry.title+': '+entry.meaning);
+  }
+  selected.length=Math.min(6,selected.length);
   return selected.length?'Optional editorial lenses from our Dream Dictionary and guides. Only use relevant ones. They are not dream facts or fixed meanings. '+selected.join(' '):'';
 }

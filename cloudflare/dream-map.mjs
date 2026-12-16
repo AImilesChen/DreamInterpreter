@@ -1,5 +1,6 @@
 import {assert,day,key} from '../backend/policy.mjs';
-import {countries,symbols,themes} from '../public/frontend/gallery-options.js';
+import {countries,themes} from '../public/frontend/gallery-options.js';
+import {symbolSlugs as symbols} from '../backend/dictionary.mjs';
 
 const card=`p.id,p.country,p.title,p.first_at AS publishedAt,p.art_id IS NOT NULL AS hasArt,
   (SELECT count(*) FROM shared_likes l WHERE l.post_id=p.id) AS likes`;

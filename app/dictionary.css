@@ -1,0 +1,25 @@
+.app-screen .letters a, .app-screen .cats a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  color:var(--moon);
+  background:#14253f;
+  border:1px solid #435571;
+  border-radius:9px;
+  text-decoration:none;
+}
+.app-screen .cats a {padding:8px 15px}
+.app-screen :is(.letters,.cats) a:hover {border-color:var(--moon)}
+.app-screen :is(.letters,.cats) a[aria-current] {background:var(--moon);color:#081327}
+.app-screen #matches {scroll-margin-top:24px; overflow-wrap:anywhere}
+.app-screen #matches .clear-symbol {background:none;border:0;padding:0 4px;color:var(--moon);text-decoration:underline;cursor:pointer}
+.app-screen #matches .subgroups, .app-screen .symbol-pages {margin:20px 0}
+.app-screen .symbol-pages {justify-content:center;flex-wrap:wrap}
+.app-screen .dictionary-cta {margin-top:42px;border-top:1px solid #435571}
+.app-screen .symbol-page :is(h1,h2),.app-screen .listing a {overflow-wrap:anywhere}
+.app-screen .symbol-page .listing .ico {flex-shrink:0}
+@media(max-width:760px){
+  .app-screen .letters {grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+  .app-screen .symbol-page h1 {font-size:clamp(30px,8.7vw,44px)}
+}

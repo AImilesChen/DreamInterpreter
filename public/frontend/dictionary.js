@@ -1,49 +1,90 @@
-const symbols = [
-  {title: 'Snake Dream Meaning', key: 'snake', category: 'Animals', aliases: ['snakes']},
-  {title: 'Water Dream Meaning', key: 'water', category: 'Nature', aliases: ['flood', 'waves', 'rain']},
-  {title: 'Teeth Dream Meaning', key: 'teeth', category: 'Body', aliases: ['tooth']},
-];
+import {element,link} from './dom.js';
+import {lookup,dictionaryPath,pageSize} from './symbol-search.js';
 
-export function setupDictionary(select, all) {
-  const form = select('#lookup');
-  if (!form) return;
-  const input = select('#symbol');
-  const output = select('#matches');
-  const update = (mode, value) => {
-    if (mode !== 'search') input.value = '';
-    const normalized = value.trim().toLowerCase();
-    const matches = symbols.filter(symbol => {
-      if (mode === 'letter') return symbol.key.startsWith(normalized);
-      if (mode === 'category') return symbol.category === value;
-      return [symbol.title, ...symbol.aliases].some(word => word.toLowerCase().includes(normalized));
-    });
-    const message = document.createElement('p');
-    if (matches.length) message.textContent = mode === 'category' ? 'Category · ' + value
-      : mode === 'letter' ? 'Starts with ' + value : normalized ? 'Results' : 'Browse all symbols';
-    else if (mode === 'letter') message.textContent = 'No published symbols begin with ' + value + ' yet.';
-    else if (mode === 'category') message.textContent = 'No published symbols are available in this category yet.';
-    else message.textContent = 'No symbols match “' + value + '”. Try another spelling or search for a shorter word.';
-    const list = document.createElement('div');
-    list.className = 'listing';
-    for (const {title, key} of matches) {
-      const link = document.createElement('a');
-      link.href = '/dream-dictionary/' + key;
-      link.textContent = title;
-      list.append(link);
-    }
-    const reset = document.createElement('a');
-    reset.href = '/dream-dictionary';
-    reset.textContent = 'Clear search';
-    output.replaceChildren(message, list, reset);
+let catalog;
+export function loadDictionary(){
+  if(!catalog)catalog=fetch('/api/dictionary',{signal:AbortSignal.timeout(10000)})
+    .then(async response=>{
+      if(!response.ok)throw Error('Dictionary unavailable');
+      const {items}=await response.json();
+      if(!Array.isArray(items)||!items.length)throw Error('Missing dictionary');
+      return items;
+    }).catch(error=>{catalog=null;throw error;});
+  return catalog;
+}
+
+function icon(name){
+  const image=element('img','','ico');
+  image.src='/ui/assets/icons/'+name+'.svg';
+  image.alt='';
+  image.width=image.height=22;
+  return image;
+}
+
+export function setupDictionary(select){
+  const form=select('#lookup');
+  if(!form)return;
+  const input=select('#symbol');
+  const output=select('#matches');
+  const initial=[...output.childNodes];
+  let revision=0;
+  const button=(label,onClick,classes='button')=>{
+    const action=element('button',label,classes);
+    action.type='button';
+    action.addEventListener('click',onClick);
+    return action;
   };
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    update('search', input.value);
-  });
-  for (const button of all('[data-letter]')) {
-    button.addEventListener('click', () => update('letter', button.dataset.letter));
+  const restore=()=>{
+    revision++;
+    output.replaceChildren(...initial);
+  };
+  const reset=()=>{
+    input.value='';
+    restore();
+    input.focus();
+  };
+  async function search(page=1,focus=false){
+    const query=input.value.trim();
+    const current=++revision;
+    output.replaceChildren(element('p','Searching the dictionary…'));
+    let items;
+    try{
+      items=await loadDictionary();
+    }catch{
+      if(current!==revision)return;
+      output.replaceChildren(element('p','We couldn’t load the dictionary.'),
+        button('Try again',()=>search(page,true)),link(dictionaryPath+'?page=1#matches','Browse all symbols','button'));
+      return;
+    }
+    if(current!==revision)return;
+    const matches=lookup(items,query);
+    const note=element('div','','note');
+    const message=element('div',matches.length?(query?'Results for “'+query+'”':'All symbols')+' · '+matches.length
+      :'No symbols match “'+query+'”. Try another spelling or search for a shorter word.');
+    message.append(' ',button('Clear search',reset,'clear-symbol'));
+    note.append(icon('moon'),message);
+    const list=element('div','','listing');
+    for(const {slug,title} of matches.slice((page-1)*pageSize,page*pageSize)){
+      const item=link(dictionaryPath+'/'+slug,title+' Dream Meaning');
+      item.append(icon('arrow-up-right'));
+      list.append(item);
+    }
+    output.replaceChildren(note,list);
+    const pages=Math.ceil(matches.length/pageSize);
+    if(pages>1){
+      const actions=element('div','','row symbol-pages');
+      if(page>1)actions.append(button('Previous',()=>search(page-1,true)));
+      actions.append(element('span','Page '+page+' of '+pages));
+      if(page<pages)actions.append(button('Next',()=>search(page+1,true)));
+      output.append(actions);
+    }
+    if(focus){
+      output.focus({preventScroll:true});
+      output.scrollIntoView({block:'start'});
+    }
   }
-  for (const button of all('[data-cat]')) {
-    button.addEventListener('click', () => update('category', button.dataset.cat));
-  }
+  form.addEventListener('submit',event=>{event.preventDefault();search(1,true);});
+  input.addEventListener('input',()=>input.value.trim()?search():restore());
+  window.addEventListener('pageshow',event=>{if(!event.persisted&&input.value.trim())search();});
+  if(input.value.trim())search();
 }

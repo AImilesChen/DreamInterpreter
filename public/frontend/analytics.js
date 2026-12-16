@@ -4,9 +4,10 @@ const paths=new Set(['/dream-dictionary','/dream-dictionary/snake','/dream-dicti
   '/dream-scenarios/being-chased','/dream-scenarios/falling','/dream-themes/recurring-dreams',
   '/dream-emotions/feeling-afraid','/dream-guides/how-to-interpret-dreams']);
 
-export function canMeasure(id,choice,location) {
+export function canMeasure(id,choice,location,entry) {
+  const symbol=entry&&/^[a-z0-9-]+$/.test(entry)&&location.pathname==='/dream-dictionary/'+entry;
   return /^G-[A-Z0-9]{6,18}$/.test(id||'') && choice==='allow' && location.origin===site &&
-    paths.has(location.pathname) && !location.search && !location.hash;
+    (paths.has(location.pathname) || !!symbol) && !location.search && !location.hash;
 }
 
 export function startAnalytics(app) {
@@ -14,7 +15,7 @@ export function startAnalytics(app) {
   if (!id || window.dreamTagStarted || navigator.globalPrivacyControl) return;
   let choice;
   try {choice=localStorage.getItem(preference);} catch {return;}
-  if (!canMeasure(id,choice,location)) return;
+  if (!canMeasure(id,choice,location,app.dataset.dictionaryEntry)) return;
   window.dreamTagStarted=true;
   const layer=window.dataLayer=window.dataLayer||[];
   function tag(){layer.push(arguments);}
