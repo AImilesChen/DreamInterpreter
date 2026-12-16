@@ -86,6 +86,11 @@ async function browse(target,query){
   for(const [s,label] of [['latest','Latest'],['popular','Popular'],['random','Surprise me']]){
     const b=action(label,()=>load(s),'art-sort');b.dataset.sort=s;sorts.append(b);
   }
+  const jump=document.querySelector('.studio-line a[href="#gallery-body"]');
+  function showCommunity(visible){
+    target.hidden=!visible;
+    if(jump)jump.hidden=!visible;
+  }
   async function load(order,more=false){
     const seq=++version;
     if(order!=='random')sort=order;
@@ -108,21 +113,22 @@ async function browse(target,query){
       filters.hidden=sorts.hidden=!(filtered||offset||data.items.length);
       list.append(...data.items.map(publicCard));
       offset+=data.items.length;
+      showCommunity(!!offset||filtered);
+      if(!offset && !filtered)return;
       if(!offset){
         const empty=el('div',null,'art-empty');
-        const message=date.value?'No artwork was shared on '+day(date.value)+'.':filtered?'No artwork matches these filters.':'No artwork has been shared yet.';
+        const message=date.value?'No artwork was shared on '+day(date.value)+'.':'No artwork matches these filters.';
         empty.append(el('h3',message));
-        if(filtered){
-          const row=box(link('/dream-art','See latest artwork'));
-          if(data.nearby)row.append(link('/dream-art?date='+new Date(data.nearby).toISOString().slice(0,10),'See artwork from '+day(data.nearby)));
-          empty.append(row);
-        }else {
-          empty.replaceChildren(el('p','No public artwork yet. Your illustrations stay private until you choose to share them.'));
-          empty.className='community-quiet';
-        }
+        const row=box(link('/dream-art','See latest artwork'));
+        if(data.nearby)row.append(link('/dream-art?date='+new Date(data.nearby).toISOString().slice(0,10),'See artwork from '+day(data.nearby)));
+        empty.append(row);
         status.append(empty);
       }else if(data.more)status.append(action('Load more artwork',()=>load(sort,true)));
-    }catch{if(seq===version)status.replaceChildren(el('p',"We couldn't load the gallery."),action('Try again',()=>load(order,more)));}
+    }catch{
+      if(seq!==version)return;
+      showCommunity(true);
+      status.replaceChildren(el('p',"We couldn't load the gallery."),action('Try again',()=>load(order,more)));
+    }
   }
   filters.addEventListener('submit',e=>{e.preventDefault();load(sort);});
   for(const input of [country,date])input.addEventListener('change',()=>load(sort));

@@ -1,7 +1,7 @@
 import {notFound, redirect} from 'next/navigation';
 import {bySlug, browse} from '../../backend/dictionary.mjs';
 import {dictionaryPage, symbolPage, featuredPage, symbolSchema} from '../../lib/dictionary-pages.mjs';
-import {findStory,storyPage} from '../../lib/art-story.mjs';
+import {artSchema,findStory,storyPage,storyRoute} from '../../lib/art-story.mjs';
 import Script from 'next/script';
 import design from '../../generated/design.json';
 import {getView, integrationView, isAdmin} from '../../lib/routes.mjs';
@@ -17,7 +17,7 @@ async function resolvePage({params, searchParams}) {
   if(segments?.length===2 && segments[0]==='dream-art'){
     const story=findStory(segments[1],design.screens.story.images);
     if(!story)notFound();
-    return {path,id:'story',query,story,route:{id:'story',path,access:'public',seo:'noindex',title:story.title+' – Dream Interpretation'}};
+    return {path,id:'story',query,story,route:storyRoute(path,story)};
   }
   const match=/^\/dream-dictionary\/([^/]+)$/.exec(path);
   if(match){
@@ -44,18 +44,20 @@ async function resolvePage({params, searchParams}) {
 }
 
 export async function generateMetadata(props) {
-  const {path, route, query, entry} = await resolvePage(props);
-  const publicPage = route.seo === 'index' && !query.view && !(['art','map'].includes(route.id) && Object.keys(query).length);
+  const {path, route, query, entry, story} = await resolvePage(props);
+  const publicPage = route.seo === 'index' && !query.view && !(['art','story','map'].includes(route.id) && Object.keys(query).length);
   const index = publicPage && indexingEnabled && !entry?.noindex && !(path.startsWith('/dream-dictionary') && Object.keys(query).length);
   const metadata = {title: route.title, robots: {index, follow: publicPage && indexingEnabled}};
+  const cover=story?{url:story.image.src,width:story.image.height,height:story.image.height,alt:story.alt}
+    :{url:'/og-image.png',width:1200,height:630,alt:'AI Dream Interpreter'};
   if (publicPage) Object.assign(metadata, {
     description: route.description,
     alternates: {canonical: path},
     openGraph: {
       title: route.title, description: route.description, url: path, type: 'website',
-      images: [{url: '/og-image.png', width: 1200, height: 630, alt: 'AI Dream Interpreter'}],
+      images: [cover],
     },
-    twitter: {card: 'summary_large_image', title: route.title, description: route.description, images: ['/og-image.png']},
+    twitter: {card: 'summary_large_image', title: route.title, description: route.description, images: [cover]},
   });
   return metadata;
 }
@@ -79,6 +81,7 @@ export default async function Page(props) {
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
       <div className="screen-content" dangerouslySetInnerHTML={{__html: html}} />
+      {(story || id==='art') && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:artSchema(route,story,design.screens.story.images)}} />}
       {entry && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:symbolSchema(entry)}} />}
       {!productionBuild && (demoEnabled || cloudflareBuild) && <aside className="preview-bar" aria-label="Preview">
         <span>{cloudflareBuild ? 'Staging preview · Use sample data' : integrationEnabled && !fixture ? 'Local integration · Use sample data' : 'Local demo · Use sample data'}</span>

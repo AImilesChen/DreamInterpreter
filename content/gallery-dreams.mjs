@@ -2,6 +2,9 @@
 export const galleryDreams = {
   "koi": {
     title: "A koi beside the bed",
+    topic: "Koi dream",
+    alt: "An orange and white koi swims in sunlit water between a bed and a wall.",
+    description: "A koi swims in the narrow gap beside a bed. Explore how a funny encounter turns into a question about making room for something you care about.",
     story: [
       "The dreamer was in bed. In the narrow gap between the bed and the wall, a koi was swimming. There had to be water in the room, though the dreamer couldn’t feel any.",
       "At first the company of the fish was amusing. Then the dreamer noticed how little room it had. They were considering the bathroom as a larger home for it when the memory of the scene ends."
@@ -16,6 +19,9 @@ export const galleryDreams = {
   },
   "door": {
     title: "The road of beach doors",
+    topic: "Door dream",
+    alt: "A red door covered in flowers opens onto a coastal path and a turquoise bay.",
+    description: "Every door opens onto a new beach, until a familiar sign leads somewhere unexpected. What makes a choice feel safe when you want a way back?",
     story: [
       "Doors framed in vines lined a road through fields. Each opened onto a different beach. One was chilly, another flooded, another marshy. The dreamer kept coming back to the road until a familiar resort name appeared.",
       "This door led to crowded hotel corridors. Children were dressing for a pageant. People wanted the dreamer to leave, but going outside would mean losing the road. A woman led them to a low red door and handed over some familiar bedding.",
@@ -31,6 +37,9 @@ export const galleryDreams = {
   },
   "aurora": {
     title: "Pull over for the lights",
+    topic: "Northern lights dream",
+    alt: "Green northern lights glow above a forest road seen through a windshield.",
+    description: "A couple on a drive sees the northern lights. One reaches for the phone, the other wants a moment together. Explore why the same sky brings different tears.",
     story: [
       "After a rough evening, the dreamer was crying in the car with their partner. Then they noticed the stars. They kept asking him to stop the car so he could look too. Tears came again, this time from sheer delight.",
       "Green waves of light swept over the road. He saw them and called his parents. The call upset the dreamer, who was filming the sky to keep a record of it. A purple lamp descended and the show was over.",
@@ -46,6 +55,9 @@ export const galleryDreams = {
   },
   "house": {
     title: "Three moons from the roof",
+    topic: "Flying house dream",
+    alt: "A yellow wooden house floats among pink clouds beneath three moons.",
+    description: "A flying house carries its rider toward three moons, then slows over dark water. Consider what a pause can mean when you hope to start again.",
     story: [
       "Knowing it was a dream, the dreamer passed through a roof and found themselves riding a flying house, holding on to a brick chimney. At first they could only look down at a row of lit houses. As the house tilted, three full moons came into view. Up close, one looked like white latticework.",
       "The dreamer asked the house for a ride into space. It slowed over dark water. Worried about pushing it too hard and falling in, the dreamer suggested a rest before another attempt. They expected plenty of time for a second flight. It never came."
@@ -60,6 +72,9 @@ export const galleryDreams = {
   },
   "lighthouse": {
     title: "Inside the stone lighthouse",
+    topic: "Lighthouse dream",
+    alt: "Waves break below a weathered stone lighthouse surrounded by gulls.",
+    description: "A family crosses the water to a stone lighthouse and finds crumbling beams inside. Explore the work it takes to hold a familiar routine together.",
     story: [
       "On a bright summer day the dreamer, their mother and their brother were trying to enter a stone tower on a beach. It looked like a lighthouse. Even from the shore, reaching its entrance meant crossing water.",
       "All three made it inside. Behind the stone exterior, wooden supports were coming apart. High above them was a platform with an opening in it. None of them knew what lay beyond. That was the last part of the visit the dreamer could recall."
@@ -74,6 +89,9 @@ export const galleryDreams = {
   },
   "train": {
     title: "One stop too far",
+    topic: "Train dream",
+    alt: "A red vending machine lights an empty train platform beside a concrete column.",
+    description: "The dreamer catches the train but misses their stop again. Explore the eerie familiarity of a station where a stranger seems to recognize them.",
     story: [
       "As in earlier dreams, the dreamer barely caught the train and missed their stop. At the next station it was night. A wide column split the platform. Behind glass were toys and a few people.",
       "This time the display went dark. When the light returned, someone inside seemed to recognize the dreamer and exchanged a greeting. The dreamer got out some coins near a vending machine, then realized everyone had vanished.",
@@ -88,7 +106,10 @@ export const galleryDreams = {
     ]
   },
   "eclipse": {
-    title: "The neighbors were cheering",
+    title: "Cheers under an eclipse",
+    topic: "Solar eclipse dream",
+    alt: "A bright solar corona shines above dark rooftops and autumn leaves.",
+    description: "Neighbors cheer as an eclipse changes the color of the sky. Discover how a shared glimpse of the sun can bring back an unexpected sense of nostalgia.",
     story: [
       "The dreamer was in bed when cheering came from next door. Two familiar animated characters were celebrating. Asked what was going on, one pointed toward the other side of the house.",
       "From there the dreamer could see an eclipse in a dark yellow sky. They caught a glimpse, noticed stars and went to fetch their eclipse glasses. They woke before returning. The sight had been beautiful and strangely nostalgic."
@@ -103,6 +124,9 @@ export const galleryDreams = {
   },
   "boat": {
     title: "A message in a paper boat",
+    topic: "Paper boat dream",
+    alt: "A folded note sits inside a white paper boat beside a wooden dock.",
+    description: "Two travelers compare memories of a yellow truck and put a message in a paper boat. Explore the wish to have someone else remember a moment with you.",
     story: [
       "In a dream near a seaside airport, the dreamer believed a companion was dreaming alongside them. They picked a yellow truck as a detail both could remember to check afterward. The scene faded.",
       "At a dock in the next scene, the two compared memories. Both recalled the truck. Convinced it had worked, they tucked a written account into a little boat that seemed to be made of paper, for someone else to find.",
@@ -118,6 +142,9 @@ export const galleryDreams = {
   },
   "forest": {
     title: "The clearing I wanted to visit again",
+    topic: "Forest dream",
+    alt: "A lantern glows near an open timber shelter in a sunlit forest clearing.",
+    description: "A wish to revisit a forest clearing turns into a lucid dream. Follow the dreamer past a lantern to a building that becomes a tunnel.",
     story: [
       "Looking down a wide slope among trees, the dreamer wished they could come back here in a dream. That very thought made them realize they were dreaming.",
       "A lantern stood on a table beside a figure. Farther down the slope a wooden structure drew the dreamer toward it. It felt like a sacred place. They floated closer and saw that one whole side was open.",
@@ -133,6 +160,9 @@ export const galleryDreams = {
   },
   "clock": {
     title: "Eleven in the sky",
+    topic: "Clock dream",
+    alt: "A huge turquoise digital clock floats above a blanket in a backyard.",
+    description: "While the dreamer packs for a trip, a clock takes the place of the stars. What changes when a child looks up and the sky goes blank?",
     story: [
       "The dreamer was in a country yard choosing what to pack from belongings spread on a blanket. Dusk fell. Where they expected stars, blue-green digits showed a time after eleven beside a pink and yellow triangle.",
       "They recognized this from earlier dreams and hoped the child nearby wouldn’t see. As the child looked up, the sky went black. A gold emblem naming a divine figure scrolled into view.",
@@ -148,6 +178,9 @@ export const galleryDreams = {
   },
   "jellyfish": {
     title: "Jellyfish over the apartments",
+    topic: "Jellyfish dream",
+    alt: "Luminous jellyfish float between apartments over a rain-slick street.",
+    description: "Glowing jellyfish gather over a neighborhood before the scene turns frightening. Explore the shift from watching in wonder to taking care of family.",
     story: [
       "At night, outside a familiar apartment complex, the dreamer stood with their mother and older sister. Jellyfish moved together overhead. Some shone violet, blue or white. Others were almost invisible. Neighbors came outside as the dreamer tried to film them, first with a laptop and then a phone.",
       "A ball of fire struck a building. Another followed. The dreamer grabbed their mother and sister and ran. After a third impact nearby, they headed toward a place already struck, hoping it wouldn’t be hit again. The memory ends with all three still running."
@@ -161,7 +194,10 @@ export const galleryDreams = {
     ]
   },
   "mountain": {
-    title: "A hand near the summit",
+    title: "Reaching up from the ice",
+    topic: "Mountain dream",
+    alt: "A gloved hand reaches up through an icy crevasse toward a climber in red.",
+    description: "Near a summit the snow feels like sand. A father comes back but leaves a hand out of reach. Read about the gap between being heard and getting help.",
     story: [
       "Climbing a northern mountain with their father and brother, the dreamer picked up snow. It felt oddly like fine sand. Near the summit they slipped into a crack and called their father back.",
       "He came and looked down sadly. The dreamer waited for what seemed like minutes, afraid to move, but he didn’t take their hand.",
@@ -177,6 +213,9 @@ export const galleryDreams = {
   },
   "butterfly": {
     title: "After the butterfly’s embrace",
+    topic: "Butterfly dream",
+    alt: "A blue and black butterfly rests on a fingertip in a watercolor study.",
+    description: "A butterfly folds its wings around the dreamer, then loses its color. Explore how a memory of a father brings tenderness and sadness into the same moment.",
     story: [
       "A butterfly with great blue and black wings circled the dreamer. The dreamer’s first thought, recalled later, was of their father, who had died years earlier.",
       "The butterfly settled on a finger and curved its wings around the dreamer in what felt like a hug. When the dreamer looked down, all the color had gone. Worried and sad, they watched it stumble away and take flight with much less grace than before."
@@ -191,6 +230,9 @@ export const galleryDreams = {
   },
   "castle": {
     title: "The castle beyond the window",
+    topic: "Floating castle dream",
+    alt: "An ivory dragon flies past a castle rising from pink clouds.",
+    description: "A flight through a castle full of dragons reveals the whole building is airborne. Explore why a view from outside can change what you notice inside.",
     story: [
       "The dreamer flew down a spiral staircase past black and white dragons, slipped through a vent and sped along tunnels. They dropped into a beautiful hallway. There were dragons in the rooms and dragon patterns farther on.",
       "Flying through a window, they discovered that the whole castle was suspended among pink and violet clouds. Dragons soared outside too. The dreamer fell toward a landscape of forests, found themselves back inside the palace and took flight again among the dragons and their images."
@@ -205,6 +247,9 @@ export const galleryDreams = {
   },
   "snake": {
     title: "The serpent in gold",
+    topic: "Snake dream",
+    alt: "A green serpent wears intricate golden armor set with emeralds.",
+    description: "A serpent in golden armor visits with a reassuring message. The search for a mysterious name leads to a question about what makes comfort feel believable.",
     story: [
       "A large serpent appeared to the dreamer repeatedly. It wore gold armor and came bearing a message of reassurance. A sun deity was watching over the dreamer, it said, so they could rest easy.",
       "The name the serpent used stayed with the dreamer. After waking they tried to find out who it belonged to. The search turned up a food with the same name and left the puzzle open."
@@ -219,6 +264,9 @@ export const galleryDreams = {
   },
   "comet": {
     title: "Comets going every which way",
+    topic: "Comet dream",
+    alt: "Fiery comets streak across an oil-painted cobalt sky above a village.",
+    description: "Comets cross a crowded sky on the way to a familiar home. Follow a dream that shifts from watching the spectacle to wanting to join a game.",
     story: [
       "After a strange glimpse of themselves from outside, the dreamer was running toward a place that felt like an early home. Overhead there seemed to be three moons, or perhaps three phases at once. Familiar constellations crowded together as comets crossed in different directions.",
       "The sky was frightening and beautiful. The dreamer considered taking a picture, then kept watching. Later, two tigers wrestling in play caught their attention. Just as they thought of jumping in, they felt as if they might tumble out of bed. For a moment they felt unable to move, then found themselves awake."
@@ -232,7 +280,10 @@ export const galleryDreams = {
     ]
   },
   "window": {
-    title: "The hotel rolled inland",
+    title: "The hotel that rolled inland",
+    topic: "Window dream",
+    alt: "A breaking wave towers outside the windows of a hotel room.",
+    description: "Waves reach a high hotel window, then the entire building rolls inland. Read how the sound of temple bells changes the dreamer’s attention.",
     story: [
       "During a family holiday the dreamer stood by a huge window high in a seaside hotel. Waves began hitting the building, then reached all the way into the room. Again and again the water pushed the dreamer back.",
       "The hotel had wheels. It carried everyone away from the coast and came near an old temple dedicated to Krishna. As the family went in, bells rang on their own. They grew louder when the dreamer entered. The dreamer felt in the presence of the divine and had a wish."
@@ -247,6 +298,9 @@ export const galleryDreams = {
   },
   "hot-air-balloon": {
     title: "Above the launch",
+    topic: "Hot air balloon dream",
+    alt: "A striped hot air balloon rises beside the curling trail of a rocket.",
+    description: "A balloon rises through a rocket’s trail and begins to spin. Explore how the excitement of watching a launch changes once its effects reach the basket.",
     story: [
       "The dreamer was rising through a starry sky in a hot-air balloon with three companions. They were talking about an approaching asteroid when one passenger pointed out a rocket taking off. The dreamer wondered if the two might meet in a spectacular burst of fireworks.",
       "Higher up, the sky darkened. The balloon entered the trail left by the rocket. Smoke surrounded them and the basket began spinning. The dreamer reached instinctively for a cord at the side and looked up at a fellow passenger. That’s where the account ends."
@@ -261,6 +315,9 @@ export const galleryDreams = {
   },
   "maze": {
     title: "Every turn changed the city",
+    topic: "Maze dream",
+    alt: "A figure in yellow stands inside a maze of pink walls and concrete stairs.",
+    description: "After losing a job, the dreamer runs through a maze that keeps changing. Explore the effort of finding a way out while looking after someone else.",
     story: [
       "Soon after losing a job, the dreamer found themselves in a familiar maze. They started out with a group in what looked like a multilevel parking garage. Mechanical dogs chased them. A turn or a slide down a passage could put them in a museum, a hotel or a basement.",
       "People disappeared from the group until only the dreamer and a little girl remained. Now a squealing pig was after them. At one point even a rag doll gave chase. The dreamer was trying to protect the girl and still looking for a way out when they woke, frightened."
@@ -275,6 +332,9 @@ export const galleryDreams = {
   },
   "lotus": {
     title: "The pond in my old room",
+    topic: "Lotus dream",
+    alt: "Pink and yellow lotuses bloom in water covering a sunlit bedroom floor.",
+    description: "A lotus pond appears inside an old room and leaves a muddy floor behind. Explore the moment when enjoying something gives way to planning the cleanup.",
     story: [
       "The dreamer wanted to visit a waterfall in a lucid dream. They felt grains under their fingers and began making swimming motions. After a while a dark purple flower appeared underwater, close enough to study petal by petal.",
       "An immense pond reflected the clouds. Yellow and pink lotuses spread across it. The dreamer was delighted. Somehow their old room occupied the same space. They kept gliding toward the waterfall, but the room grew clearer until it took over.",
@@ -290,6 +350,9 @@ export const galleryDreams = {
   },
   "whale": {
     title: "A whale above the plane",
+    topic: "Flying whale dream",
+    alt: "A humpback whale swims through clouds beyond an airplane window.",
+    description: "From a plane, a dreamer watches a whale fly peacefully through thunder. Read how the view from the air changes what it feels like to be small.",
     story: [
       "From a plane at night the dreamer saw a huge whale moving through the blue sky. The clouds took on the shapes of living figures. There was thunder, too. The dreamer felt deeply at peace through it all.",
       "On their phone they could follow the same sky unfolding live. Later they visited what seemed to be a park full of dinosaurs. As they woke, a strange phrase surfaced. They couldn’t quite pin down the sounds or recognize the language."
@@ -304,6 +367,9 @@ export const galleryDreams = {
   },
   "stairs": {
     title: "An afternoon on floating stairs",
+    topic: "Staircase dream",
+    alt: "Two friends sit on broad floating stairs against a bright blue sky.",
+    description: "Three friends sit on stairs suspended in the sky as clouds race around the sun. What makes an afternoon of ordinary conversation feel endless?",
     story: [
       "The dreamer sat with two friends on stone steps suspended in an otherwise empty sky. One friend was explaining how to have vivid dreams. The dreamer kept looking up. Clouds raced in tight circles around the sun.",
       "They discussed how easily clouds could hide Mars, although the bright disc was clearly the sun. The other friend talked about someone’s musical ability. The scene reminded the dreamer of a town they visited twice a year. It felt both fleeting and endless, and left them full of nostalgia."

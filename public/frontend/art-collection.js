@@ -51,7 +51,7 @@ export function setupArtCollection(){
   let stopped=reduce.matches,featured=0,rotator,visible=false;
   let matches=cards;
 
-  function filter(selected,limit=9){
+  function filter(selected,limit=12){
     const theme=selected.textContent;
     matches=cards.filter(c=>theme==='All'||c.dataset.themes.split(' ').includes(theme));
     for(const b of tabs)b.setAttribute('aria-pressed',String(b===selected));
@@ -80,6 +80,7 @@ export function setupArtCollection(){
     const work=works[featured];
     const image=cover.querySelector('img');
     cover.href=work.querySelector('a').href;
+    image.alt=work.querySelector('img').alt;
     image.src=work.querySelector('a').dataset.image;
     cover.querySelector('strong').textContent=work.querySelector('h3').textContent;
     if(!reduce.matches)image.animate([{opacity:.45},{opacity:1}],{duration:580});

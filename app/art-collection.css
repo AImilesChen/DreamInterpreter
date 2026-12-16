@@ -3,20 +3,20 @@
   display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
   align-items:center;gap:clamp(26px,5vw,74px);padding:0 0 clamp(40px,4.6vw,68px)
 }
-.studio-welcome h1 {font-size:clamp(54px,6vw,88px)}
+.studio-welcome h1 {font-size:clamp(44px,5.6vw,74px);line-height:1.04;text-wrap:balance}
 .studio-welcome .lead {max-width:33ch;line-height:1.48;margin:18px 0 26px}
 .studio-welcome .row {margin:0 0 18px}
-.studio-welcome .row .button,.studio-guide .button {justify-content:center;gap:9px}
+.studio-welcome .row .button,.studio-finish .button {justify-content:center;gap:9px}
 .studio-welcome .studio-credit,.studio-welcome .studio-private {font-size:15px;color:#d3dfed;line-height:1.5;margin:4px 0}
 .studio-private {display:flex;align-items:center;gap:6px}
 .studio-private svg {color:var(--moon)}
 .studio-feature {
   position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
-  box-shadow:0 0 0 1px #e3d8ff44,0 18px 50px #0109194d;background:#13263c
+  box-shadow:0 0 0 1px #849ab5,0 18px 50px #0109194d;background:#13263c
 }
 .feature-open,.feature-open img {display:block;width:100%;height:auto}
 .feature-open img {aspect-ratio:1.42;object-fit:cover}
-.feature-open>span,.print-open h3 {
+.feature-open>span {
   position:absolute;inset:auto 0 0;color:#fff9e9;background:linear-gradient(transparent,#041024cc 77%,#040f23e8);
   padding:65px 24px 20px;line-height:1.2
 }
@@ -32,7 +32,7 @@
 .feature-toggle {font-size:14px}
 .feature-controls button:hover {background:var(--moon);color:var(--night)}
 .feature-open:focus-visible {outline-offset:-5px;border-radius:24px}
-.studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-guide {padding:42px 0;border-top:1px solid var(--rule)}
+.studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-symbols,.studio-guide {padding:42px 0;border-top:1px solid var(--rule)}
 .studio-line {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .studio-line a {min-height:44px;display:inline-flex;align-items:center;gap:4px}
 .studio-line h2 {margin:0}
@@ -44,21 +44,47 @@
 }
 .studio-themes button:hover {border-color:var(--moon);color:var(--moon)}
 .studio-themes button[aria-pressed=true] {color:var(--night);background:var(--moon);border-color:var(--moon);font-weight:700}
-.studio-grid {column-count:3;column-gap:22px}
-.studio-grid .print {break-inside:avoid;margin:0 0 22px;display:inline-block;width:100%;vertical-align:top;line-height:1}
-.print-open {display:block;width:100%;position:relative;border-radius:18px;background:var(--surface);overflow:hidden}
-.print-open img {display:block;width:100%;height:auto;transition:transform .45s ease}
-.print-open h3 {font-size:clamp(20px,1.8vw,26px);margin:0;padding:64px 48px 18px 18px;text-shadow:0 2px 5px #040a1b}
-.print-expand {position:absolute;bottom:19px;right:18px;color:var(--moon);font-size:22px}
+.studio-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:22px}
+.studio-grid .print {min-width:0;line-height:1}
+.print-open {
+  display:flex;flex-direction:column;width:100%;height:100%;position:relative;isolation:isolate;overflow:hidden;
+  border-radius:18px;background:var(--surface);color:#fff9e9;text-decoration:none
+}
+.print-open::after {
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  border:1px solid #849ab5
+}
+.print-open:is(:hover,:focus-visible) {color:#fff9e9;text-decoration:none}
+.print-open:is(:hover,:focus-visible)::after {border-color:#ffdc94;box-shadow:inset 0 0 0 1px #ffdc94}
+.print-open:focus-visible {outline:3px solid var(--moon);outline-offset:4px}
+.print-image {overflow:hidden;width:100%;aspect-ratio:1;flex:none}
+.print-image img {display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+.gallery-main #gallery-body .art-tile>img {aspect-ratio:1}
+.gallery-main #gallery-body .art-tile {border-color:#849ab5}
+.gallery-main #gallery-body .art-tile:is(:hover,:focus-visible) {border-color:var(--moon)}
+.print-caption {
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  padding:16px 19px 18px;border-top:1px solid #7086a399;overflow-wrap:anywhere
+}
+.print-caption small {display:block;font:600 12px/1.3 var(--ui);text-transform:uppercase;color:#ffdc9f;letter-spacing:.11em;margin-bottom:5px}
+.print-open h3 {font:600 clamp(19px,1.87vw,25px)/1.2 var(--display);letter-spacing:-.035em;margin:0;text-wrap:pretty}
+.print-expand {margin-top:18px;font:22px/1 var(--ui);color:var(--moon);flex-shrink:0}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   .print-open:is(:hover,:focus-visible) img {transform:scale(1.035)}
 }
-.studio-more {display:flex;align-items:center;flex-direction:column;gap:12px;margin-top:10px;color:var(--secondary);font-size:15px}
+.studio-more {display:flex;align-items:center;flex-direction:column;gap:12px;margin-top:30px;color:var(--secondary);font-size:15px}
 .gallery-main:has(.studio-collection) #gallery-body {scroll-margin-top:12px}
-.gallery-main .community-quiet {flex:1}
-.gallery-main .community-quiet p {margin:0}
-.gallery-main #gallery-body:has(.community-quiet) .art-results {margin:14px 0 0}
+.studio-symbols p {margin:0 0 20px;max-width:67ch}
+.studio-symbols div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}
+.studio-symbols div a {display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--rule);text-decoration:none;font-size:17px}
+.studio-symbols div a:hover {text-decoration:underline}
+.studio-symbols span {color:var(--moon)}
 .studio-guide {display:grid;grid-template-columns:1fr 1fr;gap:7%;padding-bottom:0}
+.studio-guide p,.studio-symbols p {line-height:1.65;color:#d1ddec}
+.studio-guide h2,.studio-symbols h2 {font-size:clamp(28px,3vw,39px);text-wrap:balance}
+.studio-guide h2:not(:first-child){margin-top:32px}
+.studio-guide summary {display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.45}
+.studio-finish {display:flex;justify-content:center;border-top:1px solid var(--rule);padding-top:32px;margin-top:36px}
 .studio-guide ol {margin:24px 0;padding-left:22px}
 .studio-guide li {padding-left:6px;margin-bottom:18px}
 .studio-guide li::marker,.studio-guide strong {color:var(--moon)}
@@ -71,10 +97,10 @@
   .studio-welcome .row .button {font-size:15px;padding:10px 13px}
   .feature-controls {bottom:12px;right:12px;gap:2px}
   .feature-open>span {padding:40px 14px 68px}
-  .studio-grid {column-gap:14px}
-  .studio-grid .print {margin-bottom:14px}
+  .studio-grid {gap:14px}
 }
 @media(max-width:800px){
+  .studio-symbols div {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
   .gallery-main .art-intro,.studio-guide {grid-template-columns:1fr;gap:22px}
   .studio-welcome h1 {font-size:clamp(44px,8vw,60px)}
   .studio-welcome .lead {font-size:18px;margin:10px 0 15px;max-width:46ch}
@@ -83,8 +109,8 @@
   .studio-welcome .studio-credit,.studio-welcome .studio-private {font-size:14px}
   .feature-open img {aspect-ratio:1.65}
   .feature-open>span {padding:54px 154px 16px 16px}
-  .studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-guide {padding-top:28px}
-  .studio-grid {column-count:2}
+  .studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-symbols,.studio-guide {padding-top:28px}
+  .studio-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .studio-themes {gap:7px;margin-bottom:18px}
   .studio-themes button {font-size:15px;padding:6px 13px}
   .studio-line {gap:0}
@@ -95,14 +121,17 @@
   .feature-open>span {padding:62px 144px 11px 12px}
   .feature-open strong {font-size:19px}
   .feature-open small {font-size:11px;line-height:1.4;letter-spacing:.03em}
-  .studio-grid {column-gap:10px}
-  .studio-grid .print {margin-bottom:10px}
+  .studio-symbols div a {font-size:15px;gap:4px}
+  .print-caption {padding:11px 10px 13px;gap:3px}
+  .print-caption small {font-size:10px;letter-spacing:.06em}
+  .studio-finish .button {width:100%}
   .print-open {border-radius:12px}
-  .print-open h3 {font-size:17px;padding:36px 9px 12px}
+  .print-open h3 {font-size:clamp(15px,4.35vw,17px)}
   .print-expand {display:none}
   .studio-collection>p {margin-top:0}
 }
 @media(max-width:370px){
+  .studio-symbols div {grid-template-columns:1fr}
   .studio-welcome .row .button {font-size:14px;padding:8px 10px;gap:4px}
   .feature-open>span {padding:45px 12px 58px}
   .studio-themes button {font-size:14px;padding-inline:10px}

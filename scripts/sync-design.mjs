@@ -90,8 +90,8 @@ if(live && settings.DREAM_ART_ENABLED==='1'){
   $('main').removeAttr('id').attr('class','gallery-main').html('<div id="gallery-body"><p role="status">Loading artwork…</p></div>');
   screens.art={theme:'inside',tabHtml:$('body').html()};
   visibility.art={id:'art',path:'/dream-art',url:'/dream-art',access:'public',seo:'index',
-    title:'Dream Art – Explore AI-Generated Dream Illustrations',
-    description:'Explore 24 original dream illustrations and their meanings. Turn your own dreams into AI art, keep it private or share it with the community.'};
+    title:'AI Dream Art Generator & Dream Gallery | Dream Interpreter',
+    description:'Turn your dreams into AI art. Create your first dream image for free with Google sign-in, explore illustrated dreams and read what their symbols might mean.'};
   liveViews.push('art');
   $('main').html('<p role="status">Loading artwork…</p>').addClass('art-detail');
   screens.shared={theme:'inside',html:$('body').html()};
@@ -149,7 +149,7 @@ if (live) {
   await writeFile(target('public/ui/system/site.css'),css);
 }
 // Only the two additional dictionary cases need new covers in live builds.
-const extra=['stranded','orbit-town'].map(id=>({id,asset:id,height:1080,symbol:'spaceship'}));
+const extra=['stranded','orbit-town'].map(id=>({id,asset:id,height:410,symbol:'spaceship'}));
 const works=[...collection,...extra];
 const missing=works.filter(w=>!w.src&&(live||w.symbol==='spaceship'||w.id==='moon'));
 await renderCollection(createRequire(import.meta.url)('sharp'),target,missing);

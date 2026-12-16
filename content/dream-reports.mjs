@@ -6,6 +6,9 @@ export const reports={
 
   stranded:{
     title:'Stranded on the way home',
+    topic: "Spaceship dream",
+    alt: "A honeycomb space station glows beyond a spacecraft cockpit.",
+    description: "A pilot bound for a familiar space station starts planning an escape from the ship. Explore why an uncertain landing can feel safer than staying aboard.",
     story:[
       'At the end of a long voyage, the dreamer is put in charge of flying a small ship back to a base that appears in their dreams again and again. From a distance it looks like a honeycomb.',
       'The journey breaks down. Unfamiliar men are suddenly on board, and the dreamer keeps away from both them and the crew. As people go missing, the dreamer begins planning an escape. Even a crash landing in unknown territory seems worth considering. The dream ends before anyone gets out.'
@@ -20,6 +23,9 @@ export const reports={
   },
   'orbit-town':{
     title:'A town built on a spaceship',
+    topic: "Spaceship dream",
+    alt: "A snowy village sits on a flying saucer above the mountains.",
+    description: "A town on a spaceship has neighborhoods frozen in different seasons. The dreamer loses touch with friends while trying to keep a cat safe.",
     story:[
       'The dreamer and several friends find themselves in a world built on top of a spacecraft. It looks enough like home that the dreamer calls out for their mother. Several strangers answer. They all have her name.',
       'Below the town, the group tries to get away in a smaller craft, but someone else takes the last shuttle. Back above, whole neighborhoods are frozen in different seasons.',
@@ -35,6 +41,9 @@ export const reports={
   },
   spaceship:{
     title:'Leaving orbit',
+    topic: "Spaceship dream",
+    alt: "A tether connects an astronaut to a spacecraft above the blue curve of Earth.",
+    description: "A rope holds a traveler close to their spaceship as Earth spins below. Read how leaving twice changes the meaning of home, freedom and belonging.",
     story:[
       'Earth has to be evacuated. The dreamer remembers an airport, then a round spacecraft with a small group aboard. As they lift off, the dreamer feels an overwhelming sadness.',
       'Outside the ship, a single rope holds the dreamer in orbit. Earth looks tiny and spins much too fast. The view is beautiful. For a moment the dreamer drifts farther out, then checks the rope in fear of floating away.',
@@ -50,6 +59,9 @@ export const reports={
   },
   moon:{
     title:'The moon collector',
+    topic: "Moon dream",
+    alt: "A low golden moon fills the open wall of a room overlooking the sea.",
+    description: "An open wall reveals a setting moon so close that ripples are visible on its surface. Why might an exposed room feel restful in this dream?",
     story:[
       'One wall of the house was missing. The room opened out like a balcony, and the air felt cool and pleasant. Stepping outside, the dreamer noticed that everything they could see was lit by the moon.',
       'The moon was already sinking out of sight. Even the part above the horizon looked enormous. It seemed close enough to make out something unexpected on its surface. There was water up there, and the dreamer could see it ripple.',

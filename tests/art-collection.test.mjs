@@ -1,9 +1,12 @@
+import {readFile} from 'node:fs/promises';
+import sharp from 'sharp';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {bySlug} from '../backend/dictionary.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {collection,featured,themes} from '../scripts/art-collection.mjs';
+import {artSchema,storyRoute,findStory} from '../lib/art-story.mjs';
 import {artPage} from '../scripts/art-page.mjs';
 import {illustrationAction} from '../public/frontend/art-collection.js';
 
@@ -18,6 +21,18 @@ test('Editorial dream illustrations have complete theme, reading and dictionary 
     assert.equal(item.title,reports[item.id].title);
     assert.ok(reports[item.id].story.join(' ').length>45);
   }
+});
+
+test('Every story ships its own square WebP and full title',async()=>{
+  const artwork=new Set();
+  for(const [id,report] of Object.entries(reports)){
+    const bytes=await readFile(new URL('../content/artwork/'+id+'.webp',import.meta.url));
+    const {format,width,height}=await sharp(bytes).metadata();
+    assert.deepEqual([format,width,height],['webp',410,410],id);
+    assert.ok(report.title.trim().includes(' '),id);
+    artwork.add(bytes.toString('base64'));
+  }
+  assert.equal(artwork.size,Object.keys(reports).length);
 });
 
 test('Official examples are separate from community, private and billing actions',()=>{
@@ -36,6 +51,43 @@ test('Official examples are separate from community, private and billing actions
   assert.equal($('.studio-themes button').length,8);
   assert.equal($('.feature-open').attr('href'),'/dream-art/'+featured[0]);
   assert.ok($('.studio-welcome [data-illustrate][href="/#interpret"]').length);
+});
+
+test('Gallery links resolve and illustrations have distinct captions and descriptions',()=>{
+  const $=load(artPage());
+  assert.equal($('h1').text(),'AI Dream Art Generator');
+  assert.equal($('.studio-symbols div a').length,8);
+  for(const link of $('.studio-symbols div a').toArray()){
+    const slug=$(link).attr('href').split('/').pop();
+    assert.ok(bySlug.has(slug),slug);
+  }
+  assert.equal($('.studio-faq details').length,8);
+  assert.equal($('.print-caption small').length,24);
+  assert.equal($('.print img[alt=""]').length,0);
+  assert.equal($('.feature-open img').attr('alt'),reports[featured[0]].alt);
+  assert.equal($('.studio-line a[hidden],#gallery-body[hidden]').length,2);
+});
+
+test('Only curated stories supply indexable metadata and public schema',()=>{
+  const ids=Object.keys(reports);
+  assert.equal(ids.length,26);
+  const images=Object.fromEntries(ids.map(id=>[id,{src:'/ui/'+id+'.webp'}]));
+  const parse=(...args)=>JSON.parse(artSchema(...args))['@graph'];
+  const [page]=parse({path:'/dream-art'},null,images);
+  assert.equal(page['@type'],'CollectionPage');
+  assert.equal(page.mainEntity.itemListElement.length,24);
+  for(const key of ['alt','description'])assert.equal(new Set(ids.map(id=>reports[id][key])).size,ids.length);
+  for(const id of ids){
+    const story=findStory(id,images),route=storyRoute('/dream-art/'+id,story);
+    assert.equal(route.seo,'index');
+    assert.ok(route.title.includes(story.topic) && route.title.includes(story.title));
+    assert.ok(route.description.length>70 && story.alt.length>30);
+    const [article,trail]=parse(route,story,images);
+    assert.equal(article['@type'],'Article');
+    assert.ok(article.image.contentUrl.endsWith(images[id].src));
+    assert.equal(trail.itemListElement[1].item,article.url);
+  }
+  assert.equal(findStory('private',{private:{src:'/private.webp'}}),undefined);
 });
 
 test('Art creation takes the shortest available route and respects exhausted allowances',()=>{

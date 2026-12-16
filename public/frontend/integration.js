@@ -95,7 +95,10 @@ export async function setupIntegration(context) {
       retry.addEventListener('click',()=>location.reload());
       const feedback=note(main, error.message || 'The integration is unavailable.', 'bad', [retry]);
       if (id==='home') select('.notice')?.after(feedback);
-      if (id==='art') select('#gallery-body')?.replaceChildren(feedback);
+      if (id==='art' && select('#gallery-body')) {
+        select('#gallery-body').hidden=false;
+        select('#gallery-body').replaceChildren(feedback);
+      }
     }
   }
   app.dataset.ready = 'true';

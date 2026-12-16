@@ -25,6 +25,7 @@
 .dream-reading {border-top:1px solid var(--rule);padding-top:30px}
 .dream-reading h2 {margin:0 0 18px;font-size:clamp(27px,2.7vw,37px)}
 .dream-reading h3 {margin:22px 0 7px;font:600 18px/1.45 var(--ui);letter-spacing:0;color:var(--moon)}
+.dream-narrative .dream-topic {color:var(--moon);font-size:13px;letter-spacing:.1em;font-weight:600;text-transform:uppercase;margin:0 0 8px}
 .dream-narrative .dream-credit {margin:22px 0;color:var(--secondary);font-size:14px}
 @media(max-height:700px) {.dream-picture {position:static}}
 @media(max-width:760px){
@@ -32,7 +33,7 @@
   .dream-back {margin:0 0 10px;font-size:15px}
   .dream-detail article {display:flex;flex-direction:column;align-items:stretch;gap:24px}
   .dream-picture {position:static}
-  .dream-picture img {max-height:48svh;object-fit:cover;border-radius:16px}
+  .dream-picture img {margin-inline:auto;max-width:min(100%,55svh);border-radius:16px}
   .dream-narrative h1 {font-size:clamp(32px,8vw,42px)}
   .dream-narrative p {font-size:17px}
   .dream-text {margin:12px 0 24px;padding-left:16px}
