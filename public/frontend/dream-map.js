@@ -9,6 +9,7 @@ const name=c=>names.of(c);
 const sorted=[...countries].sort((a,b)=>name(a).localeCompare(name(b)));
 const panel=get('list'),card=get('card'),input=get('find'),results=get('results');
 const mobile=matchMedia('(max-width:820px)');
+if(matchMedia('(pointer: coarse)').matches)get('hint').querySelector('span').textContent='Rotate with two fingers';
 const saved=history.state?.dreamMap;
 const initial=new URLSearchParams(location.search).get('country');
 let country=countries.includes(initial)?initial:'',recent=!!country||!!saved?.recent;
@@ -104,7 +105,29 @@ function row(title,meta,tail,fn){
   b.append(body,el('span',tail));return b;
 }
 function unavailable(){
+  panel.hidden=false;
   panel.replaceChildren(el('p',"We couldn't load shared dreams right now."),button('Try again',()=>load()));
+}
+function showMapControls(hasShares){
+  for(const selector of ['.dm-stats','#dm-updated','.dm-tabs','.dm-key']){
+    document.querySelector(selector).hidden=!hasShares;
+  }
+  get('hint').hidden=hasShares||!data||!!attempt;
+  if(!hasShares)panel.hidden=false;
+}
+function invitation(){
+  const invite=el('div',null,'dm-empty');
+  if(country){
+    invite.append(el('p','No dreams have been shared here yet.'));
+  }else{
+    invite.append(el('h2','Be the first to share a dream'));
+  }
+  invite.append(
+    el('p','Choose a country and preview what others will see. Your exact location stays private.'),
+    link('/#interpret','Interpret my dream','button gold'),
+    link('#dream-stories','Explore dream stories ↓','dm-story-link')
+  );
+  return invite;
 }
 async function render(restore=0,scroll=0){
   const seq=++version;
@@ -112,15 +135,14 @@ async function render(restore=0,scroll=0){
   get('countries').setAttribute('aria-pressed',String(!recent));
   get('recent').setAttribute('aria-pressed',String(recent&&!country));
   const fragment=document.createDocumentFragment();
-  fragment.append(closeButton(()=>{panel.hidden=true;get(recent?'recent':'countries').focus();}));
   if(!data)return unavailable();
+  if(data.total)fragment.append(closeButton(()=>{panel.hidden=true;get(recent?'recent':'countries').focus();}));
   const here=data.countries.find(r=>r.country===country);
   if(country||nearby)fragment.append(button('← Back to global view',()=>select('')));
-  if(country)fragment.append(el('h2','Shared dreams in '+name(country)),el('p',String(here?.count||0)+(here?.count===1?' dream':' dreams')));
+  if(country)fragment.append(el('h2','Shared dreams in '+name(country)));
+  if(here)fragment.append(el('p',here.count+(here.count===1?' dream':' dreams')));
   if(country?!here:!data.total){
-    const empty=el('div',null,'dm-empty');
-    empty.append(el('p',country?'No dreams have been shared here yet.':'No dreams have been shared on the map yet.'),link('/#interpret','Interpret my dream','button gold'));
-    fragment.append(empty);
+    fragment.append(invitation());
   }else if(!recent){
     const rank=data.total>=10&&data.countries.length>=3&&!nearby;
     const rows=data.countries.filter(r=>!nearby||nearby.includes(r.country));
@@ -164,6 +186,7 @@ async function load(mode=''){
     const result=await api('map/summary'+mode);
     if(seq!==request)return;
     data=result;
+    showMapControls(data.total>0);
     get('total').textContent=data.total.toLocaleString('en');
     get('places').textContent=data.countries.length;
     get('updated').textContent='Updated '+new Date(data.updatedAt).toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'});
@@ -172,12 +195,13 @@ async function load(mode=''){
     if(previewId)preview(previewId,opener,true);
     if(!panel.hidden)await render(restore?.offset||Math.min(offset,60),restore?.scroll||panel.scrollTop);
   }catch{if(seq===request){
-    data=null;version++;earth?.update([]);close();unavailable();
+    data=null;version++;earth?.update([]);close();showMapControls(false);unavailable();
     get('total').textContent=get('places').textContent='–';get('updated').textContent='';
   }}
 }
 function fallback() {
   if(attempt++)return;
+  get('hint').hidden=true;
   const status=document.getElementById('map-status');
   status.hidden=false;
   status.replaceChildren(el('p',"The globe couldn't load. You can still browse shared dreams by country."),button('Browse countries',()=>changeTab(false)));

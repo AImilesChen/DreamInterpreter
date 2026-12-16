@@ -66,7 +66,9 @@ export function setupArtCollection(){
     filter(root.querySelector('.studio-themes [aria-pressed=true]'),cards.length);
     firstHidden?.querySelector('a').focus();
   });
-  filter(tabs[0]);
+  const fromMap=[...tabs].find(b=>'#theme-'+b.textContent.toLowerCase()===location.hash);
+  filter(fromMap||tabs[0]);
+  if(fromMap)root.scrollIntoView({block:'start'});
 
   function schedule(){
     clearInterval(rotator);

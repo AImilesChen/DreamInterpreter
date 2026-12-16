@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="/ui/dream-map.css">
 <div class="dm-intro">
   <div><h1>Dream Map</h1>
-    <p>Explore dreams people chose to share. Select a country or a map marker to see what's public.</p></div>
+    <p>Choose a country to see shared dreams, or <a href="#dream-stories">explore illustrated stories</a> below.</p></div>
   <div class="dm-search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input type="search" id="dm-find" aria-label="Find a country" placeholder="Find a country" autocomplete="off" aria-controls="dm-results">
@@ -22,17 +22,85 @@
       <button id="dm-spin" hidden></button>
       <aside id="dm-card" aria-label="Dream preview" hidden></aside>
     </div>
-    <div class="dm-key"><span><i></i>Shared dream</span><span><i class="recent"></i>Recently shared dream</span><span><i class="group">3</i>Grouped dreams</span></div>
+    <div class="dm-key" hidden><span><i></i>Shared dream</span><span><i class="recent"></i>Recently shared dream</span><span><i class="group">3</i>Grouped dreams</span></div>
+    <p id="dm-hint" hidden><span>Drag to rotate</span> · Select a country to explore</p>
   </section>
   <aside class="dm-panel" aria-label="Browse dreams">
-    <div class="dm-stats">
+    <div class="dm-stats" hidden>
       <div><strong id="dm-total">–</strong>Shared dreams</div>
       <div><strong id="dm-places">–</strong>Countries and regions represented</div>
     </div>
-    <div id="dm-updated"></div>
-    <div class="dm-tabs"><button id="dm-countries" aria-label="Show countries" aria-pressed="true">Countries</button><button id="dm-recent" aria-label="Show recent dreams" aria-pressed="false">Recent dreams</button></div>
-    <section id="dm-list" tabindex="-1" aria-live="polite"></section>
+    <div id="dm-updated" hidden></div>
+    <div class="dm-tabs" hidden><button id="dm-countries" aria-label="Show countries" aria-pressed="true">Countries</button><button id="dm-recent" aria-label="Show recent dreams" aria-pressed="false">Recent dreams</button></div>
+    <section id="dm-list" tabindex="-1" aria-live="polite"><p>Loading shared dreams…</p></section>
   </aside>
 </div>
-<div class="dm-foot"><span>The map shows approximate places people chose to share. Counts reflect public dreams on this site.</span>
+<div class="dm-foot"><span>Each pin represents a country or region chosen by the dreamer. <a href="#map-guide">How the map works</a></span>
 <span><a href="https://www.naturalearthdata.com/" rel="noreferrer">Natural Earth</a> · <a href="https://maplibre.org/" rel="noreferrer">MapLibre</a></span></div>
+
+<section class="dm-section" id="dream-stories" aria-labelledby="stories-title">
+  <div class="dm-heading"><h2 id="stories-title">Featured dream stories</h2><a href="/dream-art">All dream art ↗</a></div>
+  <p>Six places to visit in our illustrated collection. These stories are separate from the dreams shared on the globe.</p>
+  <div class="dm-stories"><!-- stories --></div>
+</section>
+
+<section class="dm-section" aria-labelledby="themes-title">
+  <h2 id="themes-title">Explore dreams by theme</h2>
+  <div class="dm-themes"><!-- themes --></div>
+</section>
+
+<article class="dm-section dm-feature" aria-labelledby="world-title">
+  <h2 id="world-title">What do people around the world dream about?</h2>
+  <div class="dm-essay">
+    <div>
+      <h3>Do people in different countries have similar dreams?</h3>
+      <p>Imagine two people telling you about the same dream. Both ran the length of a platform and watched a train pull away. One woke up worried about a friend waiting at the next station. The other felt a quiet rush of relief. For the first time all week, nobody could ask them to be anywhere.</p>
+      <p>People living far apart can recognize a scene like this in each other’s stories. To compare two dreams, look for the moment their paths separate. Who was waiting? Did the dreamer try to catch the next train or walk out of the station? In <a href="/dream-art/train">One stop too far</a>, the dreamer actually catches the train. The unsettling part comes later, when a stranger at the wrong stop seems to know them.</p>
+
+      <h3>How can culture shape a dream’s meaning?</h3>
+      <p>Think about arriving at a house to find the front door wide open. In a family where neighbors walk in for tea, you might expect the sound of voices from the kitchen. If everyone you know locks the door, you might pause outside to check the windows. Even two people who grew up on the same street could read that doorway differently.</p>
+      <p>A <a href="https://www.nature.com/articles/s41598-023-43319-z" rel="noreferrer">cross-cultural study in Scientific Reports</a> compared dream reports from BaYaka and Hadza participants with reports from several groups in Europe and North America. The researchers found differences in how often certain themes, including conflict, appeared in their samples. A country label alone tells us very little about an individual dream. Ask what a visitor would normally do at the dreamer’s own front door.</p>
+    </div>
+    <figure>
+      <a href="/dream-art/valley"><!-- feature --><span>The highway above the mountains ↗</span></a>
+      <figcaption>From the air, a road crosses a valley so deep that its pillars disappear into fog. What would you notice if you were driving instead?</figcaption>
+    </figure>
+    <div>
+      <h3>Why do unfamiliar places appear in dreams?</h3>
+      <p>You know exactly where to turn in a town you’ve never visited. A bakery smells like your old neighborhood, the stairs belong to your school, and a river runs through the space where the playground should be. The whole town feels new, even if you can name the parts.</p>
+      <p>In a <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10091095/" rel="noreferrer">study of dream memories across the night</a>, participants connected details in their dreams to both recent and older experiences. Try tracing one small feature of your own landscape. Where else have you heard that station announcement or seen that shade of green? A familiar sound may give you a better starting point than trying to identify the city.</p>
+    </div>
+    <div>
+      <h3>Why do I keep returning to the same place?</h3>
+      <p>In <a href="/dream-art/island">Every dream on one small island</a>, a familiar town sits within a ring of beaches and rocks. A walk beyond the streets brings the dreamer to places remembered from other nights. Part of the pleasure of this story is the discovery that all those separate places fit on one island.</p>
+      <p>If you keep returning to a place, sketch the route you took the last two times. Mark the spot where you made a different choice. Perhaps you used to wait outside a <a href="/dream-dictionary/house">house</a> and this time you let yourself in. Does that change remind you of a place in your waking life where you’ve begun to feel more welcome? If the route stayed the same, compare how you felt when you arrived.</p>
+    </div>
+  </div>
+</article>
+
+<section class="dm-section" id="map-guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">How the Dream Map works</h2>
+  <ol class="dm-steps">
+    <li><h3>Explore the globe</h3><p>Rotate the globe or search for a country. Select a purple marker to preview a dream. A gold ring marks a recent share. A number groups several dreams together.</p></li>
+    <li><h3>Read a dream</h3><p>Open a title to see what the dreamer chose to share. Follow a symbol to the <a href="/dream-dictionary">Dream Dictionary</a> to explore how its meaning can change with the scene.</p></li>
+    <li><h3>Choose what to share</h3><p>Dreams start private. Open Sharing settings, select Dream Map and choose a country or region. Review the public preview before you confirm.</p></li>
+  </ol>
+</section>
+
+<section class="dm-section dm-faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Frequently asked questions</h2>
+  <div>
+    <details><summary>What is a dream map?</summary><p>It’s an interactive globe where you can browse dreams people have chosen to make public. The pin shows the country the person selected, which may be different from the place they dreamed about.</p></details>
+    <details><summary>Can I explore dreams from different countries?</summary><p>Yes. Use <a href="#dm-find">Find a country</a> to compare places. A country may have no public entries yet. Counts cover only dreams currently shared here, so they can change when someone withdraws a post.</p></details>
+    <details><summary>Do people around the world have similar dreams?</summary><p>People can describe similar experiences, such as falling or being chased, while remembering very different emotions. Try comparing the endings of two stories with the same theme.</p></details>
+    <details><summary>How does culture influence dream meanings?</summary><p>Local customs and family routines can make a scene feel ordinary to one person and surprising to another. Ask the dreamer what they expected to happen and what surprised them.</p></details>
+    <details><summary>Are the dreams on the map real?</summary><p>Map entries are personal accounts people choose to share. We can’t independently verify what someone dreamed. A post may include AI-generated artwork or an interpretation. The featured stories below the globe come from our separate editorial collection.</p></details>
+    <details><summary>How can I share my dream on the map?</summary><p>Sign in and open Sharing settings for a saved dream. Choose “Share on Dream Map,” add a public title and select a country or region. Include dream text, an interpretation, or artwork. Remove identifying details from your preview before confirming.</p></details>
+    <details><summary>Does the map show my exact location?</summary><p>No. All dreams shared for a country use the same map point. We don’t ask for GPS coordinates. People can still read details you include in your public text. See our <a href="/privacy-policy">Privacy Policy</a>.</p></details>
+    <details><summary>Can I remove my dream after sharing it?</summary><p>Yes. Reopen Sharing settings. If you shared in both places, choose “Remove from map” to keep the gallery post, or “Stop all sharing” to withdraw the post everywhere on this site. Others may have saved copies while it was public.</p></details>
+  </div>
+</section>
+<section class="dm-cta">
+  <div><h2>What did you dream last night?</h2><p>Start with the place you remember. Sharing is optional.</p></div>
+  <a class="button gold" href="/#interpret"><img class="ico" src="/ui/assets/icons/sparkle.svg" alt="" width="22" height="22">Interpret my dream</a>
+</section>

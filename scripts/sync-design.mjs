@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promise
 import {load} from 'cheerio';
 import {prepareHome} from './home.mjs';
 import {artPage} from './art-page.mjs';
+import {mapPage} from './map-page.mjs';
 import {collection} from './art-collection.mjs';
 import {renderCollection} from './render-collection.mjs';
 import {buildHomeArt} from './home-art.mjs';
@@ -100,11 +101,11 @@ if(live && settings.DREAM_ART_ENABLED==='1'){
   if(settings.DREAM_MAP_ENABLED==='1'){
     $('header .current, header [aria-current]').removeClass('current').removeAttr('aria-current');
     $('header [data-target=map]').addClass('current').attr('aria-current','page');
-    $('main').attr('class','dream-map').html(await readFile(target('scripts/dream-map.html'),'utf8'));
+    $('main').attr('class','dream-map').empty();
     screens.map={theme:'inside',html:$('body').html()};
     visibility.map={id:'map',path:'/dream-map',url:'/dream-map',access:'public',seo:'index',
-      title:'Dream Map – Explore Shared Dreams Around the World',
-      description:'Explore an interactive globe of dreams people chose to share. Browse by country or open a dream to see the details made public by its author.'};
+      title:'Dream Map – Explore Dreams Around the World',
+      description:'Explore an interactive world dream map, read illustrated dream stories, and discover how memories and culture can shape the meaning of familiar places in dreams.'};
     liveViews.push('map');
   }
 }
@@ -128,6 +129,9 @@ if (live) {
   }
   const {build}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
   if(visibility.map){
+    const $=load(screens.map.html);
+    $('main').html(mapPage(await readFile(target('scripts/dream-map.html'),'utf8')));
+    screens.map.html=$('body').html();
     await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',outfile:'public/ui/dream-map.js'});
     for(const ext of ['js','css'])await copyFile(target('node_modules/maplibre-gl/dist/maplibre-gl.'+ext),target('public/ui/assets/maplibre-gl.'+ext));
     await copyFile(target('node_modules/maplibre-gl/LICENSE.txt'),target('public/ui/assets/maplibre-license.txt'));

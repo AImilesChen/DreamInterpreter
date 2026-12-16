@@ -22,12 +22,12 @@ export async function globe({select,preview,fallback}){
 
   const container=byId('earth'),marks=byId('marks'),spin=byId('spin');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let hovered='',returning=false;
+  let hovered='',returning=false,inView=true;
   let paused=reduced.matches,points=[],selected='',active='',timer,dead=false,spinning=false;
   const home=()=>Math.log2(Math.min(container.clientWidth,container.clientHeight)*.95*Math.PI/512);
   const center=[26,25];
   const map=new lib.Map({container,center,zoom:home(),minZoom:-.2,maxZoom:4.8,
-    attributionControl:false,dragRotate:false,touchPitch:false,pitchWithRotate:false,maxPitch:0,
+    attributionControl:false,dragRotate:false,touchPitch:false,pitchWithRotate:false,maxPitch:0,cooperativeGestures:true,
     canvasContextAttributes:{antialias:true},style:{
       version:8,projection:{type:'globe'},
       sources:{earth:{type:'geojson',data:location.origin+'/map/countries.geojson',tolerance:.25},grid:{type:'geojson',data:grid()}},
@@ -63,7 +63,7 @@ export async function globe({select,preview,fallback}){
   }
   function schedule(delay=6000){
     clearTimeout(timer);
-    if(paused||inspecting()||document.hidden||dead)return;
+    if(paused||inspecting()||document.hidden||dead||!inView)return;
     timer=setTimeout(()=>{
       if(map.isMoving()||marks.contains(document.activeElement))return schedule();
       hovered='';
@@ -82,6 +82,14 @@ export async function globe({select,preview,fallback}){
     hovered='';returning=false;stop();schedule();
   },{passive:true,capture:true});
   document.addEventListener('visibilitychange',()=>{stop();schedule(500);});
+  // Save rendering work while the reader is below the globe.
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      if(inView)schedule(500);
+      else stop();
+    }).observe(container);
+  }
   function label(){
     const play=paused||inspecting();
     spin.classList.toggle('play',play);
