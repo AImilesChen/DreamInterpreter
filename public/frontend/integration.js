@@ -4,6 +4,7 @@ import {connectEditor, connectResult} from './integration-reading.js';
 import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
 import {connectBilling} from './integration-billing.js';
 import {connectGallery} from './gallery.js';
+import {getAnalyticsChoice,saveAnalyticsChoice} from './analytics.js';
 
 const accountScreens = new Set(['signin','save-signin','sent','save-sent']);
 const journalScreens = new Set(['journal','journal-empty','journal-none','deleted','entry','edit-entry','delete-entry','new','account-privacy','delete-account']);
@@ -139,21 +140,26 @@ function wireContact({id,go,state}) {
 
 function wirePreferences({id,go,state}) {
   if (id === 'cookie-confirm') {
-    const choice = localStorage.getItem('dreaminterpretation.analyticsPreference');
+    const choice = getAnalyticsChoice();
     if (!['allow','reject'].includes(choice)) return go('cookies', {}, true);
     select('main p').textContent = choice === 'allow'
-      ? state.mode==='production' ? 'Preference saved. Optional analytics are currently off.' : 'Analytics allowed. No analytics run in this preview.'
+      ? state.mode==='production' ? 'Analytics are allowed on public articles. You can change your choice at any time.' : 'Analytics allowed. No analytics run in this preview.'
       : 'Optional analytics are off. You can change this choice at any time.';
     return;
   }
   if (id !== 'cookies') return;
-  const name = 'dreaminterpretation.analyticsPreference';
+  const choice=getAnalyticsChoice();
   select('main').querySelectorAll('[data-target=cookie-confirm]').forEach((option, i) => {
     const value = i === 0 ? 'allow' : 'reject';
-    if (localStorage.getItem(name) === value) option.textContent += ' · current';
+    if (choice === value) option.textContent += ' · current';
+    if (navigator.globalPrivacyControl && value==='allow') {
+      option.hidden=true;
+      select('main p').append(' Your browser’s Global Privacy Control keeps analytics off.');
+      return;
+    }
     option.addEventListener('click', event => {
       event.preventDefault();
-      localStorage.setItem(name, value);
+      if(!saveAnalyticsChoice(value))return note(select('main'),'This browser could not save your choice. Analytics remain off.','bad');
       go('cookie-confirm');
     });
   });

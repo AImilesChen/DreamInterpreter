@@ -61,7 +61,8 @@ export default async function Page(props) {
   const fixture = demoEnabled && query.fixture === '1';
   return (
     <div className={'app-screen ' + (id === 'cookies' || id === 'cookie-confirm' ? 'inside' : screen.theme)}
-      data-ga={indexingEnabled && !query.view && route.seo === 'index' && !(path.startsWith('/dream-dictionary') && Object.keys(query).length) ? process.env.DREAM_GA4_ID : undefined}
+      data-ga={productionBuild && indexingEnabled && route.seo==='index' && !Object.keys(query).length &&
+        (entry || /^\/dream-(scenarios|themes|emotions|guides)\//.test(path)) ? 'G-GJXQEL24W3' : undefined}
       data-dictionary-entry={entry?.slug}
       data-screen={id} data-route={path} data-access={route.access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
