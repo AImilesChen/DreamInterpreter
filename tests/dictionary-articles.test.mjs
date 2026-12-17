@@ -4,6 +4,7 @@ import {load} from 'cheerio';
 import {bySlug,directory} from '../backend/dictionary.mjs';
 import {articles} from '../content/dictionary-articles.mjs';
 import {personalBelongingsArticles} from '../content/dictionary-articles-05.mjs';
+import {bodyArticles} from '../content/dictionary-articles-06.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {symbolPage,symbolHint} from '../lib/dictionary-pages.mjs';
 
@@ -81,9 +82,12 @@ test('story cards reference real reports once per page with a matching cover and
   for(const slug of [...batch,'spaceship'])assert.ok(articles.get(slug).cases.length,slug);
 });
 
-test('personal belongings show a dedicated symbol image alongside six complete readings',()=>{
-  const subjects=Object.entries(personalBelongingsArticles);
-  assert.equal(subjects.length,24);
+for(const [group,expected,items] of [
+  ['personal belongings',24,personalBelongingsArticles],
+  ['body',25,bodyArticles],
+]) test(group+' entries show a dedicated symbol image alongside six complete readings',()=>{
+  const subjects=Object.entries(items);
+  assert.equal(subjects.length,expected);
   for(const [slug,article] of subjects){
     const entry=bySlug.get(slug),$=render(slug,{}),cover=$('.flight-cover img');
     assert.equal(cover.attr('src'),'/dictionary-symbols/hero/'+slug+'.webp',slug);
