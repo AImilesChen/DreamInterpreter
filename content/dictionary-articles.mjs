@@ -6,6 +6,7 @@ import {homeArticles} from './dictionary-articles-04.mjs';
 import {personalBelongingsArticles} from './dictionary-articles-05.mjs';
 import {bodyArticles} from './dictionary-articles-06.mjs';
 import {plantAndMovementArticles} from './dictionary-articles-07-08.mjs';
+import {weatherAndLifeArticles} from './dictionary-articles-09-10.mjs';
 
 // Page-only editorial material. The compact dictionary API owns the core reading.
 export const articles = new Map(Object.entries({
@@ -17,6 +18,7 @@ export const articles = new Map(Object.entries({
   ...personalBelongingsArticles,
   ...bodyArticles,
   ...plantAndMovementArticles,
+  ...weatherAndLifeArticles,
   snake: {
     lead: "Did the snake make you want to step back or lean closer?",
     overview: {
