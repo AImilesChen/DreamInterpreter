@@ -83,7 +83,7 @@ export function startAnalytics(app) {
   // a sibling next to it before hydration would make React replace the page.
   const content=app.querySelector('.screen-content');
   if(!content)return;
-  (content.querySelector('[data-analytics-slot]')||content).append(panel);
+  content.append(panel);
   window.addEventListener('storage',event=>{
     if(event.key===preference&&getAnalyticsChoice())panel.remove();
   });

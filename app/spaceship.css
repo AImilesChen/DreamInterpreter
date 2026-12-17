@@ -63,8 +63,6 @@
 .flight #reflection p {font-size:16px}
 .flight #questions {margin-top:42px}
 .flight #questions summary {font-size:18px;text-align:left}
-.flight [data-analytics-slot] .analytics-choice {position:static;transform:none;width:100%;margin:4px 0 24px;box-shadow:none}
-.flight .analytics-choice p {font-size:14px;line-height:1.5;margin:0}
 @media(min-width:741px) {
   .flight-art {mask-image:linear-gradient(90deg,transparent 1%,#000 22%,#000 93%,transparent)}
   .flight-copy p {max-width:min(480px,91%)}
