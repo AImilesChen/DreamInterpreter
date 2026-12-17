@@ -1,4 +1,5 @@
 import {bySlug} from '../backend/dictionary.mjs';
+import {expandedDictionaryArticle} from './expanded-dictionary-article.mjs';
 
 export const homeArticles = {};
 
@@ -16,32 +17,10 @@ const coverDescriptions = {
 };
 
 function addHomeArticle(slug, content) {
-  const entry = bySlug.get(slug);
-  const {overview, scenarios, details, life, stories, ...article} = content;
-  homeArticles[slug] = {
-    ...article,
+  homeArticles[slug] = expandedDictionaryArticle(bySlug.get(slug),{
+    ...content,
     coverAlt: coverDescriptions[slug],
-    scenarioLink: 'Find your dream scenario',
-    overview: {
-      heading: overview[0],
-      paragraphs: article.intro
-        ? [entry.meaning + ' ' + overview[1], ...overview.slice(2)]
-        : overview.slice(1),
-    },
-    titles: scenarios.map(([title]) => title),
-    scenes: scenarios.map(([, reading], index) => {
-      const original = entry.scenes[index];
-      return original ? original + ' ' + reading : reading;
-    }),
-    details: {
-      heading: details[0],
-      columns: ['Dream detail', 'One possible reading', 'A question to consider'],
-      rows: details.slice(1),
-    },
-    life: {heading: life[0], sections: life.slice(1)},
-    dreams: stories?.[0],
-    cases: stories?.slice(1) ?? [],
-  };
+  });
 }
 
 addHomeArticle('garden', {

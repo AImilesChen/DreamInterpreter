@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {bySlug,directory} from '../backend/dictionary.mjs';
 import {articles} from '../content/dictionary-articles.mjs';
+import {personalBelongingsArticles} from '../content/dictionary-articles-05.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {symbolPage,symbolHint} from '../lib/dictionary-pages.mjs';
 
@@ -67,7 +68,7 @@ test('story cards reference real reports once per page with a matching cover and
     const links=$('.flight-cards a').toArray();
     assert.equal(links.length,article.cases.length);
     assert.equal(new Set(links.map(a=>$(a).attr('href'))).size,links.length);
-    if(links.length)assert.ok(links.some(a=>$(a).attr('href')===$('.flight-art').attr('href')));
+    if(links.length && !article.coverAlt)assert.ok(links.some(a=>$(a).attr('href')===$('.flight-art').attr('href')));
     for(const link of links){
       const id=$(link).attr('href').split('/').pop();
       assert.ok($(link).text().includes(reports[id].title));
@@ -78,6 +79,24 @@ test('story cards reference real reports once per page with a matching cover and
   assert.deepEqual(articles.get('water').cases.map(([id])=>id),['window','lotus','koi']);
   assert.equal(render('teeth',{})('#dreams,.flight-art,[href="#dreams"]').length,0);
   for(const slug of [...batch,'spaceship'])assert.ok(articles.get(slug).cases.length,slug);
+});
+
+test('personal belongings show a dedicated symbol image alongside six complete readings',()=>{
+  const subjects=Object.entries(personalBelongingsArticles);
+  assert.equal(subjects.length,24);
+  for(const [slug,article] of subjects){
+    const entry=bySlug.get(slug),$=render(slug,{}),cover=$('.flight-cover img');
+    assert.equal(cover.attr('src'),'/dictionary-symbols/hero/'+slug+'.webp',slug);
+    assert.equal(cover.attr('alt'),article.coverAlt,slug);
+    assert.equal($('.flight-hero.text-only,.flight-art').length,0,slug);
+    assert.equal($('.flight-links a[href="#scenes"]').length,1,slug);
+    assert.equal(new Set($('.flight-scenes h3').toArray().map(h=>$(h).text())).size,6,slug);
+    for(const scene of $('.flight-scenes p').toArray())assert.ok($(scene).text().trim().split(/\s+/).length>=40,slug);
+    for(const text of [entry.meaning,...entry.scenes,entry.question])assert.ok($('article').text().includes(text),slug);
+    assert.equal($('#details tbody tr').length,4,slug);
+    assert.equal($('#waking-life h3').length,3,slug);
+    assert.equal($('#questions details').length,4,slug);
+  }
 });
 
 test('each new story links back to its symbol with a distinct reading and a practical close',()=>{
