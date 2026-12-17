@@ -2,6 +2,7 @@ import {batchTwo} from './dictionary-articles-02.mjs';
 import landscapesA from './dictionary-articles-03a.mjs';
 import landscapesB from './dictionary-articles-03b.mjs';
 import landscapesC from './dictionary-articles-03c.mjs';
+import {homeArticles} from './dictionary-articles-04.mjs';
 
 // Page-only editorial material. The compact dictionary API owns the core reading.
 export const articles = new Map(Object.entries({
@@ -9,6 +10,7 @@ export const articles = new Map(Object.entries({
   ...landscapesA,
   ...landscapesB,
   ...landscapesC,
+  ...homeArticles,
   snake: {
     lead: "Did the snake make you want to step back or lean closer?",
     overview: {

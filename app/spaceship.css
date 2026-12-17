@@ -25,14 +25,15 @@
 .flight-hero.text-only .flight-copy {width:min(100%,780px);margin:auto}
 .flight-hero.text-only p {max-width:680px}
 .flight-hero.text-only br {display:none}
-.flight-art {position:absolute;inset:0 0 0 auto;width:55%;color:#f2e9ce;text-decoration:none;z-index:-1}
+.flight-art,.flight-cover {position:absolute;inset:0 0 0 auto;width:55%;color:#f2e9ce;text-decoration:none;z-index:-1}
 .flight-art img,.flight-cover img {display:block;width:100%;height:100%;object-fit:cover}
 .flight-art img {mask-image:radial-gradient(ellipse 54% 59% at 56% 50%,#000 56%,transparent 99%)}
-.flight-art>span,.flight-cover>span {
+.flight-cover img {mask-image:radial-gradient(ellipse 55% 62% at 57% 51%,#000 60%,transparent 100%)}
+.flight-art>span {
   position:absolute;bottom:8%;right:8%;font-size:14px;color:var(--moon);
   background:#081425cf;border:1px solid #8292aa88;border-radius:24px;padding:6px 14px
 }
-.flight-art:hover>span,.flight-cover:hover>span {border-color:var(--moon)}
+.flight-art:hover>span {border-color:var(--moon)}
 .flight-links {display:flex;align-items:center;gap:12px 26px;flex-wrap:wrap;margin-top:28px;pointer-events:auto}
 .flight-links>a+a {font-size:16px;line-height:44px;text-decoration:none;color:var(--moon)}
 .flight #scenes {padding:36px 0 40px;border-block:1px solid var(--line)}
@@ -83,8 +84,9 @@
   .flight .flight-copy h1 {margin:9px 0 6px;font-size:clamp(36px,9.25vw,48px)}
   .flight nav.flight-kicker {gap:10px}
   .flight .flight-kicker,.flight nav.flight-kicker a {font-size:11px}
-  .flight-art {position:relative;inset:auto;width:100%;height:clamp(188px,57vw,300px);order:1;z-index:0}
+  .flight-art,.flight-cover {position:relative;inset:auto;width:100%;height:clamp(188px,57vw,300px);order:1;z-index:0}
   .flight-art img {mask-image:radial-gradient(ellipse 55% 55% at 50% 50%,black 59%,transparent 100%)}
+  .flight-cover img {mask-image:radial-gradient(ellipse 58% 63% at 50% 50%,#000 62%,transparent 100%)}
   .flight-art>span {font-size:12px;right:0;bottom:8px;padding:4px 10px}
   .flight-copy p {order:0;max-width:none;margin:8px 0 14px;font-size:17px}
   .flight-links {order:0;margin:0 0 8px;justify-content:space-between}
