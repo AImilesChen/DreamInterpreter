@@ -63,8 +63,7 @@ const tasks=entries.map(entry=>async()=>{
   assert.match($('meta[name=robots]').attr('content'),entry.noindex?/^noindex/:/^index/,path);
   const schema=JSON.parse($('script[type="application/ld+json"]').first().html());
   assert.equal(schema['@graph'][0].name,entry.title,path);
-  for(const paragraph of [entry.meaning,...entry.scenes,entry.question])
-    assert.ok($('article').text().includes(paragraph),path);
+  assert.ok($('article').text().includes(entry.question),path);
   for(const slug of entry.related){
     assert.ok($('article a[href="'+base+'/'+slug+'"]').length,path+' -> '+slug);
     links++;
@@ -73,6 +72,7 @@ const tasks=entries.map(entry=>async()=>{
   if(article){
     assert.equal($('article a[href="/?symbol='+entry.slug+'#interpret"]').length,2,path);
     assert.equal($('.flight-scenes h3').length,article.titles.length,path);
+    assert.deepEqual($('.flight-scenes p').toArray().map(p=>$(p).text()),article.scenes??entry.scenes,path);
     assert.equal($('#questions details').length,article.faq.length,path);
     assert.deepEqual($('.flight-cards a').toArray().map(a=>$(a).attr('href')),article.cases.map(([id])=>'/dream-art/'+id),path);
     assert.equal($('#dreams').length,article.cases.length?1:0,path);
@@ -86,10 +86,16 @@ const tasks=entries.map(entry=>async()=>{
       assert.ok(detail('.dream-reading h3').length>=4,path);
     }
   }else{
+    for(const paragraph of [entry.meaning,...entry.scenes]){
+      assert.ok($('article').text().includes(paragraph),path);
+    }
     assert.equal($('article a[href="/#interpret"]').length,1,path);
     assert.ok($('article a[href="/dream-art?symbol='+entry.slug+'"]').length,path);
   }
-  assert.equal(JSON.parse(await get('/api/dictionary/'+entry.slug)).slug,entry.slug);
+  const api=JSON.parse(await get('/api/dictionary/'+entry.slug));
+  assert.equal(api.slug,entry.slug);
+  assert.equal(api.meaning,entry.meaning,path);
+  assert.deepEqual(api.scenes,entry.scenes,path);
 });
 for(const [alias,slug] of aliases)tasks.push(async()=>{
   const r=await fetch(root+base+'/'+alias,{redirect:'manual'});

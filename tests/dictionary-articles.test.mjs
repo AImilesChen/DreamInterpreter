@@ -5,6 +5,7 @@ import {bySlug,directory} from '../backend/dictionary.mjs';
 import {articles} from '../content/dictionary-articles.mjs';
 import {personalBelongingsArticles} from '../content/dictionary-articles-05.mjs';
 import {bodyArticles} from '../content/dictionary-articles-06.mjs';
+import {plantAndMovementArticles} from '../content/dictionary-articles-07-08.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {symbolPage,symbolHint} from '../lib/dictionary-pages.mjs';
 
@@ -85,6 +86,7 @@ test('story cards reference real reports once per page with a matching cover and
 for(const [group,expected,items] of [
   ['personal belongings',24,personalBelongingsArticles],
   ['body',25,bodyArticles],
+  ['plants and movement',48,plantAndMovementArticles],
 ]) test(group+' entries show a dedicated symbol image alongside six complete readings',()=>{
   const subjects=Object.entries(items);
   assert.equal(subjects.length,expected);
@@ -96,7 +98,16 @@ for(const [group,expected,items] of [
     assert.equal($('.flight-links a[href="#scenes"]').length,1,slug);
     assert.equal(new Set($('.flight-scenes h3').toArray().map(h=>$(h).text())).size,6,slug);
     for(const scene of $('.flight-scenes p').toArray())assert.ok($(scene).text().trim().split(/\s+/).length>=40,slug);
-    for(const text of [entry.meaning,...entry.scenes,entry.question])assert.ok($('article').text().includes(text),slug);
+    assert.deepEqual($('.flight-scenes p').toArray().map(p=>$(p).text()),article.scenes,slug);
+    if(items===plantAndMovementArticles){
+      const overview=$('.reading-overview p').toArray().map(p=>$(p).text());
+      assert.deepEqual(overview,article.overview.paragraphs.map(p=>p.replaceAll('**','')),slug);
+      assert.equal(overview.length,3,slug);
+      assert.ok(overview.every(p=>!p.includes(entry.meaning)),slug);
+    }else{
+      for(const text of [entry.meaning,...entry.scenes])assert.ok($('article').text().includes(text),slug);
+    }
+    assert.equal($('#reflection h2').text(),entry.question,slug);
     assert.equal($('#details tbody tr').length,4,slug);
     assert.equal($('#waking-life h3').length,3,slug);
     assert.equal($('#questions details').length,4,slug);

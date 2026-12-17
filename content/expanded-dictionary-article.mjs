@@ -1,19 +1,19 @@
 // Extend a published entry without overwriting the concise dictionary API reading.
-export function expandedDictionaryArticle(entry, content) {
+export function expandedDictionaryArticle(entry, content, {includeDictionaryText=true}={}) {
   const {overview, scenarios, details, life, stories, ...article}=content;
   return {
     ...article,
     scenarioLink: 'Find your dream scenario',
     overview: {
       heading: overview[0],
-      paragraphs: article.intro
+      paragraphs: includeDictionaryText && article.intro
         ? [entry.meaning + ' ' + overview[1], ...overview.slice(2)]
         : overview.slice(1),
     },
     titles: scenarios.map(([title])=>title),
     scenes: scenarios.map(([,reading],index)=>{
       const original=entry.scenes[index];
-      return original ? original+' '+reading : reading;
+      return includeDictionaryText && original ? original+' '+reading : reading;
     }),
     details: {
       heading: details[0],
