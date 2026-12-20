@@ -2,13 +2,14 @@
 export function prepareHome($, routes, {map,checkout}) {
   $('.hero').addClass('home-hero');
   $('.subtitle').text('Discover what your dreams might mean and turn them into art.');
-  $('.notice').html('Free preview<small>Your first full reading and image are free with Google sign-in. No card required.</small>')
+  $('.notice').html('Free dictionary preview<small>Your first full reading and image are free with Google sign-in. No card required.</small>')
     .insertAfter('.subtitle');
   $('#dream').before(`<span class="dream-privacy"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Private unless you share it</span>`);
   $('#interpret label[for=dream]').addClass('dream-label').text('Your dream');
   $('.dream-label,.dream-privacy').wrapAll('<div class="dream-label-row"></div>');
   $('#example span').text('View sample');
-  $('#interpret [type=submit]').contents().last().replaceWith('Agree & preview');
+  $('#deepseek-consent').attr('hidden','');
+  $('#interpret [type=submit]').removeAttr('aria-describedby').contents().last().replaceWith('Preview dream');
   $('#hint').text('Skip names and sensitive details.');
   const sample=new URL(routes.result.url,'https://dreaminterpretation.online');
   sample.searchParams.set('example','train');
@@ -29,7 +30,7 @@ export function prepareHome($, routes, {map,checkout}) {
   steps.find('a.button').contents().last().replaceWith('Start a reading');
   const instructions=[
     ['Describe your dream','A single scene is enough. Include what changed and how you felt.'],
-    ['Explore the symbols','Preview your reading, then sign in with Google to read your first full interpretation for free.'],
+    ['Explore the symbols','Explore dictionary clues in this tab. Sign in with Google for your first full AI reading.'],
     ['Create a picture or save a note','Illustrate the scene or add a reflection to your <a href="/account?view=journal">private journal</a>. Sharing is optional.']
   ];
   steps.find('.step').each((i,step)=>{
@@ -76,13 +77,13 @@ export function prepareHome($, routes, {map,checkout}) {
     <img loading="lazy" alt="" width="720" height="480" src="/ui/assets/world.webp"></section>`);
   faq.find('details').each((_,el)=>{
     const title=$(el).find('summary').text();
-    if(title.includes('for free'))$(el).find('p').text('Yes. Preview your reading for free. Sign in with Google to get your first full interpretation and image without a card.');
+    if(title.includes('for free'))$(el).find('p').text('Yes. Start with a free dictionary preview in your browser. Sign in with Google to get your first full interpretation and image without a card.');
     if(title.includes('Who can see'))$(el).find('p').prepend('Your dream is private unless you choose to share it. ');
   });
   if(checkout){
     const membership=faq.find('details').first().clone();
     membership.find('summary').contents().first().replaceWith('What happens after my free reading?');
-    membership.find('p').html('You can preview a second reading before deciding whether to subscribe. Both <a href="/subscription">membership plans</a> include 30 readings and 30 images per month. Your journal and the dictionary remain free.');
+    membership.find('p').html('You can preview one more dream for free. Subscribe to finish it using one monthly reading. Deleting a dream or letting it expire won’t reset the free allowance. Both <a href="/subscription">membership plans</a> include 30 readings and 30 images per month. Your journal and the dictionary remain free.');
     faq.find('details').first().after(membership);
   }
   $('footer [data-target=plans]').before('<a href="/dream-dictionary">Dictionary</a>');

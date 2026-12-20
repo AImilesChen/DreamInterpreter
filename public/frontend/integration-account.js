@@ -4,6 +4,7 @@ import {api, resource, tab, startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
 import {sharingButton,showEntrySharing} from './gallery.js';
 import {connectArt} from './integration-art.js';
+import {showAccount} from './account-dashboard.js';
 
 function submit(form, action) {
   form.addEventListener('submit', async event => {
@@ -58,23 +59,7 @@ export async function connectGoogle({state,go,query,url}) {
 
     if (billingNext) return go(billingNext,{},true);
     if (openJournal) return go('journal',{},true);
-    const panel=element('section',undefined,'account-panel');
-    const signout=element('button','Sign out','button');
-    const available=state.allowance.remaining>0;
-    panel.append(element('h1','Your account'),element('p','Signed in with Google','lead'),element('p',state.account.email,'account-email'),
-      element('p',state.allowance.limit>1?state.allowance.remaining+' of '+state.allowance.limit+' readings left this month.':
-        available?'You have one free reading available.':'Your free reading has been used.'));
-    const actions=element('div',undefined,'row');
-    actions.append(link(url('journal'),'Dream Journal','button gold'));
-    if(state.services.art)actions.append(link('/dream-art?tab=mine','My artwork','button'));
-    if(state.canReviewArt)actions.append(link('/dream-art?tab=review','Review artwork ('+state.galleryQueue.pending+')','button'),link('/dream-art?tab=review&queue=reports','Reports ('+state.galleryQueue.reports+')','button'));
-    if(state.services.stripe)actions.append(link(url('billing'),'Billing','button'));
-    if (tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
-      actions.append(link('/dream-interpretation?view=result','View your reading','button'));
-    } else if (available) actions.append(link('/#interpret','Interpret my dream','button'));
-    actions.append(signout);
-    panel.append(actions);
-    main.replaceChildren(panel,link('/contact?view=contact-privacy','Privacy and account requests','account-legal'));
+    const signout=showAccount(main,state,url);
     signout.addEventListener('click',async()=>{
       signout.disabled=true;
       try {
@@ -86,14 +71,14 @@ export async function connectGoogle({state,go,query,url}) {
           channel.close();
         }
         go('home',{},true);
-      } catch {signout.disabled=false;note(panel,'We could not sign you out. Please try again.','bad');}
+      } catch {signout.disabled=false;note(main,'We could not sign you out. Please try again.','bad');}
     });
     return;
   }
   const button=select('#google-login'), status=select('#login-status');
   if(intent==='interpret'){
-    main.querySelector('h1').textContent='Sign in for another reading';
-    main.querySelector('.lead').textContent='Preview your next dream before you choose a membership.';
+    main.querySelector('h1').textContent='Sign in for your AI reading';
+    main.querySelector('.lead').textContent='Your draft stays in this tab. Sign in to check your free reading or continue with your membership.';
   }
   if (saving||returning) {
     main.querySelector('h1').textContent=returning?(checkout?'Sign in to continue to Stripe':'Sign in to return to your reading'):intent==='share'?'Sign in to preview your share':'Sign in to save';
@@ -104,7 +89,7 @@ export async function connectGoogle({state,go,query,url}) {
     back.textContent='Back to my reading';
   }
   if (!state.services.google) {
-    status.textContent='Google sign-in is temporarily unavailable. You can still use the interpreter.';
+    status.textContent='Google sign-in is temporarily unavailable. You can still explore the dictionary.';
     return;
   }
   const messages=new Map([

@@ -2,15 +2,18 @@ import {isChinese} from './deep-reading.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource,tab,startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
+import {originalCard,recentHistory,rememberReading} from './reading-history.js';
+import {consentChoice} from './reading-consent.js';
 
 const usd=cents=>'US$'+(cents/100).toFixed(2);
-export function readingOffer({state,url,go},token,art=false){
+export function readingOffer(context,token,art=false){
+  const {state,url,go}=context;
   const panel=el('section',null,'reading-offer');
   panel.setAttribute('aria-label','Membership options');
   const copy=el('div'),benefits=el('ul');
-  copy.append(el('div','Dream Interpreter','eyebrow'),el('h2',art?'Create more dream art':'Read the rest of your dream'),benefits);
+  copy.append(el('div','Dream Interpreter','eyebrow'),el('h2',art?'Create more dream art':token?'Finish your dream reading':'Keep exploring your dreams'),benefits);
   for(const text of [art?'30 dream images each month':'30 readings each month',art?'30 readings each month':'30 dream images each month','A private dream journal'])benefits.append(el('li',text));
-  if(!art)copy.append(el('small','Unlocking this reading uses one of your 30 readings. Your preview is available for 24 hours from submission.'));
+  if(!art&&token)copy.append(el('small','The full reading adds scene-by-scene insights, emotional shifts and connections to daily life. Completing this preview uses 1 reading. The preview expires 24 hours after submission.'));
   const form=el('form'),choices=el('fieldset');
   choices.append(el('legend','Choose a billing period'));
   const {annual,monthly}=state.plans;
@@ -18,7 +21,7 @@ export function readingOffer({state,url,go},token,art=false){
   const submit=el('button',null,'button gold'),terms=el('p',null,'offer-terms');
   function choose(plan){
     const {amount}=state.plans[plan];
-    submit.textContent=(state.account?'Continue to Stripe':'Sign in & continue')+' · '+usd(amount);
+    submit.textContent=(state.account?'Continue':'Sign in & continue')+' · '+usd(amount)+(plan==='annual'?' / year':' / month');
     terms.textContent='By continuing, you agree to automatic renewal at the selected price every month or year, including applicable tax. Cancel in Billing before renewal.';
   }
   const selected=tab.get('offerPlan')==='monthly'?'monthly':'annual';
@@ -28,7 +31,7 @@ export function readingOffer({state,url,go},token,art=false){
     radio.type='radio';radio.name='period';radio.value=plan;radio.checked=plan===selected;
     radio.addEventListener('change',()=>{choose(plan);tab.put('offerPlan',plan);});
     amount.textContent=annualPlan?usd(annual.amount)+' / year':usd(monthly.amount)+' / month';
-    if(annualPlan)amount.append(el('small',usd(annual.amount/12)+' / month'));
+    if(annualPlan)amount.append(el('small',usd(annual.amount/12)+' / month, billed yearly'));
     label.append(radio,el('span',annualPlan?'Yearly':'Monthly'));
     row.append(label);
     if(direct){
@@ -67,19 +70,29 @@ export function readingOffer({state,url,go},token,art=false){
       return go('signin',{next:'checkout'});
     }
     submit.disabled=true;
-    try{await openCheckout(state,plan,go,token);}
+    try{
+      if(context.item?.expiresAt && context.item.expiresAt<=Date.now())throw Error('This preview expired. Refresh to view membership options.');
+      if(token&&!art)rememberReading(context.item||{id:token});
+      await openCheckout(state,plan,go,token);
+    }
     catch(error){note(form,error.message,'bad');submit.disabled=false;}
   });
   return panel;
 }
 
-export async function previewReading(main,context,token,result){
+export async function previewReading(main,context,token,item){
+  const result=item.result;
   const {state,url}=context;
   main.classList.add('reading-preview');
   const text=el('div',null,'preview-text');
   const zh=isChinese(result.summary);
-  text.append(el('div',zh?'私人解读 · 预览':'Private reading · Preview','eyebrow'),el('h1',zh?'你的梦境解读':'Your dream interpretation'),
-    el('h2',zh?'这个梦可能意味着什么':'Possible themes'),el('p',result.summary),el('h2',zh?'梦里的关键意象':'Key symbols'),el('p',result.symbols));
+  if(!context.home){
+    text.append(el('div',zh?'私人解读 · 预览':'Private reading · Preview','eyebrow'),
+      el('h1',item.title||(zh?'你的梦境解读':'Your dream interpretation')));
+  }
+  if(item.originalDream)text.append(originalCard(item,{zh,url,heading:context.home}));
+  if(context.home)text.append(el('div',zh?'解读预览':'Reading preview','eyebrow'));
+  text.append(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'),el('p',result.summary),el('h2',zh?'梦里的关键意象':'Key symbols'),el('p',result.symbols));
   main.replaceChildren(text);
   if(!state.account){
     const panel=el('section',null,'first-reading-gate');
@@ -108,20 +121,96 @@ export async function previewReading(main,context,token,result){
     return;
   }
   if(state.allowance.limit>1&&state.account){
-    const button=el('button','Read the rest · Use 1 reading','button gold');
-    main.append(button);
+    const choice=consentChoice(state.account);
+    const button=el('button',null,'button gold');
+    const explain=el('p','I’m 18+ and agree to send my dream and its preview to DeepSeek in China to complete the reading. We’ll remember your choice in this browser. ');
+    explain.append(link('/privacy-policy','Privacy Policy'));
+    const needsConsent=()=>item.needsCompletion&&!choice.allowed();
+    function update(){
+      explain.hidden=!needsConsent();
+      button.textContent=explain.hidden?'Finish reading · 1 credit':'Agree & finish · 1 credit';
+    }
+    update();
+    const progress=el('p',null,'completion-status');
+    progress.setAttribute('role','status');
+    main.append(explain,button,progress);
     const unlock=async()=>{
       if(button.disabled)return;
+      if(needsConsent()){
+        if(explain.hidden){update();return;}
+        choice.agree();
+      }
+      tab.drop('unlockReading');
       button.disabled=true;
+      button.textContent='Completing…';
+      progress.textContent='Completing your reading. Your preview stays available while you wait.';
+      text.before(progress);
       try{
-        await api('interpretations/'+resource(token)+'/unlock','POST',{});
-        tab.drop('unlockReading');
+        await api('interpretations/'+resource(token)+'/unlock','POST',{consent:choice.allowed()||!explain.hidden,consentAccount:state.account.id});
         location.reload();
-      }catch(error){note(main,error.message,'bad');button.disabled=false;}
+      }catch(error){
+        progress.textContent=error.message;
+        button.disabled=false;update();
+      }
     };
     button.addEventListener('click',unlock);
-    if(tab.get('unlockReading')===token)await unlock();
-  }else if(state.services.stripe)main.append(readingOffer(context,token));
+    if(tab.get('unlockReading')===token && !needsConsent())void unlock();
+  }else if(state.services.stripe){
+    const offer=readingOffer({...context,item},token);
+    offer.id='membership-options';
+    main.append(offer);
+  }
   else main.append(el('p','Membership checkout is temporarily unavailable.'));
-  main.append(link(url('home'),'Back to the interpreter','back'));
+  if(!context.home)main.append(link(url('home'),'Back to the interpreter','back'));
+}
+
+export async function returnToReading(form,context){
+  const {state,url}=context;
+  const container=el('section',null,'read return-reading');
+  container.id='interpret';
+  const hero=form.closest('.home-hero');
+  const heading=hero.querySelector('.center h1');
+  const info=hero.querySelector('.notice');
+  hero.classList.add('returning-reader');
+  hero.querySelector('.subtitle').hidden=true;
+  heading.textContent=state.previewPending?'Preparing your preview':'Your dream readings';
+  info.textContent=state.previewPending?'Check back in a moment.':'You’ve used your free reading and preview. ';
+  if(!state.previewPending && state.services.stripe)info.append(link('#membership-options','View plans'));
+  const report=el('div',null,'returned-report');
+  container.append(report);
+  form.replaceWith(container);
+  if(state.previewPending){
+    report.append(link('/#interpret','Check status','button gold'));
+    report.firstChild.onclick=e=>{e.preventDefault();location.reload();};
+    return;
+  }
+  let current;
+  if(state.previewId){
+    try{
+      current=await api('interpretations/'+resource(state.previewId));
+      if(current.locked && current.status==='ready'){
+        await previewReading(report,{...context,home:true},current.id,current);
+      }else {location.reload();return;}
+    }catch(err){
+      if(err.status!==404){note(report,'Your preview could not load. Refresh to try again.','bad');return;}
+    }
+  }
+  if(!current){
+    report.append(el('p','Your preview is no longer available. Your saved dreams are still in your journal.'));
+    if(state.services.stripe){
+      const offer=readingOffer(context,null);
+      offer.id='membership-options';
+      report.append(offer);
+    }else report.append(el('p','Membership checkout is temporarily unavailable.'));
+  }
+  const row=el('div',null,'return-links');
+  row.append(link(url('journal'),'Open journal'),link('/dream-dictionary','Explore the dictionary'));
+  const choice=consentChoice(state.account);
+  if(choice.allowed()){
+    const withdraw=el('button','Withdraw AI consent','consent-settings');
+    withdraw.onclick=()=>{choice.withdraw();withdraw.replaceWith(el('span','Consent withdrawn'));};
+    row.append(withdraw);
+  }
+  container.append(row);
+  void recentHistory(container,url,current?.id);
 }

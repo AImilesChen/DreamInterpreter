@@ -138,11 +138,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const used = (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
     const images=art ? await art.balance(identity) : null;
     const previewEnabled=production && Boolean(stripe) && Boolean(identity.account) && quota.limit===1 && used>0;
-    const preview=previewEnabled && await db.one(`SELECT id,expires_at,status FROM interpretations WHERE quota_key LIKE 'preview:%'
+    const preview=(previewEnabled||quota.limit>1) && await db.one(`SELECT id,expires_at,status FROM interpretations WHERE quota_key LIKE 'preview:%'
       AND account_id=? AND status IN ('processing','ready') ORDER BY created_at DESC LIMIT 1`,identity.account.id);
     const previewAvailable=previewEnabled&&!preview;
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
-      previewAvailable,previewId:preview?.status==='ready'&&preview.expires_at>time?preview.id:null,imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
+      previewAvailable,previewPending:preview?.status==='processing',previewId:preview?.status==='ready'&&preview.expires_at>time?preview.id:null,imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
       galleryQueue:gallery?.canReview(identity)?await gallery.counts(identity):undefined,
       agreementVersion,currency:'USD',plans,membership:membershipView(plan),
       allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
@@ -171,7 +171,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       else if(!failure||['TimeoutError','AbortError','provider_http_504'].includes(failure))reason='timed_out';
       else reason='temporarily_unavailable';
     }
-    return {id:row.id,status:row.status,expiresAt:row.expires_at,result,locked,signInRequired,
+    return {id:row.id,status:row.status,createdAt:row.created_at,expiresAt:row.expires_at,result,locked,signInRequired,
       savedId:row.saved_entry_id,model:row.model,canRetry:row.status==='failed',reason};
   }
   async function interpret(identity,payload) {
@@ -195,7 +195,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     const time = now();
     const quota = await allowance(identity,time,await planRow(identity));
-    const preview=production && stripe && payload.preview===true && quota.limit===1;
+    if(production && payload.preview===true){
+      // A stale preview form must never consume a paid credit after checkout in another tab.
+      assert(stripe && quota.limit===1,409,'preview_changed','Your reading options have changed. Refresh before submitting again.');
+    }
+    const preview=production && payload.preview===true;
     const filter = quotaFilter(identity,quota);
     if(preview){
       accountId(identity);
@@ -235,7 +239,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       throw new ApiError(409,quota.limit===1?'free_used':'allowance_exhausted','No interpretations are available.');
     }
     let output;
-    try {output = await model(dream);}
+    try {output = await model(dream,{preview:Boolean(preview)});}
     catch (error) {
       // Keep only a bounded failure category for operations, never an exception or response body.
       const failure = error instanceof ApiError && /^(provider_http_[1-5]\d\d|model_(invalid|incomplete|unavailable))$/.test(error.code)
@@ -334,20 +338,110 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     return getEntry(identity,id);
   }
-  async function unlock(identity,id) {
+  async function recentReadings(identity) {
+    const owner=accountId(identity);
+    const rows=await db.all(`SELECT id,created_at,expires_at,saved_entry_id,quota_key,json_extract(output,'$.title') AS title
+      FROM interpretations WHERE account_id=? AND status='ready' AND output IS NOT NULL
+      AND (expires_at IS NULL OR expires_at>?) ORDER BY created_at DESC LIMIT 12`,owner,now());
+    return rows.map(r=>({id:r.id,title:r.title,createdAt:r.created_at,expiresAt:r.expires_at,
+      savedId:r.saved_entry_id,locked:r.quota_key.startsWith('preview:')}));
+  }
+  // Only the signed-in dashboard needs excerpts. Keep the lightweight history
+  // feed and public pages free of dream text, and fetch image bytes separately.
+  async function accountReadings(identity,before=null) {
+    const owner=accountId(identity),time=now(),size=6;
+    const cursor=before===null?[]:[key(before),owner];
+    const image=art?`CASE WHEN i.saved_entry_id IS NOT NULL THEN
+      (SELECT a.id FROM dream_art a WHERE a.entry_id=i.saved_entry_id AND a.account_id=i.account_id
+        AND a.status='ready' AND a.image_data IS NOT NULL ORDER BY a.created_at DESC,a.id DESC LIMIT 1)
+      ELSE (SELECT g.id FROM guest_art g WHERE g.reading_id=i.id AND g.status='ready' AND g.image_data IS NOT NULL
+        ORDER BY g.created_at DESC,g.id DESC LIMIT 1) END`:'NULL';
+    const rows=await db.all(`SELECT i.id,i.created_at,i.expires_at,i.saved_entry_id,i.quota_key LIKE 'preview:%' AS locked,
+      json_extract(i.output,'$.title') AS title,substr(i.dream,1,161) AS snippet,${image} AS artwork
+      FROM interpretations i WHERE i.account_id=? AND i.status='ready' AND i.output IS NOT NULL
+      AND (i.expires_at IS NULL OR i.expires_at>?)
+      ${cursor.length?`AND (i.quota_key LIKE 'preview:%',i.created_at,i.id) <
+        (SELECT quota_key LIKE 'preview:%',created_at,id FROM interpretations WHERE id=? AND account_id=?)`:''}
+      ORDER BY locked DESC,i.created_at DESC,i.id DESC LIMIT ?`,owner,time,...cursor,size+1);
+    const items=rows.slice(0,size).map(r=>{
+      const chars=Array.from(r.snippet);
+      return {id:r.id,createdAt:r.created_at,expiresAt:r.expires_at,title:r.title,
+        excerpt:chars.slice(0,160).join('').trim()+(chars.length>160?'…':''),
+        savedId:r.saved_entry_id,locked:!!r.locked,artId:r.artwork};
+    });
+    return {owner,items,next:rows.length>size?items.at(-1).id:null};
+  }
+  async function deleteReading(identity,id) {
     const owner=accountId(identity);
     const row=await find(identity,id);
+    assert(row.account_id===owner && !row.saved_entry_id && row.status==='ready',409,'saved_reading','Manage saved dreams in your journal.');
+    // Keep a blank quota record, never restore the preview by deleting its text.
+    const time=now();
+    const cleared=await db.batch([
+      [`UPDATE interpretations SET dream='',output=NULL,expires_at=? WHERE id=? AND account_id=? AND saved_entry_id IS NULL
+        AND status='ready' AND expires_at>? AND NOT EXISTS (SELECT 1 FROM interpretations WHERE client_key LIKE ? AND status='processing')`,
+        time,id,owner,time,'finish:'+id+':%'],
+      [`DELETE FROM guest_art WHERE reading_id=? AND EXISTS (SELECT 1 FROM interpretations WHERE id=? AND account_id=? AND output IS NULL)`,id,id,owner],
+    ]);
+    assert(cleared[0].meta.changes,409,'busy','Please refresh and try again when the reading is ready.');
+  }
+  async function unlock(identity,id,body={}) {
+    const owner=accountId(identity);
+    const time=now();
+    await db.exec(...expireProcessing(time));
+    const row=await find(identity,id);
     if(!row.quota_key.startsWith('preview:'))return resultView(row,identity);
-    const time=now(),quota=await allowance(identity,time,await planRow(identity));
+    const quota=await allowance(identity,time,await planRow(identity));
     assert(quota.limit>1,402,'subscription_required','An active membership is required to finish this reading.');
-    await db.exec(`UPDATE interpretations SET quota_key=? WHERE id=? AND account_id=? AND status='ready'
-      AND expires_at>? AND quota_key LIKE 'preview:%'
+    assert(row.status==='ready' && row.output && row.account_id===owner,409,'result_pending','Your preview is not ready.');
+    const opening=JSON.parse(row.output);
+    const staged=opening.stage==='opening';
+    if(staged){
+      assert(model,503,'ai_unavailable','AI readings are temporarily unavailable.');
+      assert(body.consent===true && body.consentAccount===owner,400,'consent_required','Confirm AI processing before completing this reading.');
+    }
+    // Hold a monthly credit without changing the original preview. Only one
+    // continuation can run, including simultaneous Stripe returns from two tabs.
+    const ticket=newId(),prefix='finish:'+id+':',today=Math.floor(time/day)*day;
+    const reserved=await db.exec(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
+      SELECT ?,?,?,?,?,'processing','',?,? WHERE EXISTS(SELECT 1 FROM interpretations WHERE id=? AND account_id=?
+      AND quota_key LIKE 'preview:%' AND status='ready' AND expires_at>?)
+      AND NOT EXISTS(SELECT 1 FROM interpretations WHERE account_id=? AND client_key LIKE ? AND status='processing')
       AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)
-      AND (SELECT count(*) FROM interpretations WHERE quota_key=? AND status IN ('processing','ready'))<?`,
-      quota.key,id,owner,time,owner,time,quota.key,quota.limit);
-    const result=resultView(await find(identity,id),identity);
-    assert(!result.locked,409,'allowance_exhausted','Check your membership and remaining readings.');
-    return result;
+      AND (SELECT count(*) FROM interpretations WHERE quota_key=? AND status IN ('processing','ready'))<?
+      AND (?=0 OR ((SELECT count(*) FROM interpretations WHERE created_at>=?)<? AND
+        (SELECT count(*) FROM interpretations WHERE account_id=? AND client_key LIKE ? AND created_at>?)<3))`,
+      ticket,prefix+ticket,identity.visitor,owner,quota.key,time,time+day,id,owner,time,owner,prefix+'%',owner,time,
+      quota.key,quota.limit,Number(staged),today,dailyLimit,owner,prefix+'%',time-minute);
+    if(!reserved){
+      const current=resultView(await find(identity,id),identity);
+      if(!current.locked)return current;
+      throw new ApiError(409,'unlock_unavailable','Check whether your reading is already being completed or your allowance is used. Try again later.');
+    }
+    try {
+      const full=staged?await model(row.dream,{opening}):null;
+      if(staged)assert(full?.result?.version===2 && full.result.chapters?.length,502,'model_invalid','Incomplete report.');
+      const end=now();
+      // Swap the reservation for the completed reading and preserve an expired,
+      // content-free preview marker, even if the membership subsequently ends.
+      const updates=await db.batch([
+        [`UPDATE interpretations SET quota_key=?,output=?,model=?,usage=? WHERE id=? AND account_id=? AND status='ready'
+          AND expires_at>? AND quota_key LIKE 'preview:%'
+          AND EXISTS(SELECT 1 FROM interpretations WHERE id=? AND status='processing')
+          AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)`,
+          quota.key,full?JSON.stringify(full.result):row.output,full?.model??row.model,
+          full?JSON.stringify({opening:row.usage?JSON.parse(row.usage):null,completion:full.usage}):row.usage,
+          id,owner,end,ticket,owner,end],
+        [`UPDATE interpretations SET quota_key=?,status='ready',expires_at=? WHERE id=? AND status='processing' AND EXISTS
+          (SELECT 1 FROM interpretations WHERE id=? AND account_id=? AND quota_key=? AND status='ready')`,
+          row.quota_key,end,ticket,id,owner,quota.key],
+      ]);
+      assert(updates[0].meta.changes,409,'unlock_changed','Refresh to check your reading.');
+    }catch(error){
+      await db.exec("UPDATE interpretations SET status='failed' WHERE id=? AND status='processing'",ticket);
+      throw new ApiError(503,'completion_failed','Your full reading could not be completed. No credit was used. Check your preview and retry.');
+    }
+    return resultView(await find(identity,id),identity);
   }
   async function saveResult(identity,id) {
     const owner = accountId(identity);
@@ -415,13 +509,17 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,recentReadings,accountReadings,deleteReading,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);
       const result=resultView(row,identity);
       if(art&&!result.locked&&!result.savedId)result.temporaryArt=await art.temporary(identity,id);
-      if (row.saved_entry_id && row.account_id && row.account_id===identity.account?.id) result.originalDream=row.dream;
+      if(row.status==='ready' && row.account_id && row.account_id===identity.account?.id){
+        result.originalDream=row.dream;
+        result.title=result.result?.title||JSON.parse(row.output)?.title;
+        result.needsCompletion=result.locked && JSON.parse(row.output)?.stage==='opening';
+      }
       return result;
     },
     async getRequestResult(identity,id) {await db.exec(...expireProcessing(now())); return resultView(await find(identity,id,true),identity);}};

@@ -1,0 +1,307 @@
+import {element as el,link,note,formatDate} from './dom.js';
+import {api,resource,tab} from './integration-api.js';
+import {rememberReading} from './reading-history.js';
+import {consentChoice} from './reading-consent.js';
+
+const when=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+function icon(name){
+  const img=el('img',null,'account-icon');
+  img.src='/ui/assets/icons/'+name+'.svg';img.alt='';img.width=img.height=22;
+  return img;
+}
+function action(href,label,name,cls=''){
+  const a=link(href,label,cls);
+  if(name)a.prepend(icon(name));
+  return a;
+}
+function stamp(time){
+  const tag=el('time',when.format(time));
+  tag.dateTime=new Date(time).toISOString();
+  return tag;
+}
+function cover(item){
+  const frame=el('div',null,'account-cover');
+  frame.setAttribute('aria-hidden','true');
+  frame.append(el('span',null,'account-moon'));
+  if(item?.artId){
+    const image=el('img');
+    image.alt='';image.loading='lazy';
+    image.onerror=()=>image.remove();
+    image.src='/api/art/'+resource(item.artId)+'/image'+(item.savedId?'':'?reading='+resource(item.id));
+    frame.append(image);
+  }
+  return frame;
+}
+
+export function accountPlan(state){
+  const m=state.membership,active=m?.status==='active',overdue=m?.status==='past_due';
+  const name=active?(m.plan==='annual'?'Annual plan':'Monthly plan'):overdue?'Payment overdue':'Free plan';
+  const dates=[];
+  if(active){
+    const reset=state.allowance.resetsAt;
+    if(reset&&reset===m.periodEnd&&m.renews)dates.push('Renews and credits reset '+formatDate.format(reset));
+    else {
+      if(reset&&reset<m.periodEnd)dates.push('Credits reset '+formatDate.format(reset));
+      dates.push((m.renews?'Renews ':'Access until ')+formatDate.format(m.periodEnd));
+    }
+  }
+  return {active,overdue,name,dates};
+}
+
+function quota(title,kind,balance){
+  const box=el('div',null,'quota-card '+kind);
+  const label=el('span',title);
+  label.prepend(icon(kind==='images'?'cloud-moon':'sparkle'));
+  const value=el('span',null,'quota-number');
+  if(balance){
+    value.append(el('strong',String(balance.remaining)),' / '+balance.limit+' left');
+    const bar=el('meter');
+    bar.min=0;bar.max=balance.limit;bar.value=balance.remaining;
+    bar.setAttribute('aria-label',title+' remaining');
+    box.append(label,value,bar);
+  }else{
+    value.textContent='Unavailable';
+    box.append(label,value);
+  }
+  return box;
+}
+
+function resultLink(url,item,label,cls='',hash=''){
+  const a=link(url('result')+hash,label,cls);
+  a.onclick=event=>{
+    if(item.expiresAt && item.expiresAt<=Date.now()){
+      event.preventDefault();location.reload();return;
+    }
+    rememberReading(item);
+  };
+  return a;
+}
+function jumpCard(href,title,caption,name){
+  const a=link(href,'','account-jump');
+  const copy=el('div');
+  copy.append(el('strong',title),el('span',caption));
+  a.append(icon(name),copy,icon('arrow-up-right'));
+  return a;
+}
+function settings(state,url){
+  const box=el('section',null,'account-settings');
+  box.append(el('h2','Account settings'));
+  const row=(href,label,name)=>{
+    const a=action(href,label,name);
+    a.append(icon('chevron-right'));box.append(a);
+  };
+  if(state.services.stripe)row(url('billing'),'Membership & billing','credit-card');
+  const details=el('details'),toggle=el('summary','Privacy & AI consent');
+  toggle.prepend(icon('shield-check'));toggle.append(icon('chevron-down'));
+  const body=el('div',null,'privacy-controls'),consent=consentChoice(state.account);
+  const status=el('p'),withdraw=el('button','Withdraw AI consent','button');
+  status.setAttribute('role','status');
+  function refresh(){
+    const allowed=consent.allowed();
+    status.textContent=allowed?'You’ve agreed to send dreams to DeepSeek in China for interpretation. You can withdraw consent before your next submission.':
+      'No AI consent is stored for this account in this browser. We’ll ask before sending another dream.';
+    withdraw.hidden=!allowed;
+  }
+  withdraw.onclick=()=>{consent.withdraw();refresh();toggle.focus();};
+  details.ontoggle=refresh;
+  window.addEventListener('storage',refresh);
+  refresh();
+  body.append(status,withdraw,link(url('privacy'),'Privacy policy'),link(url('contact-privacy'),'Privacy and account requests'));
+  details.append(toggle,body);box.append(details);
+  row(url('contact'),'Help & support','mail');
+  if(state.canReviewArt){
+    row('/dream-art?tab=review','Review artwork ('+state.galleryQueue.pending+')','eye-off');
+    row('/dream-art?tab=review&queue=reports','Reports ('+state.galleryQueue.reports+')','circle-alert');
+  }
+  const signout=el('button','Sign out','account-logout');
+  signout.prepend(icon('arrow-left'));
+  box.append(signout);
+  return {box,signout};
+}
+
+export function focusState(state,item){
+  if(item?.locked)return state.allowance.limit>1?'resume':'locked';
+  if(state.previewPending)return 'pending';
+  if(state.previewAvailable)return 'preview';
+  if(state.allowance.remaining>0)return 'start';
+  return state.allowance.limit>1?'limit':'used';
+}
+
+function spotlight(state,url,item){
+  const mode=focusState(state,item),panel=el('section',null,'account-focus');
+  const copy=el('div',null,'focus-copy'),meta=el('div',null,'focus-meta');
+  const buttons=el('div',null,'focus-actions');
+  const locked=item?.locked;
+  if(item){
+    const tag=el('span',locked?'Preview':item.savedId?'Saved':'Temporary','reading-tag');
+    if(locked)tag.prepend(icon('lock-keyhole'));
+    meta.append(tag,stamp(item.createdAt));
+    if(item.expiresAt){
+      const until=el('span',null,'expires');
+      until.title='Expires '+when.format(item.expiresAt);
+      until.dataset.expires=String(item.expiresAt);
+      meta.append(until);
+    }
+    copy.append(meta,el('h2',item.title||'Your dream reading'),el('p',item.excerpt,'dream-snippet'));
+    if(locked){
+      if(mode==='resume'&&state.allowance.remaining)buttons.append(resultLink(url,item,'Finish reading · 1 credit','button gold'));
+      else if(mode==='locked'&&state.services.stripe){
+        const unlock=resultLink(url,item,'Unlock full reading','button gold','#membership-options');
+        unlock.prepend(icon('lock-keyhole'));buttons.append(unlock);
+      }
+      buttons.append(resultLink(url,item,'View preview','secondary-action'));
+    }else{
+      buttons.append(resultLink(url,item,'Read interpretation','button gold'));
+      if(!item.savedId){
+        const save=el('button','Save to journal','secondary-action');
+        save.onclick=async()=>{
+          if(save.disabled)return;
+          save.disabled=true;save.textContent='Saving…';
+          try{
+            const entry=await api('interpretations/'+resource(item.id)+'/save','POST',{});
+            if(tab.get('result')===item.id)tab.drop('resultUntil');
+            item.savedId=entry.id;item.expiresAt=null;
+            tag.textContent='Saved';meta.querySelector('.expires')?.remove();
+            save.replaceWith(link(url('entry',{entry:entry.id}),'Open journal entry','secondary-action'));
+          }catch(err){note(copy,err.message,'bad');save.disabled=false;save.textContent='Save to journal';}
+        };
+        buttons.append(save);
+      }
+      if(state.services.art&&state.imageAllowance?.remaining&&!item.artId){
+        buttons.append(resultLink(url,item,'Create dream art','secondary-action','#dream-art'));
+      }
+    }
+  }else{
+    const content={
+      start:['What did you dream about?',state.allowance.limit===1?'Your first full reading is free. Start with a scene or a feeling you remember.':'Write down the details while they’re still fresh.','Interpret my dream'],
+      preview:['One free preview left','Explore the opening of your next interpretation before deciding whether to subscribe.','Preview my next dream'],
+      used:['Your free readings are used','Your journal and the dream dictionary are still available. Membership includes 30 readings and 30 images each month.','View plans'],
+      pending:['Preparing your preview','Your reading is in progress. You can check back without submitting the dream again.','Check status'],
+      limit:['All readings used this month','You can still write in your journal and revisit past dreams.','Open journal']
+    }[mode];
+    copy.append(el('h2',content[0]),el('p',content[1]));
+    const dest=mode==='used'?url('plans'):mode==='limit'?url('journal'):mode==='pending'?url('signin'):'/#interpret';
+    if(mode!=='used'||state.services.stripe)buttons.append(link(dest,content[2],'button gold'));
+  }
+  copy.append(buttons);panel.append(cover(item),copy);
+  return panel;
+}
+function row(url,item){
+  const a=resultLink(url,item,'','account-reading');
+  const copy=el('div'),title=el('strong',item.title||'Dream reading');
+  copy.append(title,el('span',item.excerpt,'dream-snippet'),stamp(item.createdAt));
+  a.append(cover(item),copy,el('span',item.locked?'Preview':item.savedId?'Saved':'Temporary','reading-tag'),icon('chevron-right'));
+  return a;
+}
+
+function populateHistory(state,url,focus,list,planLink,startLink){
+  const rows=el('div'),more=el('button','Show more dreams','button'),message=el('p');
+  const title=el('h2','Recent dreams');
+  const heading=el('div',null,'history-heading');
+  heading.append(title,link(url('journal'),'Open journal →'));
+  list.append(heading,rows,more,message);
+  list.hidden=true;
+  focus.setAttribute('aria-busy','true');
+  focus.append(el('p','Loading your dreams…'));
+  let items=[],next=null,count=3,primary;
+  function refreshTime(){
+    if(items.some(i=>i.expiresAt && i.expiresAt<=Date.now())){location.reload();return;}
+    const until=focus.querySelector('[data-expires]');
+    if(!until)return;
+    const minutes=Math.max(1,Math.ceil((Number(until.dataset.expires)-Date.now())/60000));
+    until.textContent='Expires in '+(minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes%60?minutes%60+'m':'');
+  }
+  function render(){
+    const other=items.filter(i=>i!==primary);
+    rows.replaceChildren(...other.slice(0,count).map(item=>row(url,item)));
+    list.hidden=!other.length&&!next;
+    more.hidden=!next&&count>=other.length;
+    more.disabled=false;more.textContent='Show more dreams';
+    message.textContent='Unsaved readings are available for 24 hours.';
+    refreshTime();
+  }
+  async function load(initial){
+    try{
+      const page=await api('account/readings'+(next?'?before='+resource(next):''));
+      if(page.owner!==state.account.id){location.reload();return;}
+      items.push(...page.items);next=page.next;
+      if(initial){
+        primary=items.find(i=>i.locked)||(!state.previewPending?items[0]:null);
+        focus.replaceChildren(spotlight(state,url,primary));
+        if(!primary){
+          startLink?.remove();
+          if(focusState(state,primary)==='used'&&state.membership?.status!=='past_due')planLink?.remove();
+        }
+        focus.removeAttribute('aria-busy');
+        if(primary?.locked&&state.allowance.limit===1&&planLink&&state.membership?.status!=='past_due'){
+          planLink.href=url('result')+'#membership-options';
+          planLink.onclick=()=>rememberReading(primary);
+        }
+        const timer=setInterval(refreshTime,60000);
+        window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+      }
+      render();
+    }catch{
+      if(initial){
+        focus.removeAttribute('aria-busy');
+        const retry=el('button','Retry','button');
+        retry.onclick=()=>{retry.disabled=true;load(true);};
+        focus.replaceChildren(el('p','Your readings couldn’t load.'),retry);
+      }else{
+        more.disabled=false;more.textContent='Retry';
+        message.textContent='Your other dreams couldn’t load.';
+      }
+    }
+  }
+  more.onclick=()=>{
+    count+=6;
+    if(next){more.disabled=true;more.textContent='Loading…';load(false);}
+    else render();
+  };
+  load(true);
+}
+
+export function showAccount(main,state,url){
+  main.className='account-home';
+  const header=document.querySelector('header');
+  for(const guide of header.querySelectorAll('[data-target=how-to-interpret-dreams]')){
+    const current=link(url('signin'),'Account','button');
+    current.setAttribute('aria-current','page');
+    guide.replaceWith(current);
+  }
+  for(const nav of header.querySelectorAll('nav, #menu>div')){
+    const journal=link(url('journal'),'Journal');
+    nav.insertBefore(journal,nav.querySelector('[aria-current=page]'));
+  }
+  const plan=accountPlan(state),top=el('div',null,'account-top'),who=el('div',null,'account-who');
+  const headline=el('div',null,'account-headline');
+  headline.append(el('h1','My account'),el('span',plan.name,'plan-badge'));
+  const email=el('span',state.account.email,'profile-email');
+  email.prepend(icon('user-round'));
+  who.append(headline,email);
+  top.append(who);
+  const controls=el('div',null,'account-tools');
+  let planLink,startLink;
+  if(state.services.stripe){
+    planLink=action(url(plan.active||plan.overdue?'billing':'plans'),plan.active?'Manage membership':plan.overdue?'Review billing':'Upgrade',plan.active||plan.overdue?'credit-card':'star','button');
+    controls.append(planLink);
+  }
+  if(state.allowance.remaining||state.previewAvailable){
+    startLink=action('/#interpret',state.previewAvailable?'Preview next dream':'Interpret my dream','sparkle','button');
+    controls.append(startLink);
+  }
+  top.append(controls);
+  const balances=el('div',null,'account-balances');
+  balances.append(quota('Dream readings','readings',state.allowance),quota('Dream images','images',state.imageAllowance));
+  const dates=el('p',plan.dates.join('   ·   '),'account-dates');
+  if(plan.active&&!state.allowance.remaining)dates.prepend('All readings used this month. ');
+  if(state.previewAvailable)dates.textContent='One free preview left. Membership unlocks the full reading.';
+  const focus=el('div',null,'focus-slot');
+  const jumps=el('div',null,'account-jumps');
+  jumps.append(jumpCard(url('journal'),'Dream journal','Revisit your saved dreams and reflections','book-open'));
+  if(state.services.art)jumps.append(jumpCard('/dream-art?tab=mine','My artwork','Browse your private dream images','cloud-moon'));
+  const history=el('section',null,'account-history'),{box,signout}=settings(state,url);
+  main.replaceChildren(top,balances,dates,focus,jumps,history,box);
+  populateHistory(state,url,focus,history,planLink,startLink);
+  return signout;
+}

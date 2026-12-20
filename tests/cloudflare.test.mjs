@@ -844,14 +844,14 @@ test('Stale editor consent cannot be used after sign-in, sign-out or switching a
   assert.equal(calls,1);
 });
 
-test('A failed second preview stays available until a complete report succeeds on manual retry',async t=>{
+test('A failed second preview stays available until the opening succeeds on manual retry',async t=>{
   const google={finish:async()=>({subject:'reader-3',email:'demo@example.test'})};
   let calls=0;
   const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async()=>{
     calls++;
     const report={title:'The bell',summary:'A choice',symbols:['A stream','A bell'],emotion:'Change',perspectives:['Memory','Time'],
       life:'An everyday example',takeaway:'Pause',questions:'Who rang it?',chapters:[{heading:'Crossing',reading:'A thought',connection:'A detail'}]};
-    if(calls===2)delete report.chapters[0].connection;
+    if(calls===2)delete report.symbols;
     return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(report)}}]});
   });
   const {guest,service,db}=setup(t,{google,model,production:true,stripe:{}});
@@ -865,7 +865,7 @@ test('A failed second preview stays available until a complete report succeeds o
   assert.equal(failed.result,null);
   assert.equal((await service.status(owner)).previewAvailable,true);
   assert.deepEqual(JSON.parse((await db.one('SELECT usage FROM interpretations WHERE id=?',failed.id)).usage),
-    {failure:'model_invalid',field:'connection'});
+    {failure:'model_invalid',field:'symbols'});
   assert.equal((await service.getRequestResult(owner,input.requestKey)).reason,'report_incomplete');
   assert.equal((await service.interpret(owner,input)).status,'failed');
   assert.equal(calls,2);
@@ -1065,4 +1065,176 @@ test('staff queue has 500 unpublished unique topics, scoped decisions and aggreg
   await workspace.review(staff,{slug:'lion',decision:'shortlist'});
   await workspace.review(staff,{slug:'lion',decision:'hold'});
   assert.equal((await workspace.queue(staff)).items.find(x=>x.slug==='lion').status,'hold');
+});
+
+test('Production guest submissions never call the model and history requires a session',async t=>{
+  let calls=0;
+  const {service}=setup(t,{production:true,model:async()=>{calls++;}});
+  const origin='https://example.test',handle=makeHandler({service,origin,production:true});
+  for(const preview of [false,true]){
+    const res=await handle(new Request(origin+'/api/interpretations',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+      body:JSON.stringify({...dream(),consent:true,preview})}),['interpretations']);
+    assert.equal(res.status,401);
+  }
+  assert.equal((await handle(new Request(origin+'/api/interpretations/recent'),['interpretations','recent'])).status,401);
+  assert.equal(calls,0);
+});
+
+test('Staged reading preserves the opening, blocks concurrent completions and spends one credit only on success',async t=>{
+  const requests=[],time=Date.now();
+  const busy=Promise.withResolvers(),resume=Promise.withResolvers();
+  const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async(_,request)=>{
+    requests.push(JSON.parse(request.body));
+    const opening={title:'The silver wolf',summary:'Following the wolf',symbols:'A guide'};
+    const rest={emotion:'Relief',perspectives:'Curiosity',life:'A new friendship',takeaway:'Pause',questions:['What changed?'],
+      chapters:[{heading:'The lake',reading:'The wolf waited.',connection:'A moment of trust.'}]};
+    if(requests.length===4){busy.resolve();await resume.promise;}
+    const report=[null,{...opening,...rest},opening,{},rest][requests.length];
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(report)}}]});
+  });
+  const {db,guest,login,service}=setup(t,{production:true,stripe:{},model,now:()=>time});
+  const owner=(await login(await guest())).identity,other=(await login(await guest(),'another@example.test')).identity;
+  const input={...dream(),dream:'A wolf led me to a silver lake.',preview:true,consent:true};
+  await service.interpret(owner,{...dream(),consent:true});
+  const {id}=await service.interpret(owner,input);
+  assert.ok(requests[1].max_tokens<requests[0].max_tokens);
+  assert.deepEqual(Object.keys(JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',id)).output)).sort(),['stage','summary','symbols','title']);
+  const view=await service.getResult(owner,id);
+  assert.equal(view.needsCompletion,true);
+  assert.equal(view.originalDream,input.dream);
+  assert.equal(view.title,'The silver wolf');
+  assert.deepEqual(view.result,{summary:'Following the wolf',symbols:'A guide'});
+  assert.equal((await service.interpret(owner,input)).id,id);
+  const again=(await login(await guest())).identity;
+  assert.equal((await service.status(again)).previewId,id);
+  await assert.rejects(service.interpret(again,{...input,requestKey:crypto.randomUUID()}),{code:'free_used'});
+  await assert.rejects(service.interpret(again,{...dream(),consent:true}),{code:'free_used'});
+  assert.equal((await service.recentReadings(again)).length,2);
+  assert.deepEqual(await service.recentReadings(other),[]);
+  await assert.rejects(service.getResult(other,id),{status:404});
+  await assert.rejects(service.deleteReading(other,id),{status:404});
+  await assert.rejects(service.unlock(owner,id),{status:402});
+  await db.exec("INSERT INTO subscriptions VALUES (?,?,?,NULL,'monthly','active',1,?,?,?)",owner.account.id,'stripe-live','sub-demo',time,time+86400000*30,time);
+  const consent={consent:true,consentAccount:owner.account.id};
+  await assert.rejects(service.interpret(again,{...input,requestKey:crypto.randomUUID()}),{code:'preview_changed'});
+  assert.equal((await service.status(owner)).allowance.remaining,30);
+  await assert.rejects(service.unlock(owner,id),{code:'consent_required'});
+  assert.equal(requests.length,2);
+  await assert.rejects(service.unlock(owner,id,consent),{code:'completion_failed'});
+  assert.equal((await service.status(owner)).allowance.remaining,30);
+  assert.deepEqual((await service.getResult(owner,id)).result,view.result);
+  const pending=service.unlock(owner,id,consent);
+  await busy.promise;
+  await assert.rejects(service.unlock(again,id,consent),{code:'unlock_unavailable'});
+  await assert.rejects(service.deleteReading(owner,id),{code:'busy'});
+  resume.resolve();
+  const finished=await pending;
+  assert.equal(finished.result.title,view.title);
+  assert.equal(finished.result.summary,view.result.summary);
+  assert.equal(finished.result.chapters.length,1);
+  assert.equal(finished.result.details,input.dream);
+  assert.equal(JSON.parse(requests[3].messages[1].content).opening.title,view.title);
+  assert.equal((await service.unlock(owner,id,consent)).locked,false);
+  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.recentReadings(owner)).length,2);
+  await service.deleteReading(owner,id);
+  assert.equal((await service.status(owner)).allowance.remaining,29);
+  await db.exec("UPDATE subscriptions SET status='ended'");
+  assert.equal((await service.status(owner)).previewAvailable,false);
+  assert.equal(requests.length,4);
+});
+
+test('Deleted or expired dreams leave no readable content or additional free previews',async t=>{
+  let time=Date.now();
+  const {db,guest,login,service}=setup(t,{production:true,stripe:{},now:()=>time});
+  const owner=(await login(await guest())).identity;
+  const first=await service.interpret(owner,{...dream(),consent:true});
+  const second=await service.interpret(owner,{...dream(),preview:true,consent:true});
+  await service.deleteReading(owner,second.id);
+  const row=await db.one('SELECT dream,output FROM interpretations WHERE id=?',second.id);
+  assert.equal(row.dream,'');assert.equal(row.output,null);
+  await assert.rejects(service.getResult(owner,second.id),{status:404});
+  assert.equal((await service.status(owner)).previewId,null);
+  assert.equal((await service.recentReadings(owner)).length,1);
+  time+=86400001;
+  await assert.rejects(service.getResult(owner,first.id),{status:404});
+  assert.deepEqual(await service.recentReadings(owner),[]);
+  assert.equal((await service.status(owner)).previewAvailable,false);
+  await assert.rejects(service.interpret(owner,{...dream(),preview:true,consent:true}),{code:'free_used'});
+});
+
+test('Signed-in history and deletion APIs respect retention, journal ownership and preview expiry',async t=>{
+  let time=Date.now();
+  const {guest,login,service}=setup(t,{production:true,stripe:{},now:()=>time});
+  const {identity,token}=await login(await guest());
+  const first=await service.interpret(identity,{...dream(),consent:true});
+  await service.saveResult(identity,first.id);
+  const second=await service.interpret(identity,{...dream(),preview:true,consent:true});
+  const origin='https://example.test',handle=makeHandler({service,origin,production:true});
+  const call=(id,method='GET')=>handle(new Request(origin+'/api/interpretations/'+id,{method,
+    headers:{origin,cookie:'dream_visitor='+identity.visitor+'; dream_session='+token}}),['interpretations',id]);
+  const response=await call('recent');
+  assert.match(response.headers.get('cache-control'),/no-store/);
+  const {items}=await response.json();
+  assert.equal(items.length,2);
+  assert.ok(items.every(row=>!('originalDream' in row)&&!('result' in row)));
+  assert.equal((await call(first.id,'DELETE')).status,409);
+  time=second.expiresAt;
+  assert.equal((await call(second.id)).status,404);
+  assert.equal((await service.status(identity)).previewAvailable,false);
+  assert.equal((await service.status(identity)).previewId,null);
+  assert.deepEqual((await (await call('recent')).json()).items.map(r=>r.id),[first.id]);
+  assert.equal((await (await call(first.id)).json()).originalDream,dream().dream);
+  await assert.rejects(service.interpret(identity,{...dream(),preview:true,consent:true}),{code:'free_used'});
+});
+
+test('Account cards require an owner and return only short original excerpts and private art references',async t=>{
+  let time=Date.now();
+  const {service,guest,login}=setup(t,{production:true,stripe:{},now:()=>time,artists:{free:async()=>fakeJpeg}});
+  const origin='https://example.test',handle=makeHandler({service,origin,production:true});
+  const read=(cookie='')=>handle(new Request(origin+'/api/account/readings',{headers:{cookie}}),['account','readings']);
+  assert.equal((await read()).status,401);
+  const {identity:owner,token}=await login(await guest());
+  const other=(await login(await guest(),'else@example.test')).identity;
+  const first=await service.interpret(owner,{...dream(),dream:'The stars were reflected in a lake. '.repeat(7)+'Private ending.',consent:true});
+  const entry=await service.saveResult(owner,first.id);
+  const job=await service.art.start(owner,draw(entry));
+  const preview=await service.interpret(owner,{...dream(),preview:true,consent:true});
+  const response=await read('dream_visitor='+owner.visitor+'; dream_session='+token);
+  assert.equal(response.status,200);
+  assert.match(response.headers.get('cache-control'),/no-store/);
+  const page=await response.json();
+  assert.equal(page.owner,owner.account.id);
+  assert.deepEqual(page.items.map(i=>i.id),[preview.id,first.id]);
+  assert.equal(page.items[0].locked,true);
+  assert.equal(page.items[0].artId,null);
+  assert.equal(page.items[1].artId,job.id);
+  assert.match(page.items[1].excerpt,/^The stars.*…$/);
+  assert.doesNotMatch(JSON.stringify(page),/Private ending|image_data|originalDream|questions|result/);
+  assert.deepEqual((await service.accountReadings(other)).items,[]);
+  assert.deepEqual((await service.accountReadings(other,first.id)).items,[]);
+  await assert.rejects(service.art.image(other,job.id),{status:404});
+  time+=86400001;
+  assert.deepEqual((await service.accountReadings(owner)).items.map(i=>i.id),[first.id]);
+  await service.deleteEntry(owner,entry.id);
+  assert.deepEqual((await service.accountReadings(owner)).items,[]);
+});
+
+test('Account pagination keeps equal-time readings distinct and validates the cursor',async t=>{
+  const now=Date.now();
+  const {service,db,guest,login}=setup(t,{now:()=>now});
+  const owner=(await login(await guest())).identity;
+  await db.exec("INSERT INTO subscriptions VALUES (?,?,?,NULL,'monthly','active',1,?,?,?)",owner.account.id,'test','sub-account',now,now+86400000*30,now);
+  const ids=[];
+  for(let n=0;n<8;n++){
+    const user=n>=5?(await login(await guest())).identity:owner;
+    ids.push((await service.interpret(user,dream())).id);
+  }
+  const first=await service.accountReadings(owner);
+  assert.equal(first.items.length,6);
+  const second=await service.accountReadings(owner,first.next);
+  assert.equal(second.items.length,2);
+  assert.equal(second.next,null);
+  assert.deepEqual([...first.items,...second.items].map(i=>i.id).sort(),ids.sort());
+  await assert.rejects(service.accountReadings(owner,'bad'),{status:400});
 });

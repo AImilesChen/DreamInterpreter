@@ -26,11 +26,11 @@ test('Home explains the free preview before the form and keeps affirmative conse
   assert.match($('.dream-privacy').text(),/unless you share/);
   assert.equal($('#interpret input[type=checkbox]').length,0);
   assert.equal($('dialog#deepseek-consent').length,0);
-  assert.equal($('#deepseek-consent').next('[type=submit][aria-describedby=deepseek-consent]').length,1);
+  assert.equal($('#deepseek-consent[hidden]').next('[type=submit]:not([aria-describedby])').length,1);
   assert.match($('.ai-consent').text(),/18\+.*agree/);
   assert.match($('.ai-consent').text(),/DeepSeek in China/);
   assert.equal($('.ai-consent a').attr('href'),'/privacy-policy');
-  assert.equal($('#interpret [type=submit]').text(),'Agree & preview');
+  assert.equal($('#interpret [type=submit]').text(),'Preview dream');
   assert.equal($('.home-sample a').attr('href'),'/dream-interpretation?view=result&example=train');
 });
 

@@ -161,7 +161,13 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           response.headers.append('Set-Cookie', cookie(sessionCookie, '', 0, secure));
           return response;
         }
-        case 'POST interpretations': return reply(await service.interpret(identity, body));
+        case 'POST interpretations':
+          if(production)assert(identity.account,401,'sign_in_required','Sign in to request an AI reading.');
+          return reply(await service.interpret(identity, body));
+        case 'GET interpretations/recent': if(service.recentReadings)return reply({items:await service.recentReadings(identity)});break;
+        case 'GET account/readings':
+          if(service.accountReadings)return reply(await service.accountReadings(identity,new URL(request.url).searchParams.get('before')));
+          break;
         case 'GET journal': return reply({entries: await service.entries(identity)});
         case 'POST journal': return reply(await service.writeEntry(identity, null, body), 201);
         case 'POST billing/orders': return reply(await billing.start(identity, body));
@@ -187,7 +193,8 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (resource === 'interpretations') {
         if (method === 'GET' && id === 'by-key' && operation) return reply(await service.getRequestResult(identity, operation));
         if (method === 'GET' && !operation) return reply(await service.getResult(identity, id));
-        if(method==='POST' && operation==='unlock' && service.unlock)return reply(await service.unlock(identity,id));
+        if(method==='POST' && operation==='unlock' && service.unlock)return reply(await service.unlock(identity,id,body));
+        if(method==='DELETE' && !operation && service.deleteReading){await service.deleteReading(identity,id);return reply({deleted:true});}
         if (method === 'POST' && operation === 'save') return reply(await service.saveResult(identity, id));
       }
       if(resource==='journal' && operation==='reflections' && service.reflections){

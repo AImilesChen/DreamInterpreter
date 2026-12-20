@@ -1,10 +1,11 @@
 import {element as el,link} from './dom.js';
+import {originalCard} from './reading-history.js';
 
 export function isChinese(text){
   return /\p{Script=Han}/u.test(text) && !/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
 }
 
-export function renderDeepReading(main, data, saved) {
+export function renderDeepReading(main, data, saved, item, url) {
   const zh=isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
   main.classList.add('deep-reading');
@@ -15,7 +16,7 @@ export function renderDeepReading(main, data, saved) {
   main.querySelector('.eyebrow').textContent=t('私人梦境解读','Private dream interpretation');
   main.querySelector('h1').textContent=data.title;
   intro.textContent=saved?t('已存入私人日记 · 根据当时提交的梦境解读','Saved in your private journal · Based on the original dream')
-    :t('本标签页保留 24 小时，保存至私人日记后可随时回看。','Available in this tab for 24 hours. Save to your journal to keep this reading.');
+    :t('保留 24 小时，保存至私人日记后可随时回看。','Available for 24 hours. Save to your journal to keep this reading.');
   const body=el('div',null,'report-body');
   function section(title,cls=''){
     const block=el('section',null,cls);
@@ -26,11 +27,9 @@ export function renderDeepReading(main, data, saved) {
   function paragraphs(parent,text){
     for(const p of text.split(/\n+/).map(s=>s.trim()).filter(Boolean))parent.append(el('p',p));
   }
+  if(item)body.append(originalCard(item,{zh,url}));
   const summary=section(t('这个梦可能意味着什么','What your dream may mean'),'report-summary');
   paragraphs(summary,data.summary);
-  const original=el('details',null,'report-original');
-  original.append(el('summary',t('查看梦境原文','Read your original dream')),el('p',data.details));
-  summary.append(original);
   const scenes=section(t('逐幕解读','Your dream, scene by scene'),'report-scenes');
   data.chapters.forEach((c,i)=>{
     const scene=el('section',null,'report-scene');

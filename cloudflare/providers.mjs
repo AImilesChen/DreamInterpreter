@@ -1,6 +1,6 @@
 import {assert} from '../backend/policy.mjs';
 
-import {readingPlan,parseReading} from './deep-reading.mjs';
+import {readingPlan,parseReading,previewPlan,parsePreview,continuationPlan} from './deep-reading.mjs';
 const readingFields = ['summary','symbols','scenes','emotion','questions'];
 const reflectionGuide = [
   'Start with the central tension or feeling. Read the images together through a specific action or turning point. Explain how the feeling changes the meaning, allowing another reading if the feeling is unclear.',
@@ -25,8 +25,8 @@ function readReflection(text,dream) {
 
 export function deepSeekModel(env, fetcher = fetch) {
   if (env.DREAM_AI_ENABLED!=='1' || !env.DEEPSEEK_API_KEY || env.DREAM_AI_MODEL!=='deepseek-flash') return null;
-  return async dream => {
-    const plan=readingPlan(dream);
+  return async (dream,{preview=false,opening}={}) => {
+    const plan=preview?previewPlan(dream):opening?continuationPlan(dream,opening):readingPlan(dream);
     const response=await fetcher('https://api.deepseek.com/chat/completions',{
       // Workers before 2026-12-22 reject redirect: 'error'. Reject non-2xx below without following redirects.
       method:'POST',redirect:'manual',signal:AbortSignal.timeout(85_000),
@@ -34,7 +34,7 @@ export function deepSeekModel(env, fetcher = fetch) {
       body:JSON.stringify({
         model:env.DREAM_AI_MODEL,thinking:{type:'disabled'},max_tokens:plan.tokens,stream:false,
         response_format:{type:'json_object'},
-        messages:[{role:'system',content:plan.prompt},{role:'user',content:dream}],
+        messages:[{role:'system',content:plan.prompt},{role:'user',content:plan.context??dream}],
       }),
     });
     assert(response.ok,502,'provider_http_'+response.status,'The interpretation provider is unavailable.');
@@ -46,7 +46,7 @@ export function deepSeekModel(env, fetcher = fetch) {
     // Conservative estimate at the published Flash peak rates on 2026-12-15.
     const estimatedPeakUsd=((inputTokens-cached)*0.30+cached*0.006+outputTokens*1.20)/1e6;
     return {model:output.model||env.DREAM_AI_MODEL,usage:{inputTokens,outputTokens,cached,estimatedPeakUsd},
-      result:parseReading(choice.message.content,dream,plan.matches)};
+      result:preview?parsePreview(choice.message.content):parseReading(choice.message.content,dream,plan.matches,opening)};
   };
 }
 

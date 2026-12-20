@@ -1,9 +1,10 @@
+import {chineseTerms} from '../cloudflare/reading-zh.mjs';
 import data from '../content/dictionary.json' with {type:'json'};
 import {dictionaryPath,normalize,makeMatcher,pageSize} from '../public/frontend/symbol-search.js';
 
 export const entries=[...data].sort((a,b)=>a.title.localeCompare(b.title,'en'));
 export const bySlug=new Map(entries.map(entry=>[entry.slug,entry]));
-export const directory=entries.map(({slug,title,aliases,category,group})=>({slug,title,aliases,category,group}));
+export const directory=entries.map(({slug,title,aliases,category,group,question})=>({slug,title,aliases,category,group,question,zh:chineseTerms[slug]||''}));
 export const matchSymbols=makeMatcher(entries);
 export const symbolSlugs=entries.map(e=>e.slug);
 export const categories=new Set(directory.map(r=>r.category));

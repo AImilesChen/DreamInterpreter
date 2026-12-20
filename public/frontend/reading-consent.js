@@ -1,8 +1,23 @@
 import {element} from './dom.js';
 
 // A new recipient, purpose or age requirement needs a fresh, explicit choice.
-export function readingConsent(notice, form, account, preview) {
+export function consentChoice(account) {
   const key = 'dreamintegration.aiConsent.v2.' + (account?.id || 'guest');
+  let storage;
+  try {
+    storage = account?.id ? localStorage : sessionStorage;
+    storage.getItem(key);
+  } catch {storage=sessionStorage;}
+  return {
+    allowed:()=>storage.getItem(key)==='yes',key,
+    persistent:Boolean(account?.id && storage!==sessionStorage),
+    withdraw:()=>storage.removeItem(key),
+    agree(){try {storage.setItem(key,'yes');}catch{/* Valid for this submission only. */}},
+  };
+}
+
+export function readingConsent(notice, form, account, preview) {
+  const {key,allowed,agree,withdraw:clear,persistent}=consentChoice(account);
   const submit = form.querySelector('[type=submit]');
   const status = form.querySelector('#status');
   const withdraw = element('button', 'Withdraw AI consent', 'consent-settings');
@@ -11,16 +26,8 @@ export function readingConsent(notice, form, account, preview) {
   const initial = preview ? 'Agree & preview' : 'Agree & interpret';
   const regular = preview ? 'Preview dream' : 'Interpret dream';
   let action = regular;
-  let storage;
-  try {
-    storage = account?.id ? localStorage : sessionStorage;
-    storage.getItem(key);
-  } catch {
-    storage = sessionStorage;
-  }
-  notice.querySelector('[data-memory]').textContent = account?.id && storage !== sessionStorage
+  notice.querySelector('[data-memory]').textContent = persistent
     ? 'We’ll remember your choice in this browser.' : 'We’ll remember your choice in this tab.';
-  const allowed = () => storage.getItem(key) === 'yes';
   function render(next = action) {
     action = next;
     const remembered = allowed();
@@ -32,7 +39,7 @@ export function readingConsent(notice, form, account, preview) {
     submit.lastChild.textContent = offer ? initial : action;
   }
   withdraw.onclick = () => {
-    storage.removeItem(key);
+    clear();
     render();
     status.textContent = 'AI consent withdrawn for future submissions.';
   };
@@ -52,7 +59,7 @@ export function readingConsent(notice, form, account, preview) {
         render();
         return false;
       }
-      try { storage.setItem(key, 'yes'); } catch { /* This submission only. */ }
+      agree();
       return true;
     },
   };
