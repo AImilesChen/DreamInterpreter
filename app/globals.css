@@ -73,10 +73,8 @@
   .account-panel .lead {font-size:16px; margin-bottom:22px}
   .google-account .account-legal {gap:0 12px; font-size:13px}
 }
-.app-screen .composer:has(.ai-consent) .hint {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; text-align:left}
-.composer:has(.ai-consent) .hint span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
-.composer label.ai-consent {display:flex; align-items:flex-start; gap:9px; font-size:15px; line-height:1.45; font-weight:400; margin:6px 0 9px; text-align:left}
-.ai-consent input {width:18px; height:18px; flex:none; margin:2px 0; accent-color:#ffdfa3}
+.app-screen .home-hero .composer .hint {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; text-align:left}
+.home-hero .composer .hint span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
 .ai-consent a,.composer #status a,.reading-topics a {color:#ffdfa3; text-decoration:underline; text-underline-offset:3px}
 .reading-topics {display:flex; flex-wrap:wrap; gap:8px 20px; margin:16px 0}
 .app-screen[data-screen=result] main {overflow-wrap:anywhere}

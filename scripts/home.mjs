@@ -5,11 +5,11 @@ export function prepareHome($, routes, {map,checkout}) {
   $('.notice').html('Free preview<small>Your first full reading and image are free with Google sign-in. No card required.</small>')
     .insertAfter('.subtitle');
   $('#dream').before(`<span class="dream-privacy"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Private unless you share it</span>`);
-  $('#interpret label[for=dream]').addClass('dream-label');
+  $('#interpret label[for=dream]').addClass('dream-label').text('Your dream');
   $('.dream-label,.dream-privacy').wrapAll('<div class="dream-label-row"></div>');
-  $('#example span').text('View sample reading');
-  $('#interpret [type=submit]').contents().last().replaceWith('Preview my reading');
-  $('#hint').text('Leave out names and sensitive details.');
+  $('#example span').text('View sample');
+  $('#interpret [type=submit]').contents().last().replaceWith('Agree & preview');
+  $('#hint').text('Skip names and sensitive details.');
   const sample=new URL(routes.result.url,'https://dreaminterpretation.online');
   sample.searchParams.set('example','train');
   const beneath=$('.beneath').addClass('home-content');

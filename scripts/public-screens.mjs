@@ -42,7 +42,7 @@ export function preparePublicScreen($,id,routes,settings) {
     if (ai && id==='privacy') {
       sections[1]=['Your dream and AI processing','Your draft stays in this tab until submission. With your consent, our server sends the submitted text to DeepSeek in China for an AI reading. This may involve a transfer outside your country, where data protections can differ. Leave out names, contact details, health information and other sensitive data. The example and dictionary work without sending your dream to DeepSeek.'];
       sections[4]=['Storage and retention','Cloudflare hosts our database. A visitor cookie lasts up to 90 days to check access and limit free readings. Results are accessible for 24 hours. A daily job clears expired dream text and readings from the active database within another 24 hours. It removes anonymous request records, including token counts, after 90 days, keyed rate counters after a day and support messages after 30 days. Provider logs and backups follow separate schedules.'];
-      sections.push(['Your consent','You can skip AI and use the dictionary. Closing the tab clears local access to your unsaved result. Clearing browser data does not withdraw a submission already sent. Contact us to withdraw consent or request deletion. Withdrawal does not affect earlier processing. DeepSeek may retain inputs and outputs under its own terms.']);
+      sections.push(['Your consent','Before sending your first dream, use the Agree button to confirm you are at least 18 and consent to AI processing. You can use the dictionary without agreeing. When signed in, your choice is saved for your account in this browser, including after sign-out. For guests it lasts only in the current tab. Use Withdraw AI consent on the home page to remove this choice in this browser. Withdrawal applies to future submissions only. Contact us to request deletion. DeepSeek may retain inputs and outputs under its own terms.']);
     }
     if (ai && id==='terms') {
       sections[2]=['Your content','You keep your rights to your writing. Only submit text you can share. We process it with DeepSeek to generate a reading. AI can make mistakes. Use the result for reflection only. Avoid sensitive or identifying details.'];
@@ -196,7 +196,8 @@ export function preparePublicScreen($,id,routes,settings) {
     $('#dream').attr('maxlength','2000');
     $('#hint').text('Leave out names, addresses and sensitive details.');
     $('#example span').text('View example');
-    $('#status').before('<label class="ai-consent"><input type="checkbox" id="deepseek-consent" required autocomplete="off"><span>I’m 18+ and agree to send my dream to DeepSeek in China for AI interpretation. <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></span></label>');
+    $('#interpret [type=submit]').attr('aria-describedby','deepseek-consent').before(
+      `<div class="ai-consent" id="deepseek-consent">I’m 18+ and agree to send my dreams to DeepSeek in China for AI interpretation. <span data-memory></span> <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></div>`);
     $('.notice').html('Preview your reading for free<small>Sign in with Google for your first full reading'+(art?' and image':'')+'. No card required.</small>');
     $('.step p').last().html('Follow a symbol into the dictionary or sign in to save the dream to your <a href="/account?view=journal">private journal</a>.');
     if (art) $('.step p').last().html('Create an illustration right from your reading or explore <a href="/dream-art">Dream Art</a>. Sign in to create your first image for free.');

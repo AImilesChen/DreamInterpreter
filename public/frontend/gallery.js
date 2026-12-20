@@ -4,6 +4,7 @@ import {countries,symbolName,reasons,themes} from './gallery-options.js';
 import {loadDictionary} from './dictionary.js';
 import {updateArtLinks} from './art-collection.js';
 import {connectArt} from './integration-art.js';
+import {readingText} from './reading-text.js';
 
 const main=()=>document.querySelector('.gallery-main');
 const regionNames=new Intl.DisplayNames(['en'],{type:'region'});
@@ -378,8 +379,12 @@ async function sharing(target,entry,images,artId,close,onShared){
   option(text,story);
   if(entry.latestInterpretationId){
     const {result}=await api('interpretations/'+resource(entry.latestInterpretationId));
-    reading.value=[result.summary,result.symbols,result.scenes,result.emotion,result.questions].filter(Boolean).join('\n\n');
-    reading.readOnly=true;option(ai,reading);
+    reading.value=readingText(result);
+    if(reading.value.length>reading.maxLength){
+      form.append(el('p','This interpretation exceeds the 8,000-character sharing limit and will stay private.','art-meta'));
+    } else {
+      reading.readOnly=true;option(ai,reading);
+    }
   }
   form.append(tags.container,el('p','Themes (optional)'),box(...topics.map(t=>t.l)),el('p',notice,'art-meta'));
   const confirm=el('section',null,'panel art-share');confirm.hidden=true;

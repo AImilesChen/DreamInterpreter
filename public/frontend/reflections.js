@@ -8,18 +8,19 @@ function button(title,action,cls='button'){
   return control;
 }
 
-export function attachReflections(section,entryId,readingId,onSaved){
+export function attachReflections(section,entryId,readingId,onSaved,zh=false){
+  const t=(cn,en)=>zh?cn:en;
   section.className='reflections';
   const list=el('div');
   const path=()=> 'journal/'+resource(entryId)+'/reflections';
-  section.append(el('h2','My reflections'),el('p','Private notes. They stay out of shared dreams and AI prompts.','reflection-help'),
-    list,button('+ Add reflection',()=>edit()));
+  section.append(el('h2',t('我的感想','My reflections')),el('p',t('仅自己可见，不会随梦境公开，也不会提交给 AI。','Private notes. They stay out of shared dreams and AI prompts.'),'reflection-help'),
+    list,button(t('+ 写下感想','+ Add reflection'),()=>edit()));
   function render(items){
     list.replaceChildren();
     for(const item of items){
       const card=el('article'),actions=el('div',null,'reflection-actions');
-      actions.append(el('time',new Date(item.createdAt).toLocaleDateString('en-US',{dateStyle:'medium'})),
-        button('Edit',()=>edit(item),'text-action'),button('Delete',()=>edit(item,true),'text-action'));
+      actions.append(el('time',new Date(item.createdAt).toLocaleDateString(zh?'zh-CN':'en-US',{dateStyle:'medium'})),
+        button(t('编辑','Edit'),()=>edit(item),'text-action'),button(t('删除','Delete'),()=>edit(item,true),'text-action'));
       card.append(el('p',item.text),actions);
       list.append(card);
     }
@@ -27,22 +28,22 @@ export function attachReflections(section,entryId,readingId,onSaved){
   function edit(item,remove=false){
     const dialog=el('dialog',null,'reflection-editor');
     dialog.setAttribute('aria-labelledby','reflection-title');
-    const form=el('form'),heading=el('h2',remove?'Delete this reflection?':item?'Edit reflection':'Add reflection');
+    const form=el('form'),heading=el('h2',remove?t('删除这条感想？','Delete this reflection?'):item?t('编辑感想','Edit reflection'):t('写下感想','Add reflection'));
     heading.id='reflection-title';
     const input=el('textarea');
-    input.placeholder='Write your reflection…';
+    input.placeholder=t('写下你的感想…','Write your reflection…');
     input.value=item?.text||'';
     input.maxLength=2000;
     input.required=true;
-    input.setAttribute('aria-label','My reflection');
-    const submit=el('button',remove?'Delete reflection':'Save reflection','button gold');
+    input.setAttribute('aria-label',t('我的感想','My reflection'));
+    const submit=el('button',remove?t('删除感想','Delete reflection'):t('保存感想','Save reflection'),'button gold');
     submit.type='submit';
-    const cancel=button('Cancel',()=>dialog.close());
+    const cancel=button(t('取消','Cancel'),()=>dialog.close());
     form.append(heading);
-    if(remove)form.append(el('p','This permanently deletes only this note. Your dream and reading will stay in your journal.'));
+    if(remove)form.append(el('p',t('仅永久删除这条感想，梦境和解读将保留。','This permanently deletes only this note. Your dream and reading will stay in your journal.')));
     else{
-      form.append(el('p','How does this dream connect to your feelings or something happening in your life?'),input);
-      if(!entryId)form.append(el('small','Saving this note will also save your dream and reading in your private journal.'));
+      form.append(el('p',t('这个梦和你最近的心情或生活有什么联系？','How does this dream connect to your feelings or something happening in your life?')),input);
+      if(!entryId)form.append(el('small',t('保存感想时，梦境和解读也会存入私人日记。','Saving this note will also save your dream and reading in your private journal.')));
     }
     const id=item?.id||crypto.randomUUID();
     form.append(submit,cancel);

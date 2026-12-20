@@ -164,8 +164,15 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const data=row.output?JSON.parse(row.output):null;
     // Never serialize the paid sections, even on request recovery or retries.
     const result=(locked||signInRequired) && data?{summary:data.summary,symbols:data.symbols}:data;
+    let reason;
+    if(row.status==='failed'){
+      const failure=row.usage?JSON.parse(row.usage)?.failure:null;
+      if(['model_invalid','model_incomplete','SyntaxError'].includes(failure))reason='report_incomplete';
+      else if(!failure||['TimeoutError','AbortError','provider_http_504'].includes(failure))reason='timed_out';
+      else reason='temporarily_unavailable';
+    }
     return {id:row.id,status:row.status,expiresAt:row.expires_at,result,locked,signInRequired,
-      savedId:row.saved_entry_id,model:row.model,canRetry:row.status==='failed'};
+      savedId:row.saved_entry_id,model:row.model,canRetry:row.status==='failed',reason};
   }
   async function interpret(identity,payload) {
     const dream = cleanText(payload.dream,characterLimit,'Enter a dream within the character limit.');
@@ -175,6 +182,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     assert(model,503,'ai_unavailable','Dream interpretation is currently unavailable.');
     if (production) {
       assert(payload.consent===true,400,'consent_required','Confirm your age and agree to AI processing before submitting.');
+      // An older open tab can outlive the signed-in session that supplied its consent.
+      if (payload.consentAccount !== undefined) {
+        assert(payload.consentAccount===account,409,'consent_account_changed',
+          'Your sign-in changed. Refresh this page and check your account before sending your dream.');
+      }
       assert(Number.isSafeInteger(dailyLimit) && dailyLimit>0,503,'ai_unavailable','Dream interpretation is currently unavailable.');
     }
     if (entry) {
@@ -228,7 +240,9 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       // Keep only a bounded failure category for operations, never an exception or response body.
       const failure = error instanceof ApiError && /^(provider_http_[1-5]\d\d|model_(invalid|incomplete|unavailable))$/.test(error.code)
         ? error.code : ['TimeoutError','AbortError','SyntaxError','TypeError','ReferenceError'].includes(error?.name) ? error.name : 'unknown';
-      await db.exec("UPDATE interpretations SET status='failed',usage=? WHERE id=? AND status='processing'",JSON.stringify({failure}),id);
+      const field=failure==='model_invalid' && ['json','title','summary','chapters','heading','reading','connection','symbols',
+        'emotion','perspectives','life','takeaway','questions','total'].includes(error.reportField)?error.reportField:undefined;
+      await db.exec("UPDATE interpretations SET status='failed',usage=? WHERE id=? AND status='processing'",JSON.stringify({failure,field}),id);
       return resultView(await db.one('SELECT * FROM interpretations WHERE id=?',id),identity);
     }
     await db.batch([

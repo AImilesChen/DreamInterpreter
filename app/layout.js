@@ -5,6 +5,7 @@ import './dictionary.css';
 import './spaceship.css';
 import './dream-detail.css';
 import './home.css';
+import './deep-reading.css';
 import {origin} from '../lib/routes.mjs';
 import {indexingEnabled, productionBuild} from '../lib/config.mjs';
 

@@ -803,12 +803,86 @@ test('Deleting a dream while generation is pending prevents a late result from r
   assert.equal((await service.status(owner)).allowance.remaining,1);
 });
 
+test('A structured reading is private until sign-in and survives saving without another model call',async t=>{
+  const google={finish:async()=>({subject:'reader-2',email:'demo@example.test'})};
+  const content={title:'The path',summary:'Choosing',symbols:'A path',chapters:[{heading:'At the lake',reading:'An opening',connection:'A decision'}],
+    emotion:'A change',perspectives:'Two readings',life:'An invitation',takeaway:'Pause',questions:['Where did the path lead?']};
+  let calls=0;
+  const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async()=>{
+    calls++;
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(content)}}]});
+  });
+  const {guest,service}=setup(t,{google,model,production:true,stripe:{}});
+  const v=await guest(), input={...dream(),consent:true};
+  const first=await service.interpret(v,input);
+  assert.deepEqual(first.result,{summary:content.summary,symbols:content.symbols});
+  const owner=await service.identify(v.visitor,await service.finishGoogle(v));
+  const entry=await service.saveResult(owner,first.id);
+  const saved=await service.getResult(owner,first.id);
+  assert.equal(saved.savedId,entry.id);
+  assert.equal(saved.result.version,2);
+  assert.deepEqual(saved.result.chapters,content.chapters);
+  assert.equal(saved.result.related[0].slug,'lake');
+  assert.equal(calls,1);
+  const next=await service.interpret(owner,{...dream(),preview:true,consent:true});
+  assert.equal(next.locked,true);
+  assert.deepEqual(next.result,first.result);
+});
+
+test('Stale editor consent cannot be used after sign-in, sign-out or switching accounts',async t=>{
+  let calls=0;
+  const google={finish:async()=>({subject:'reader-4',email:'switch@example.test'})};
+  const {guest,service}=setup(t,{google,production:true,model:async()=>{calls++;return sampleInterpretation('A lake.');}});
+  const visitor=await guest();
+  const owner=await service.identify(visitor.visitor,await service.finishGoogle(visitor));
+  for(const [current,stale] of [[owner,null],[owner,crypto.randomUUID()],[visitor,owner.account.id]]) {
+    await assert.rejects(service.interpret(current,{...dream(),consent:true,consentAccount:stale}),{code:'consent_account_changed'});
+  }
+  assert.equal(calls,0);
+  assert.equal((await service.status(owner)).allowance.remaining,1);
+  assert.equal((await service.interpret(owner,{...dream(),consent:true,consentAccount:owner.account.id})).status,'ready');
+  assert.equal(calls,1);
+});
+
+test('A failed second preview stays available until a complete report succeeds on manual retry',async t=>{
+  const google={finish:async()=>({subject:'reader-3',email:'demo@example.test'})};
+  let calls=0;
+  const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async()=>{
+    calls++;
+    const report={title:'The bell',summary:'A choice',symbols:['A stream','A bell'],emotion:'Change',perspectives:['Memory','Time'],
+      life:'An everyday example',takeaway:'Pause',questions:'Who rang it?',chapters:[{heading:'Crossing',reading:'A thought',connection:'A detail'}]};
+    if(calls===2)delete report.chapters[0].connection;
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(report)}}]});
+  });
+  const {guest,service,db}=setup(t,{google,model,production:true,stripe:{}});
+  const v=await guest();
+  const owner=await service.identify(v.visitor,await service.finishGoogle(v));
+  await service.interpret(owner,{...dream(),consent:true});
+  const input={...dream(),dream:'A wolf crossed a stream. Then a bell rang in the fog. '.repeat(20).slice(0,898),preview:true,consent:true};
+  const failed=await service.interpret(owner,input);
+  assert.equal(failed.reason,'report_incomplete');
+  assert.equal(failed.locked,true);
+  assert.equal(failed.result,null);
+  assert.equal((await service.status(owner)).previewAvailable,true);
+  assert.deepEqual(JSON.parse((await db.one('SELECT usage FROM interpretations WHERE id=?',failed.id)).usage),
+    {failure:'model_invalid',field:'connection'});
+  assert.equal((await service.getRequestResult(owner,input.requestKey)).reason,'report_incomplete');
+  assert.equal((await service.interpret(owner,input)).status,'failed');
+  assert.equal(calls,2);
+  const next=await service.interpret(owner,{...input,requestKey:crypto.randomUUID()});
+  assert.equal(next.status,'ready');
+  assert.deepEqual(next.result,{summary:'A choice',symbols:'A stream\n\nA bell'});
+  assert.equal((await service.status(owner)).previewAvailable,false);
+  assert.equal(calls,3);
+});
+
 test('DeepSeek requires consent, preserves credit on errors and bounds daily calls across visitors',async t=>{
   const env={DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'};
   assert.equal(deepSeekModel({...env,DREAM_AI_ENABLED:'0'}),null);
   assert.equal(deepSeekModel({...env,DEEPSEEK_API_KEY:''}),null);
   let calls=0;
-  const reading={summary:'A',symbols:'B',scenes:'C',emotion:'D',questions:'E',details:'fake',extra:true};
+  const reading={title:'A quiet lake',summary:'A',symbols:'B',chapters:[{heading:'Lake',reading:'C',connection:'An alternative'}],
+    emotion:'D',perspectives:'E',life:'F',takeaway:'G',questions:['Why?'],details:'fake',extra:true};
   const model=deepSeekModel(env,async (url,request)=>{
     calls++;
     const body=JSON.parse(request.body);
@@ -819,7 +893,7 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
     assert.match(body.messages[0].content,/turning point/);
     assert.match(body.messages[0].content,/one possible everyday situation/);
     assert.match(body.messages[0].content,/one small optional action/);
-    assert.equal(body.max_tokens,900);
+    assert.equal(body.max_tokens,1400);
     assert.equal(body.response_format.type,'json_object');
     assert.equal(body.thinking.type,'disabled');
     if (calls===1) return new Response('private provider failure',{status:503});
@@ -837,7 +911,8 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
     assert.equal(failed.status,'failed');
     assert.equal(failed.usage,undefined);
     const stats=await db.one('SELECT usage FROM interpretations WHERE id=?',failed.id);
-    assert.deepEqual(JSON.parse(stats.usage),{failure:i===0?'provider_http_503':'model_invalid'});
+    assert.deepEqual(JSON.parse(stats.usage),i===0?{failure:'provider_http_503'}:{failure:'model_invalid',field:'chapters'});
+    assert.equal(failed.reason,i===0?'temporarily_unavailable':'report_incomplete');
     assert.equal((await service.status(visitor)).allowance.remaining,1);
   }
   const input=submit();

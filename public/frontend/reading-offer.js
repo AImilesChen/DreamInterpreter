@@ -1,3 +1,4 @@
+import {isChinese} from './deep-reading.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource,tab,startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
@@ -76,8 +77,9 @@ export async function previewReading(main,context,token,result){
   const {state,url}=context;
   main.classList.add('reading-preview');
   const text=el('div',null,'preview-text');
-  text.append(el('div','Private reading · Preview','eyebrow'),el('h1','Your dream interpretation'),
-    el('h2','Possible themes'),el('p',result.summary),el('h2','Key symbols'),el('p',result.symbols));
+  const zh=isChinese(result.summary);
+  text.append(el('div',zh?'私人解读 · 预览':'Private reading · Preview','eyebrow'),el('h1',zh?'你的梦境解读':'Your dream interpretation'),
+    el('h2',zh?'这个梦可能意味着什么':'Possible themes'),el('p',result.summary),el('h2',zh?'梦里的关键意象':'Key symbols'),el('p',result.symbols));
   main.replaceChildren(text);
   if(!state.account){
     const panel=el('section',null,'first-reading-gate');
@@ -87,8 +89,8 @@ export async function previewReading(main,context,token,result){
     image.src='/google-signin.png';image.alt='Sign in with Google';
     image.width=234;image.height=52;
     button.append(image);
-    panel.append(el('h2','Read the rest of your dream'),
-      el('p','Sign in to finish your first reading and create your first dream illustration for free. No card required.'));
+    panel.append(el('h2',zh?'查看完整解读':'Read the rest of your dream'),
+      el('p',zh?'登录即可免费查看首次完整解读，并生成第一张梦境画作，无需银行卡。':'Sign in to finish your first reading and create your first dream illustration for free. No card required.'));
     if(state.services.google){
       panel.append(button);
       button.addEventListener('click',async()=>{

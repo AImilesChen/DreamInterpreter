@@ -5,7 +5,7 @@ export async function api(path, method = 'GET', data) {
       method, credentials: 'same-origin', cache: 'no-store',
       body: data === undefined ? undefined : JSON.stringify(data),
       headers: data === undefined ? undefined : {'Content-Type': 'application/json'},
-      signal: AbortSignal.timeout(method === 'POST' && path === 'interpretations' ? 32_000 : 15_000),
+      signal: AbortSignal.timeout(method === 'POST' && path === 'interpretations' ? 95_000 : 15_000),
     });
   } catch {
     const error = new Error('We could not reach the server. Check the status before trying again.');

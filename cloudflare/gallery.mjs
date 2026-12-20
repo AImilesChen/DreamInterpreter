@@ -2,6 +2,7 @@ import {assert, cleanText, key, day} from '../backend/policy.mjs';
 import {countries, reasons, themes} from '../public/frontend/gallery-options.js';
 import {symbolSlugs as symbols} from '../backend/dictionary.mjs';
 import {Buffer} from 'node:buffer';
+import {readingText} from '../public/frontend/reading-text.js';
 import {artModels} from './fal.mjs';
 
 // This is a local publication screen, not an image classifier. We accept
@@ -100,7 +101,7 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
       const latest=await db.one(`SELECT output FROM interpretations WHERE account_id=? AND saved_entry_id=? AND status='ready'
         AND output IS NOT NULL AND quota_key NOT LIKE 'preview:%' ORDER BY created_at DESC,id DESC LIMIT 1`,account,entry);
       const r=JSON.parse(latest?.output||'{}');
-      assert(reading===[r.summary,r.symbols,r.scenes,r.emotion,r.questions].filter(Boolean).join('\n\n').trim(),409,'entry_changed','Reopen the latest reading.');
+      assert(reading===readingText(r).trim(),409,'entry_changed','Reopen the latest reading.');
     }
     const text=[title,story,reading].join('\n');
     if(map)checkLocation(text);
