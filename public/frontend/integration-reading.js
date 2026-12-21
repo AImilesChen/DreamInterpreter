@@ -59,7 +59,7 @@ export async function connectEditor({id, state, go, query, url}) {
     const back=element('a','Back to this dream');
     back.href=url('entry',{entry:entry.id});
     example.replaceWith(back);
-    select('.notice').textContent='Your reading will be saved to this journal entry. One interpretation is used when it is ready.';
+    select('.notice').textContent='Your reading will be saved to this journal entry.';
   }
   const draft = entry?.description ?? tab.get('draft');
   if (draft !== null) field.value = draft;
@@ -76,10 +76,10 @@ export async function connectEditor({id, state, go, query, url}) {
   }
   const liveHome=select('.home-hero');
   if(liveHome && state.account){
-    if(state.allowance.limit>1 && !entry)select('.notice').textContent=state.allowance.remaining+' of '+state.allowance.limit+' readings left this month.';
+    if(state.allowance.unlimited && !entry)select('.notice').textContent='Unlimited dream readings with your membership.';
   }
-  if (!liveHome && state.allowance.limit > 1 && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
-    select('.notice').firstChild.textContent = state.allowance.remaining + ' interpretations remaining this month.';
+  if (!liveHome && state.allowance.unlimited && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
+    select('.notice').firstChild.textContent = 'Unlimited dream readings with your membership.';
   }
   const hint = select('#hint');
   const count = element('span');
@@ -115,10 +115,7 @@ export async function connectEditor({id, state, go, query, url}) {
   window.addEventListener('hashchange', focus);
   if (['paywall','exhausted'].includes(id)) {
     field.readOnly = true;
-    if (id === 'exhausted' && state.allowance.resetsAt) {
-      select('.hero .panel p').textContent = 'Your next 30 interpretations are available on ' +
-        new Date(state.allowance.resetsAt).toLocaleDateString('en-US', {dateStyle: 'long'}) + '.';
-    }
+    if(state.allowance.unlimited)return go('home',{},true,'#interpret');
     return;
   }
 
@@ -176,12 +173,11 @@ export async function connectEditor({id, state, go, query, url}) {
     select('.notice').textContent='One free preview left. Membership completes this reading.';
     if(tab.get('result')&&Number(tab.get('resultUntil'))>Date.now())select('.notice').append(' ',link(url('result'),'View my first reading'));
   }
-  if (consent && (!state.services.ai || (!preview && !state.allowance.remaining && !tab.get('request')))) {
+  if (consent && (!state.services.ai || (!preview && !state.allowance.unlimited && !state.allowance.remaining && !tab.get('request')))) {
     button.disabled = true;
     field.readOnly = true;
     authorized.render();
     status.textContent = !state.services.ai ? 'AI readings are temporarily unavailable. You can still view the example.' :
-      state.allowance.limit>1?'Your monthly readings have been used. ':
       state.previewId?'Your preview is ready. ':'Your free reading has been used. You can still explore the dictionary. ';
     if (!state.previewId && tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
       const link=element('a','View your reading');
@@ -253,7 +249,7 @@ export async function connectEditor({id, state, go, query, url}) {
   }
   if (authorized) authorized.render(tab.get('request') ? 'Check status' : undefined);
   if(liveHome && state.account && !entry && !tab.get('request')){
-    if(state.previewId && state.allowance.limit>1){
+    if(state.previewId && state.allowance.unlimited){
       const resume=link(url('result'),'Finish my preview');
       resume.onclick=()=>tab.put('result',state.previewId);
       select('.notice').append(' · ',resume);
@@ -314,17 +310,15 @@ export async function connectEditor({id, state, go, query, url}) {
       else tab.drop('request');
       if(error.code==='sign_in_required')return go('signin',{next:'interpret'});
       if (error.code === 'consent_account_changed') status.textContent=error.message;
-      else if (consent && ['free_used','preview_changed'].includes(error.code)){
+      else if (consent && ['free_used','preview_changed','membership_changed'].includes(error.code)){
         status.textContent='Your reading options have changed. No credit was used. ';
-        const changed=error.code==='preview_changed';
+        const changed=error.code!=='free_used';
         const reopen=link('/','View your readings');
         if(changed)reopen.textContent='Refresh to continue';
         reopen.onclick=event=>{event.preventDefault();location.reload();};
         status.append(reopen);
       }
       else if (error.code === 'free_used') go('paywall');
-      else if (error.code === 'allowance_exhausted' && consent) status.textContent='Your monthly readings have been used.';
-      else if (error.code === 'allowance_exhausted') go('exhausted');
       else {
         if (error.code === 'result_unavailable') retry = 'Try again';
         validation(error.message);
@@ -358,7 +352,7 @@ export async function connectResult({id, state, go, url, query}) {
   let result;
   try {result = await api('interpretations/' + resource(token));}
   catch (error) {
-    if(error.status===404 && tab.get('unlockReading')===token && state.account && state.allowance.limit>1){
+    if(error.status===404 && tab.get('unlockReading')===token && state.account && state.allowance.unlimited){
       tab.drop('unlockReading');tab.drop('result');tab.drop('resultUntil');
       select('main').replaceChildren(element('h1','Your membership is active'),
         element('p','This preview has expired or was deleted. You can start a new reading with your membership.'),

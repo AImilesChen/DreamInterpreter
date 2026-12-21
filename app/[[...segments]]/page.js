@@ -1,6 +1,6 @@
 import {notFound, redirect} from 'next/navigation';
 import {bySlug, browse} from '../../backend/dictionary.mjs';
-import {dictionaryMetadata, dictionaryPage, symbolPage, symbolHint, symbolSchema} from '../../lib/dictionary-pages.mjs';
+import {dictionaryMetadata, dictionaryPage, symbolPage, symbolDescription, symbolHint, symbolSchema} from '../../lib/dictionary-pages.mjs';
 import {artSchema,findStory,storyPage,storyRoute} from '../../lib/art-story.mjs';
 import Script from 'next/script';
 import design from '../../generated/design.json';
@@ -49,16 +49,21 @@ export async function generateMetadata(props) {
   const publicPage = route.seo === 'index' && !query.view && !(['art','story','map'].includes(route.id) && Object.keys(query).length);
   const index = publicPage && indexingEnabled && !entry?.noindex && !(path.startsWith('/dream-dictionary') && Object.keys(query).length);
   const metadata = {title: route.title, robots: {index, follow: publicPage && indexingEnabled}};
+  // Public ownership proof for the canonical production homepage only.
+  if (productionBuild && index && path === '/' && !Object.keys(query).length) {
+    metadata.other = {'ahrefs-site-verification': 'bf413790e5585012e4b894503f3593ec9acd9a519b03c8c810e848223e9094c2'};
+  }
   const cover=story?{url:story.image.src,width:story.image.height,height:story.image.height,alt:story.alt}
     :{url:'/og-image.png',width:1200,height:630,alt:'AI Dream Interpreter'};
+  const description=entry ? symbolDescription(entry) : route.description;
   if (publicPage) Object.assign(metadata, {
-    description: route.description,
+    description,
     alternates: {canonical: path},
     openGraph: {
-      title: route.title, description: route.description, url: path, type: 'website',
+      title: route.title, description, url: path, type: 'website',
       images: [cover],
     },
-    twitter: {card: 'summary_large_image', title: route.title, description: route.description, images: [cover]},
+    twitter: {card: 'summary_large_image', title: route.title, description, images: [cover]},
   });
   return metadata;
 }

@@ -6,7 +6,7 @@ import {connectD1} from '../cloudflare/d1.mjs';
 import {createD1Service} from '../cloudflare/service.mjs';
 import {createD1Billing} from '../cloudflare/billing.mjs';
 import {deepSeekModel,openAiModel,cloudflareMailer} from '../cloudflare/providers.mjs';
-import {agreementVersion} from '../backend/policy.mjs';
+import {agreementVersion,trialAgreement} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {googleProvider} from '../cloudflare/google.mjs';
 import {makeHandler} from '../backend/http.mjs';
@@ -14,6 +14,94 @@ import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {cloudflareArtist,falArtist,artModels} from '../cloudflare/fal.mjs';
 import {stripeAdapter} from '../backend/stripe.mjs';
 import Stripe from 'stripe';
+import {openCheckout} from '../public/frontend/stripe-billing.js';
+
+test('Switching a pending monthly checkout opens the annual trial directly and preserves the reading',async t=>{
+  const sessions=new Map(),destinations=[],storage=new Map();
+  const stripe=stripeAdapter({STRIPE_TEST_SECRET_KEY:'sk_test_mock',STRIPE_TEST_WEBHOOK_SECRET:'whsec_mock',
+    STRIPE_TEST_MONTHLY_PRICE_ID:'price_m',STRIPE_TEST_ANNUAL_PRICE_ID:'price_a'}, {client:{
+    prices:{retrieve:async id=>({id,active:true,livemode:false,currency:'usd',tax_behavior:'inclusive',
+      unit_amount:id==='price_m'?499:3999,recurring:{interval:id==='price_m'?'month':'year',interval_count:1}})},
+    checkout:{sessions:{
+      create:async args=>{
+        const id='cs_'+sessions.size;
+        const session={...args,id,livemode:false,status:'open',url:'https://checkout.stripe.com/'+id};
+        sessions.set(id,session);
+        return session;
+      },
+      retrieve:async id=>sessions.get(id),
+      expire:async id=>{
+        const session=sessions.get(id);
+        assert.equal(session.status,'open');
+        session.status='expired';
+        return session;
+      },
+    }},
+  }});
+  const {billing,guest,login,db}=setup(t,{stripe});
+  const identity=(await login(await guest())).identity;
+  const state={account:identity.account,plans:{monthly:{},annual:{trialDays:7}},agreementVersion};
+  const pick=plan=>openCheckout(state,plan,()=>assert.fail('Unexpected internal redirect'),'reading-1');
+  for(const [key,value] of Object.entries({
+    sessionStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k),removeItem:k=>storage.delete(k)},
+    location:{assign:url=>destinations.push(url)},
+    fetch:async (path,options)=>{
+      assert.equal(path,'/api/billing/orders');
+      const order=await billing.start(identity,JSON.parse(options.body));
+      return Response.json(order);
+    },
+  })){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key];});
+  }
+  await pick('monthly');
+  const original=await billing.pending(identity);
+  await pick('annual');
+  const trial=await billing.pending(identity);
+  assert.equal((await billing.status(identity,original.id)).status,'canceled');
+  assert.equal(sessions.get('cs_0').status,'expired');
+  assert.equal(trial.amount,0);
+  assert.equal(sessions.get('cs_1').subscription_data.trial_period_days,7);
+  assert.equal(storage.get('dreamintegration.order-reading-'+trial.id),'reading-1');
+  await pick('annual');
+  assert.deepEqual(destinations,['cs_0','cs_1','cs_1'].map(id=>'https://checkout.stripe.com/'+id));
+  await pick('monthly');
+  assert.equal(sessions.get('cs_1').status,'expired');
+  assert.equal(sessions.get('cs_2').subscription_data.trial_period_days,undefined);
+  sessions.get('cs_2').status='expired';
+  await pick('monthly');
+  assert.equal(destinations.at(-1),'https://checkout.stripe.com/cs_3');
+  assert.equal((await db.one("SELECT COUNT(*) AS n FROM orders WHERE status='pending'")).n,1);
+});
+
+test('Checkout switches never replace a completed, unrelated or unconfirmed Stripe session',async t=>{
+  let creates=0,expirations=0;
+  const stripe={provider:'stripe-test',createCheckout:async()=>({id:'cs_'+ ++creates,url:'https://checkout.stripe.com/test'})};
+  const {billing,login,guest}=setup(t,{stripe});
+  const identity=(await login(await guest())).identity;
+  const body={plan:'monthly',requestKey:crypto.randomUUID(),consent:true,agreementVersion,expectedOwner:identity.account.id,replacePending:true};
+  const order=await billing.start(identity,body);
+  const session={id:'cs_1',client_reference_id:order.id,mode:'subscription',status:'complete',livemode:false,
+    metadata:{orderId:order.id,project:'dreaminterpretation.online'}};
+  const adapter=stripeAdapter({STRIPE_TEST_SECRET_KEY:'sk_test_mock',STRIPE_TEST_WEBHOOK_SECRET:'whsec_mock',
+    STRIPE_TEST_MONTHLY_PRICE_ID:'price_m',STRIPE_TEST_ANNUAL_PRICE_ID:'price_a'},{client:{checkout:{sessions:{
+      retrieve:async()=>session,expire:async()=>{expirations++;return session;},
+    }}}});
+  stripe.pendingCheckout=adapter.pendingCheckout;
+  const annual={...body,plan:'annual',trialDays:7,requestKey:crypto.randomUUID()};
+  await assert.rejects(billing.start(identity,{...annual,requestKey:body.requestKey}),{code:'order_conflict'});
+  await assert.rejects(billing.start(identity,annual),{code:'order_pending'});
+  session.status='open';
+  session.metadata.project='other.example';
+  await assert.rejects(billing.start(identity,annual),{code:'order_mismatch'});
+  assert.equal(expirations,0);
+  session.metadata.project='dreaminterpretation.online';
+  await assert.rejects(billing.start(identity,annual),{code:'order_pending'});
+  assert.equal(expirations,1);
+  assert.equal((await billing.pending(identity)).id,order.id);
+  assert.equal(creates,1);
+});
 
 test('Stripe checkout uses only the selected inclusive price, with a pinned environment and verified signature',async()=>{
   const env={STRIPE_TEST_SECRET_KEY:'sk_test_mock',STRIPE_TEST_WEBHOOK_SECRET:'whsec_mock',
@@ -70,7 +158,7 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   assert.equal((await billing.pending(one)).id,order.id);
   assert.equal(await billing.pending(two),null);
   await assert.rejects(billing.status(two,order.id),{status:404});
-  await assert.rejects(billing.start(one,{...body,plan:'annual'}),{code:'order_conflict'});
+  await assert.rejects(billing.start(one,{...body,plan:'annual',trialDays:7}),{code:'order_conflict'});
   assert.equal((await service.status(one)).membership,null);
   assert.equal((await service.status(one)).imageAllowance.limit,1);
   const invoice={parent:{subscription_details:{subscription:'sub_test',metadata:{orderId:order.id}}}};
@@ -79,7 +167,7 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   await event('paid','invoice.paid',invoice);
   await event('complete','checkout.session.completed',{id:'cs_test_1'});
   assert.equal((await billing.status(one,order.id)).status,'paid');
-  assert.equal((await service.status(one)).allowance.remaining,30);
+  assert.equal((await service.status(one)).allowance.unlimited,true);
   assert.equal((await service.status(one)).imageAllowance.remaining,30);
   assert.equal((await service.status(two)).imageAllowance.limit,1);
   await billing.portal(one);
@@ -98,18 +186,19 @@ test('Stripe D1 billing reconciles invoice first, duplicate events, renewal fail
   await event('stale','invoice.payment_failed',invoice);
   const active=await service.status(one);
   assert.equal(active.imageAllowance.remaining,30);
-  assert.equal(active.imageAllowance.resetsAt,active.allowance.resetsAt);
-  assert.equal(active.allowance.remaining,30);assert.equal(active.membership.periodEnd,next);
+  assert.ok(active.imageAllowance.resetsAt);
+  assert.equal(active.allowance.resetsAt,null);
+  assert.equal(active.allowance.unlimited,true);assert.equal(active.membership.periodEnd,next);
   await billing.cancel(one,active.membership.billingVersion);
   await billing.cancel(one);
   assert.equal(canceled,1);
   assert.equal((await service.status(one)).membership.renews,false);
-  assert.equal((await service.status(one)).allowance.limit,30);
+  assert.equal((await service.status(one)).allowance.unlimited,true);
   assert.equal((await service.status(one)).imageAllowance.limit,30);
   remote={...remote,status:'past_due',refunded:true,paidPeriodEnd:null,renews:false};
   await event('unrelated','charge.refunded',{refunded:true,customer:'cus_other_site'});
   await event('other-project','customer.subscription.updated',{id:'sub_test',metadata:{project:'other.example'}});
-  assert.equal((await service.status(one)).allowance.limit,30);
+  assert.equal((await service.status(one)).allowance.unlimited,true);
   await event('refund','charge.refunded',{refunded:true,customer:'cus_owner'});
   assert.equal((await service.status(one)).allowance.limit,1);
   assert.equal((await service.status(one)).imageAllowance.limit,1);
@@ -379,7 +468,69 @@ test('Art requests remain private and independent of readings across save, downl
   await assert.rejects(art.start(person,draw(second)),{code:'art_used'});
 });
 
-for (const plan of ['monthly','annual']) test(plan+' members get 30 Pro images independently of 30 readings, with anchored resets',async t=>{
+test('A seven-day annual trial and the first paid month share one 30-image balance',async t=>{
+  let time=Date.UTC(2026,0,24,9),calls=0;
+  const firstCharge=Date.UTC(2026,0,31,9),reset=Date.UTC(2026,1,28,9);
+  let orderId;
+  const stripe={provider:'stripe-test',verifyWorker:async raw=>JSON.parse(raw),
+    createCheckout:async order=>{
+      assert.equal(order.agreement_version,trialAgreement);
+      orderId=order.id;
+      return {id:'cs_trial',url:'https://checkout.stripe.com/test'};
+    },
+    verifiedCheckout:async()=>({customer:'cus_trial',reference:'sub_trial',anchor:firstCharge,end:firstCharge,trialing:true}),
+    readSubscription:async()=>({orderId,customer:'cus_trial',status:'active',renews:true,paidPeriodEnd:Date.UTC(2027,0,31,9)})};
+  const {service,billing,login,guest,db}=setup(t,{now:()=>time,stripe,
+    artists:{member:async()=>{calls++;return fakeJpeg;},free:async()=>assert.fail()}});
+  const {identity}=await login(await guest());
+  const entry=await service.writeEntry(identity,null,{description:'An empty beach at sunset.'});
+  const initial=await service.status(identity);
+  assert.equal(initial.plans.annual.trialDays,7);
+  assert.equal(initial.plans.monthly.trialDays,undefined);
+  const payload={plan:'annual',trialDays:7,requestKey:crypto.randomUUID(),consent:true,agreementVersion};
+  await assert.rejects(billing.start(identity,{...payload,plan:'monthly'}),{code:'trial_changed'});
+  const order=await billing.start(identity,payload);
+  assert.equal(order.amount,0);
+  assert.equal((await billing.start(identity,payload)).id,order.id);
+  assert.equal((await service.status(identity)).membership,null);
+  const event=JSON.stringify({id:'trial_start',type:'checkout.session.completed',data:{object:{id:'cs_trial'}}});
+  await billing.webhook(event,'fixture');
+  await billing.webhook(event,'fixture');
+  assert.equal((await billing.status(identity,order.id)).status,'trialing');
+  assert.equal(await billing.latestPaid(identity),null);
+  const trial=await service.status(identity);
+  assert.equal(trial.membership.trialing,true);
+  assert.equal(trial.allowance.unlimited,true);
+  assert.equal(trial.plans.annual.trialDays,undefined);
+  const balance=async()=> (await service.status(identity)).imageAllowance;
+  const generate=async()=>{
+    assert.equal((await service.art.start(identity,draw(entry,'member'))).status,'ready');
+    time+=65_000;
+  };
+  assert.equal((await balance()).remaining,30);
+  for(let i=0;i<8;i++)await generate();
+  assert.equal((await balance()).remaining,22);
+  assert.equal((await balance()).resetsAt,reset);
+  time=firstCharge;
+  const invoice=JSON.stringify({id:'evt_trial_paid',type:'invoice.paid',
+    data:{object:{parent:{subscription_details:{subscription:'sub_trial'}}}}});
+  await billing.webhook(invoice,'fixture');
+  await billing.webhook(invoice,'fixture');
+  assert.equal((await balance()).remaining,22);
+  assert.equal((await service.status(identity)).membership.trialing,false);
+  assert.equal((await billing.latestPaid(identity)).amount,3999);
+  for(let i=0;i<22;i++)await generate();
+  time=reset-1;
+  await assert.rejects(service.art.start(identity,draw(entry,'member')),{code:'art_used'});
+  assert.equal(calls,30);
+  time=reset;
+  assert.equal((await balance()).remaining,30);
+  assert.equal((await balance()).resetsAt,Date.UTC(2026,2,31,9));
+  await db.exec("UPDATE subscriptions SET status='ended'");
+  await assert.rejects(billing.start(identity,{...payload,requestKey:crypto.randomUUID()}),{code:'trial_changed'});
+});
+
+for (const plan of ['monthly','annual']) test(plan+' members get unlimited readings and 30 Pro images with anchored resets',async t=>{
   let time=Date.UTC(2026,0,31),calls=0;
   const {service,login,billing,guest,db}=setup(t,{now:()=>time,artists:{member:async()=>{calls++;return fakeJpeg;},free:async()=>assert.fail()}});
   const {identity}=await login(await guest());
@@ -391,12 +542,16 @@ for (const plan of ['monthly','annual']) test(plan+' members get 30 Pro images i
   assert.equal((await art.list(identity,entry.id)).allowance.remaining,30);
   for(let i=0;i<30;i++) {
     const job=await art.start(identity,draw(entry,'member'));
+    assert.equal((await service.interpret(identity,dream())).status,'ready');
     assert.equal(job.model,'fal-ai/flux-2-pro');
     assert.equal(job.status,'ready');
     time+=65_000;
   }
-  assert.equal((await service.status(identity)).allowance.remaining,30);
+  assert.equal((await service.status(identity)).allowance.unlimited,true);
   assert.equal((await art.list(identity,entry.id)).allowance.remaining,0);
+  const reading=await service.interpret(identity,dream());
+  assert.equal(reading.status,'ready','the 31st reading works after all image credits are used');
+  assert.equal((await service.status(identity)).allowance.remaining,null);
   // Next UTC day isolates the member quota from the site-wide daily cap.
   time=Date.UTC(2026,1,1);
   await assert.rejects(art.start(identity,draw(entry,'member')),{code:'art_used'});
@@ -531,7 +686,7 @@ test('A second reading requires login, returns only a preview and unlocks once a
   await assert.rejects(service.saveResult(owner,view.id),{status:402});
   await assert.rejects(service.unlock(v,view.id),{status:401});
   await assert.rejects(service.unlock(owner,view.id),{status:402});
-  const body={plan:'annual',requestKey:crypto.randomUUID(),consent:true,agreementVersion};
+  const body={plan:'annual',trialDays:7,requestKey:crypto.randomUUID(),consent:true,agreementVersion};
   await assert.rejects(billing.start(v,body),{status:401});
   const order=await billing.start(owner,body);
   await assert.rejects(service.unlock(owner,view.id),{status:402});
@@ -539,7 +694,7 @@ test('A second reading requires login, returns only a preview and unlocks once a
   await billing.webhook(JSON.stringify({id:'paid',type:'invoice.paid',data:{object:invoice}}),'fixture');
   assert.equal((await service.unlock(owner,view.id)).result.details,second.dream);
   assert.equal((await service.unlock(owner,view.id)).locked,false);
-  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   assert.equal((await service.saveResult(owner,view.id)).description,second.dream);
 });
 
@@ -603,8 +758,8 @@ test('Reflections stay with the owner, separate from shared art, and are removed
 function setup(t,options={}) {
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
-  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql','0007_private_reflections.sql','0008_dream_map.sql']) {
-    if(options.legacy&&file.startsWith('0008'))break;
+  for (const file of ['0001_initial.sql','0002_session_claim.sql','0003_rate_limits.sql','0004_private_art.sql','0005_gallery.sql','0006_guest_art.sql','0007_private_reflections.sql','0008_dream_map.sql','0009_journal.sql']) {
+    if(options.legacy&&file.startsWith('0008'))continue;
     sqlite.exec(readFileSync(new URL('../cloudflare/migrations/'+file,import.meta.url),'utf8'));
   }
   const binding={
@@ -721,7 +876,7 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   assert.equal(state.account.email,'reader@example.test');
   assert.equal(state.allowance.remaining,0);
   assert.equal((await call('journal',guestCookie)).status,401);
-  assert.deepEqual(await (await call('journal',signed)).json(),{entries:[]});
+  assert.deepEqual((await (await call('journal',signed)).json()).entries,[]);
   const saved=await call('interpretations/'+guestReading.id+'/save',signed,true);
   assert.equal(saved.status,200);
   assert.equal((await saved.json()).history[0].id,guestReading.id);
@@ -776,9 +931,9 @@ test('Private journal keeps reading snapshots, separates owners and preserves qu
   assert.deepEqual((await service.getEntry(owner,first.id)).history.map(h=>h.id),[after.id,before.id]);
   assert.equal((await service.getResult(owner,after.id)).result.details,edited.description);
   assert.equal((await service.entries(owner))[0].interpretations,2);
-  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   await service.deleteEntry(owner,first.id);
-  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   for(const id of [before.id,after.id]){
     await assert.rejects(service.getResult(owner,id),{status:404});
     const row=await db.one('SELECT dream,output FROM interpretations WHERE id=?',id);
@@ -1000,7 +1155,7 @@ test('D1 billing atomically validates consent, confirms once, and keeps refund s
   assert.equal((await service.status(identity)).membership,null);
   await billing.settleLocal(identity,pending.id,'paid');
   await billing.settleLocal(identity,pending.id,'paid');
-  assert.equal((await service.status(identity)).allowance.remaining,30);
+  assert.equal((await service.status(identity)).allowance.unlimited,true);
   assert.equal((await db.one('SELECT count(*) AS n FROM provider_events')).n,1);
   await billing.cancel(identity);
   assert.equal((await service.status(identity)).membership.renews,false);
@@ -1117,11 +1272,11 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   await db.exec("INSERT INTO subscriptions VALUES (?,?,?,NULL,'monthly','active',1,?,?,?)",owner.account.id,'stripe-live','sub-demo',time,time+86400000*30,time);
   const consent={consent:true,consentAccount:owner.account.id};
   await assert.rejects(service.interpret(again,{...input,requestKey:crypto.randomUUID()}),{code:'preview_changed'});
-  assert.equal((await service.status(owner)).allowance.remaining,30);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   await assert.rejects(service.unlock(owner,id),{code:'consent_required'});
   assert.equal(requests.length,2);
   await assert.rejects(service.unlock(owner,id,consent),{code:'completion_failed'});
-  assert.equal((await service.status(owner)).allowance.remaining,30);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   assert.deepEqual((await service.getResult(owner,id)).result,view.result);
   const pending=service.unlock(owner,id,consent);
   await busy.promise;
@@ -1135,10 +1290,10 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   assert.equal(finished.result.details,input.dream);
   assert.equal(JSON.parse(requests[3].messages[1].content).opening.title,view.title);
   assert.equal((await service.unlock(owner,id,consent)).locked,false);
-  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   assert.equal((await service.recentReadings(owner)).length,2);
   await service.deleteReading(owner,id);
-  assert.equal((await service.status(owner)).allowance.remaining,29);
+  assert.equal((await service.status(owner)).allowance.unlimited,true);
   await db.exec("UPDATE subscriptions SET status='ended'");
   assert.equal((await service.status(owner)).previewAvailable,false);
   assert.equal(requests.length,4);
@@ -1237,4 +1392,172 @@ test('Account pagination keeps equal-time readings distinct and validates the cu
   assert.equal(second.next,null);
   assert.deepEqual([...first.items,...second.items].map(i=>i.id).sort(),ids.sort());
   await assert.rejects(service.accountReadings(owner,'bad'),{status:400});
+});
+test('Journal auto-save is opt-in, private, idempotent and skips locked previews and drafts',async t=>{
+  let time=Date.UTC(2026,11,18);
+  const {service,login,guest,db}=setup(t,{production:true,stripe:{},now:()=>time});
+  const owner=(await login(await guest())).identity,other=(await login(await guest(),'other@example.test')).identity;
+  const expectedOwner=owner.account.id,tools=service.journalTools;
+  assert.equal((await tools.preferences(owner)).autoSave,false);
+  await assert.rejects(tools.preferences(other,{expectedOwner,autoSave:true}),{status:409});
+  await assert.rejects(tools.preferences(owner,{expectedOwner,autoSave:'yes'}),{status:400});
+  await tools.preferences(owner,{expectedOwner,autoSave:true});
+  assert.equal((await tools.preferences(other)).autoSave,false);
+  const body={...dream(),consent:true};
+  const full=await service.interpret(owner,body);
+  assert.equal(full.savedId,full.id);
+  assert.equal((await service.interpret(owner,body)).savedId,full.id);
+  assert.equal((await service.saveResult(owner,full.id)).id,full.id);
+  assert.equal((await service.getResult(owner,full.id)).expiresAt,null);
+  const preview=await service.interpret(owner,{...dream(),consent:true,preview:true});
+  assert.equal(preview.savedId,null);
+  assert.equal((await service.entries(owner)).length,1);
+  await db.exec("INSERT INTO subscriptions VALUES (?,'local','sub_demo',NULL,'annual','active',1,?,?,?)",expectedOwner,time,time+90*86400000,time);
+  const opened=await service.unlock(owner,preview.id);
+  assert.equal(opened.savedId,preview.id);
+  assert.equal((await service.entries(owner)).length,2);
+  time+=1000;
+  const current=await service.interpret(owner,{...dream(),consent:true,entryId:full.id});
+  assert.equal(current.savedId,full.id);
+  assert.equal((await service.getEntry(owner,full.id)).history.length,2);
+  await tools.preferences(owner,{expectedOwner,autoSave:false});
+  const temporary=await service.interpret(owner,{...dream(),consent:true});
+  assert.equal(temporary.savedId,null);
+  assert.equal((await service.entries(owner)).length,2);
+  assert.equal((await service.entries(other)).length,0);
+});
+
+test('Journal calendar, mood, favorites, thumbnails and monthly review respect ownership and membership',async t=>{
+  let time=Date.UTC(2026,0,31,23);
+  const {service:s,login,guest,billing}=setup(t,{now:()=>time,artists:{member:async()=>fakeJpeg}});
+  const a=(await login(await guest())).identity,b=(await login(await guest(),'second@example.test')).identity;
+  const tools=s.journalTools,expectedOwner=a.account.id;
+  const first=await s.writeEntry(a,null,{title:'First',description:'A train, a train. The moon.',mood:'Calm'});
+  const second=await s.writeEntry(a,null,{description:'A train crossed under the moon.',date:'2026-01-21',mood:'Curious'});
+  await s.writeEntry(b,null,{description:'A train and the moon.',date:'2026-01-01'});
+  await assert.rejects(s.writeEntry(a,null,{description:'A lake',mood:'not-a-tag'}),{status:400});
+  await assert.rejects(tools.review(a,'2026-01'),{status:403});
+  await assert.rejects(tools.review(a,'2026-13'),{status:400});
+  await assert.rejects(tools.favorite(b,first.id,{expectedOwner:b.account.id,favorite:true}),{status:404});
+  await tools.favorite(a,first.id,{expectedOwner,favorite:true});
+  const order=await billing.start(a,{plan:'monthly',requestKey:crypto.randomUUID(),consent:true,agreementVersion});
+  await billing.settleLocal(a,order.id,'paid');
+  const art=await s.art.start(a,draw(second,'member'));
+  time+=86400000;
+  const edited=await s.writeEntry(a,first.id,{...first,title:'Winter'});
+  assert.equal(edited.favorite,true);
+  assert.equal(edited.recordedAt,first.recordedAt);
+  const all=await s.entries(a);
+  assert.equal(all.find(e=>e.id===second.id).artId,art.id);
+  const jan=await tools.review(a,'2026-01');
+  assert.equal(jan.total,2);
+  assert.equal(jan.nights,2);
+  assert.equal(jan.symbols.find(s=>s.slug==='train').ids.length,2);
+  assert.deepEqual(jan.patterns[0].ids,[second.id,first.id]);
+  assert.equal(jan.moods.length,2);
+  assert.equal((await tools.review(a,'2026-02')).total,0);
+  const feb=await s.writeEntry(a,null,{description:'The moon above a train in winter.',mood:'Joyful'});
+  const report=await tools.review(a,'2026-02');
+  assert.equal(report.total,1);
+  assert.equal(report.recurring.length,1);
+  assert.deepEqual(report.recurring[0].ids,[second.id,first.id,feb.id]);
+  assert.deepEqual(report.recurring[0].names,['Moon','Train']);
+  const extra=await s.writeEntry(a,null,{date:'2026-02-03',description:'A train under the moon again.'});
+  const more=await tools.review(a,'2026-02');
+  assert.equal(more.recurring.length,1);
+  assert.deepEqual(more.recurring[0].ids,[second.id,first.id,feb.id,extra.id]);
+  await s.deleteEntry(a,extra.id);
+  await s.deleteEntry(a,feb.id);
+  await s.deleteEntry(a,first.id);
+  assert.equal((await tools.review(a,'2026-01')).patterns.length,0);
+  time+=45*86400000;
+  await assert.rejects(tools.review(a,'2026-01'),{status:403});
+  assert.equal((await s.entries(a)).length,1);
+});
+test('A six-column journal write from the previous Worker survives migration and later edits',async t=>{
+  const {db,service,login,guest}=setup(t);
+  const a=(await login(await guest())).identity,expectedOwner=a.account.id;
+  const id=crypto.randomUUID(),time=Date.UTC(2026,1,8);
+  await db.exec('INSERT INTO journal VALUES (?,?,?,?,?,?)',id,expectedOwner,'Old','','A blue lake',time);
+  const old=await service.getEntry(a,id);
+  assert.equal(old.recordedAt,time);
+  assert.equal(old.favorite,false);
+  await service.journalTools.favorite(a,id,{expectedOwner,favorite:true});
+  const changed=await service.writeEntry(a,id,{...old,mood:'Calm',description:'A still blue lake'});
+  assert.equal(changed.recordedAt,time);
+  assert.equal(changed.favorite,true);
+  await assert.rejects(service.writeEntry(a,id,{...old,mood:'Sad'}),{status:409});
+  assert.equal((await service.entries(a))[0].mood,'Calm');
+  await service.deleteEntry(a,id);
+  assert.equal((await db.one('SELECT count(*) n FROM journal_attributes WHERE entry_id=?',id)).n,0);
+});
+test('Zero-total Stripe Checkout grants only the verified annual trial and requires a matching offer',async()=>{
+  const start=1770000000,end=start+7*86400;
+  const env={STRIPE_TEST_SECRET_KEY:'sk_test_mock',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture',
+    STRIPE_TEST_MONTHLY_PRICE_ID:'price_month',STRIPE_TEST_ANNUAL_PRICE_ID:'price_year'};
+  const price={id:'price_year',active:true,unit_amount:3999,currency:'usd',livemode:false,
+    tax_behavior:'inclusive',recurring:{interval:'year',interval_count:1}};
+  const order={id:'order_trial',plan:'annual',amount:0,currency:'usd',provider_ref:'cs_fixture',agreement_version:trialAgreement};
+  let args;
+  const checkout={id:'cs_fixture',status:'complete',mode:'subscription',payment_status:'paid',amount_total:0,
+    currency:'usd',livemode:false,customer:'cus_fixture',client_reference_id:order.id,subscription:'sub_fixture',
+    line_items:{data:[{quantity:1,price}]}};
+  const sub={id:'sub_fixture',customer:'cus_fixture',livemode:false,status:'trialing',trial_start:start,trial_end:end,
+    start_date:start,items:{data:[{quantity:1,price,current_period_end:end}]},
+    latest_invoice:{customer:'cus_fixture',parent:{subscription_details:{subscription:'sub_fixture'}},
+      currency:'usd',livemode:false,status:'paid',billing_reason:'subscription_create',amount_paid:0,total:0}};
+  const client={prices:{retrieve:async()=>price},subscriptions:{retrieve:async()=>sub},
+    checkout:{sessions:{create:async data=>{args=data;return {...checkout,url:'https://checkout.stripe.com/fixture'};},
+      retrieve:async()=>checkout}}};
+  const adapter=stripeAdapter(env,{client});
+  await adapter.createCheckout(order,'test@example.test');
+  assert.equal(args.subscription_data.trial_period_days,7);
+  assert.equal(args.payment_method_collection,'always');
+  checkout.metadata=args.metadata;
+  sub.metadata=args.subscription_data.metadata;
+  for(const payment of ['paid','no_payment_required']){
+    checkout.payment_status=payment;
+    const verified=await adapter.verifiedCheckout(order);
+    assert.equal(verified.trialing,true);
+    assert.equal(verified.anchor,end*1000);
+    assert.equal(verified.end,end*1000);
+  }
+  assert.equal(await adapter.verifiedCheckout({...order,agreement_version:agreementVersion,amount:3999}),null);
+  sub.trial_end++;
+  await assert.rejects(adapter.verifiedCheckout(order),{code:'offer_mismatch'});
+  sub.trial_end=end;
+  sub.status='active';
+  await assert.rejects(adapter.verifiedCheckout(order),{code:'stripe_payment_pending'});
+  sub.status='trialing';
+  sub.cancel_at_period_end=true;
+  assert.equal((await adapter.verifiedCheckout(order)).renews,false);
+});
+
+test('Canceling an annual trial keeps access only to the deadline and failed payment cannot extend it',async t=>{
+  let time=Date.UTC(2026,5,1),canceled=false;
+  const deadline=time+7*86400000;
+  const stripe={provider:'stripe-live',verifyWorker:async raw=>JSON.parse(raw),
+    createCheckout:async order=>({id:order.amount?'cs_new':'cs_cancel',url:'https://checkout.stripe.com/fixture'}),
+    verifiedCheckout:async()=>({customer:'cus_cancel',reference:'sub_cancel',anchor:deadline,end:deadline,trialing:true}),
+    cancelSubscription:async()=>{canceled=true;},
+    readSubscription:async()=>({customer:'cus_cancel',status:'past_due',renews:false,paidPeriodEnd:null})};
+  const {service,billing,login,guest}=setup(t,{production:true,now:()=>time,stripe,artists:{}});
+  const {identity}=await login(await guest());
+  const payload={plan:'annual',trialDays:7,consent:true,agreementVersion,requestKey:crypto.randomUUID()};
+  const order=await billing.start(identity,payload);
+  const event=(id,type,object)=>billing.webhook(JSON.stringify({id,type,data:{object}}),'fixture');
+  await event('zero','invoice.paid',{parent:{subscription_details:{subscription:'sub_cancel',metadata:{orderId:order.id}}}});
+  await billing.cancel(identity);
+  assert.equal(canceled,true);
+  const trial=await service.status(identity);
+  assert.equal(trial.membership.renews,false);
+  assert.equal(trial.allowance.unlimited,true);
+  time=deadline;
+  assert.equal((await service.status(identity)).allowance.limit,1);
+  await event('failed','invoice.payment_failed',{parent:{subscription_details:{subscription:'sub_cancel'}}});
+  assert.equal((await service.status(identity)).imageAllowance.tier,'free');
+  assert.equal(await billing.latestPaid(identity),null);
+  await assert.rejects(billing.start(identity,{...payload,requestKey:crypto.randomUUID()}),{code:'trial_changed'});
+  const repeat=await billing.start(identity,{...payload,trialDays:0,requestKey:crypto.randomUUID()});
+  assert.equal(repeat.amount,3999);
 });

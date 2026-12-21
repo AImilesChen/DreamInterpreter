@@ -94,7 +94,7 @@ export function createBilling(db, {now = Date.now, local = false, stripe = null}
     if (order.status !== 'pending') return view(order);
     if (order.provider === 'stripe-test') {
       assert(stripe && order.provider_ref, 409, 'order_pending', 'The checkout session is still being prepared.');
-      await stripe.expireCheckout(order.provider_ref);
+      await stripe.expireCheckout(order.provider_ref,order.id);
     }
     settle(order, 'abandon-order:' + id, null);
     return view(lookup(identity, id));

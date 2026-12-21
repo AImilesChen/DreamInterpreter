@@ -127,7 +127,7 @@ export async function connectBilling({id, state, go, url, query}) {
     panel.querySelector('h2').textContent = name + ' membership';
     fields[0].textContent = name + ' · ' + money(state.plans[member.plan].amount);
     fields[1].textContent = member.status === 'ended' ? 'Ended ' + period : period;
-    fields[2].textContent = state.allowance.remaining + ' of ' + state.allowance.limit;
+    fields[2].textContent = state.allowance.unlimited ? 'Unlimited' : state.allowance.remaining + ' of ' + state.allowance.limit;
     fields[3].textContent = state.allowance.resetsAt ? formatDate.format(new Date(state.allowance.resetsAt)) : '—';
     if (!member.renews || member.status === 'ended') {
       main.querySelectorAll('dt')[1].textContent = 'Membership ends';

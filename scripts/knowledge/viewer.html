@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>梦境知识库 · 本地查阅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081528;color:#ecf1fa;font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif}
+main{width:min(1150px,94vw);margin:4vh auto}h1,h2,p{margin:0 0 12px}h1{font-size:28px;letter-spacing:.05em}
+small,label,footer,#count{color:#b5c7df}strong,h2,a,.current{color:#ffe0a0}input,button{font:inherit;color:inherit;border:0;border-radius:9px}
+input{background:#152b48;border:1px solid #708cad;padding:12px 16px;width:100%;font-size:16px}
+button{background:transparent;text-align:left;cursor:pointer;padding:6px 10px;margin:2px;overflow-wrap:anywhere}
+button:hover,.current,button:focus-visible{background:#294160;color:#ffe6b4}
+nav button{font-size:14px;color:#ffd99a}nav{margin:8px 0 14px}
+section{display:grid;grid-template-columns:29% 1fr;gap:18px}aside,article{min-width:0;background:#11233c;border:1px solid #354c69;border-radius:16px;padding:22px}
+#list{overflow:auto;max-height:55vh;margin-top:12px;scrollbar-color:#617d9d #11233c}
+#list button{display:block;width:95%;padding:8px 10px}
+article{padding:clamp(22px,3vw,44px);max-height:69vh;overflow:auto}
+h2{font:normal 40px/1.15 Georgia,serif;overflow-wrap:anywhere}
+h3{margin:24px 0 8px;font-size:15px;color:#c7daf3}
+article p{font:19px/1.65 Georgia,serif}footer{font-size:13px;margin:15px 0}
+@media(max-width:700px){section{grid-template-columns:1fr}#list{max-height:22vh}article{max-height:none}aside{padding:12px}main{margin:15px auto}}
+</style></head>
+<body><main><strong>☾　Dream Interpreter　/　本地资料</strong>
+<h1>梦境知识库</h1>
+<p>本页仅显示有正文的历史词条。原文来自 1901 年，可能包含偏见、过时表述和预言式判断，未经编辑审核，不可直接作为个人解梦结论。</p>
+<input type="search" aria-label="搜索英文词条或原文" id="query" placeholder="输入英文词条、别名或原文关键词，如 snake、teeth、water">
+<nav aria-label="快捷搜索"></nav>
+<section><aside><div id="count" role="status"></div><div id="list"></div></aside>
+<article id="detail"></article></section>
+<footer>G. H. Miller · Ten Thousand Dreams Interpreted (1901)　|　<a href="https://github.com/siteboss777-lgtm/miller-dream-dictionary" rel="noreferrer">数据来源</a>　|　<a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0 1.0</a>　|　本地整理了格式、别名与交叉引用</footer></main>
+<script>
+const rows=__DATA__;
+const $=s=>document.querySelector(s),query=$('#query'),list=$('#list'),detail=$('#detail');
+const make=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
+const btn=(txt,fn)=>{const b=make('button',txt);b.onclick=fn;return b};
+const norm=text=>text.toLowerCase().normalize('NFKD').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const full=rows.map(r=>norm(r[3].map(e=>e[2].join(' ')).join(' ')));
+const aliases=new Set(rows.flatMap(r=>r[1]));
+function show(row,b){
+ const [label,keys,category,entries]=row;
+ list.querySelector('.current')?.classList.remove('current');b.classList.add('current');
+ detail.replaceChildren(make('h2',label),make('small',keys.join(' · ')+(category?'　/　'+category:'')));
+ for(const [original,page,paragraphs,links,flags,id] of entries){
+   detail.append(make('h3',original+'　·　'+(page?'第 '+page+' 页':'页码待核')+'　·　'+id));
+   if(flags.length)detail.append(make('small',flags.map(x=>({prediction_language:'预言式措辞',sensitive_topic:'敏感主题',period_language:'年代用语',ocr_check:'需核对扫描文本'})[x]||x).join('　')));
+   for(const p of paragraphs)detail.append(make('p',p));
+   for(const [name,target] of links)if(target&&aliases.has(norm(target)))detail.append(btn('↗ '+name,()=>run(target)));
+ }
+ detail.scrollTop=0;
+}
+function run(text){
+ query.value=text;const q=norm(text),matches=[];
+ rows.forEach((r,i)=>{
+   const rank=!q||r[1].includes(q)?0:r[1].some(x=>x.startsWith(q))?1:r[1].some(x=>x.includes(q))?2:full[i].includes(q)?3:4;
+   if(rank<4)matches.push([rank,r]);
+ });
+ matches.sort((a,b)=>a[0]-b[0]);
+ $('#count').textContent=matches.length+' / '+rows.length+' 个词条';
+ list.replaceChildren();list.scrollTop=0;let start=0;
+ function more(){
+   const batch=matches.slice(start,start+100);start+=batch.length;
+   for(const [rank,r] of batch){
+     const b=btn(r[0]+(rank===3?' · 原文':''),()=>show(r,b));list.append(b);
+   }
+   if(matches.length>start){const next=btn('加载更多',()=>{next.remove();more()});list.append(next)}
+ }
+ more();
+ if(matches.length)list.firstChild.click();else detail.replaceChildren(make('p','未找到匹配的历史内容，请尝试其他英文拼写。'));
+}
+for(const x of ['Snake','Water','Teeth','Key','Mouse','House','Flying',''])$('nav').append(btn(x||'全部',()=>run(x)));
+query.oninput=()=>run(query.value);run('Snake');
+</script></body></html>

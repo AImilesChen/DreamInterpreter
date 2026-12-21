@@ -16,16 +16,16 @@ test('Account offers track the free reading and preview separately',()=>{
 
 test('Account distinguishes monthly credits, renewal and expiring access',()=>{
   const state={membership:{plan:'annual',status:'active',renews:true,periodEnd:1830000000000},
-    allowance:{limit:30,remaining:3,resetsAt:1820000000000}};
+    allowance:{unlimited:true,limit:null,remaining:null,resetsAt:null},imageAllowance:{limit:30,remaining:3,resetsAt:1820000000000}};
   assert.equal(accountPlan(state).name,'Annual plan');
   assert.equal(accountPlan(state).dates.length,2);
   assert.equal(focusState(state,{locked:true}),'resume');
-  state.allowance.remaining=0;
-  assert.equal(focusState(state),'limit');
+  state.imageAllowance.remaining=0;
+  assert.equal(focusState(state),'start');
   state.membership.plan='monthly';
-  state.membership.periodEnd=state.allowance.resetsAt;
+  state.membership.periodEnd=state.imageAllowance.resetsAt;
   assert.equal(accountPlan(state).dates.length,1);
-  assert.match(accountPlan(state).dates[0],/^Renews and credits reset/);
+  assert.match(accountPlan(state).dates[0],/^Renews and image credits reset/);
   state.membership.renews=false;
   assert.equal(accountPlan(state).dates.length,1);
   assert.match(accountPlan(state).dates[0],/^Access until/);

@@ -61,9 +61,11 @@ test('Every artwork has one self-contained story and one reading',()=>{
   for(const key of ['constructor','__proto__','not-a-case','../spaceship'])assert.equal(findStory(key,images),undefined);
 });
 
-test('The sample does not replace other dictionary articles',()=>{
+test('The Spaceship sample does not appear in the separate Alien reading',()=>{
   const $=load(symbolPage(screens,bySlug.get('alien')));
-  assert.equal($('.flight').length,0);
   assert.equal($('h1').text(),'Alien Dream Meaning');
-  assert.equal($('a[href="/dream-art?symbol=alien"]').length,1);
+  assert.equal($('.flight-cover img').attr('src'),'/dictionary-symbols/hero/alien.webp');
+  assert.equal($('.flight-scenes h3').length,6);
+  assert.equal($('.flight-art,.flight-cards').length,0);
+  assert.equal($('#related a[href="/dream-dictionary/spaceship"]').length,1);
 });

@@ -109,7 +109,7 @@ test('reservation is atomic, duplicate request is readable, and provider failure
   assert.equal(service.getRequestResult(visitor,first.requestKey).status,'failed');
   assert.equal(service.status(visitor).allowance.remaining,0);
 });
-test('annual plan uses a monthly window, with separate cancellation and refund request', async t => {
+test('annual plan has unlimited readings, with separate cancellation and refund request', async t => {
   const {service,billing,authenticate,clock} = setup(t);
   const {identity} = await authenticate();
   const request = checkout('annual');
@@ -121,11 +121,11 @@ test('annual plan uses a monthly window, with separate cancellation and refund r
   const paid = billing.settleLocal(identity,pending.id,'paid');
   billing.settleLocal(identity,pending.id,'paid');
   assert.equal(paid.status,'paid');
-  assert.equal(service.status(identity).allowance.remaining,30);
+  assert.equal(service.status(identity).allowance.unlimited,true);
   await service.interpret(identity,dream());
-  assert.equal(service.status(identity).allowance.remaining,29);
+  assert.equal(service.status(identity).allowance.unlimited,true);
   clock(Date.UTC(2026,1,28,13));
-  assert.equal(service.status(identity).allowance.remaining,30);
+  assert.equal(service.status(identity).allowance.unlimited,true);
   assert.equal((await billing.cancel(identity)).renews,false);
   const request1 = service.support(identity,{type:'refund',message:paid.id});
   assert.equal(service.support(identity,{type:'refund',message:paid.id}).id,request1.id);

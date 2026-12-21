@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>梦境词库 · 离线编辑预览</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 86% -12%,#243c60,transparent 53%),#091429;color:#ecf0fa;margin:auto;max-width:1150px;padding:36px 24px 56px;font:16px/1.6 system-ui,sans-serif}header{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:24px}header i{width:31px;height:31px;border-radius:50%;box-shadow:-7px 4px #ffdfa1;transform:rotate(-15deg);margin:0 2px 5px 8px}header span{font:25px Georgia}small,#status,summary{color:#b6c7dc;font-size:14px}header small{margin-left:auto}main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px}article,aside{border:1px solid #334664;background:#0e1f38;border-radius:21px;min-width:0}aside{padding:16px;align-self:start}article{padding:30px 38px}button,select,input{background:#0a172b;color:inherit;border:1px solid #536988;padding:10px 12px;border-radius:10px;font:inherit}button,select,summary{cursor:pointer}button:hover,button[aria-current=true]{background:#ffdfa1;color:#13213a}input,select{width:100%;margin-bottom:10px}#results{overflow-y:auto;max-height:490px;margin-top:12px}#results button{width:100%;text-align:left;border:none;background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}#results button:hover,#results button[aria-current=true]{background:#254369;color:#fff1c7}#results b{font-size:12px;color:#ffdfa1;white-space:nowrap}h1{font:normal 46px/1.1 Georgia;margin:10px 0 18px;overflow-wrap:anywhere}h2,em,a{color:#ffdfa1;font:normal 14px system-ui}h2{margin:23px 0 8px}p{margin:10px 0;line-height:1.7}blockquote{padding:8px 18px;margin:20px 0;border-left:2px solid #efcc90;color:#ffebc4;font:21px/1.45 Georgia}article button{margin:0 8px 10px 0;padding:6px 13px;border-radius:25px}details{margin-top:15px;border-top:1px solid #344967;padding-top:12px;overflow-wrap:anywhere;font-size:14px}#message{background:#243857;padding:10px 14px;border-radius:9px;color:#ffebc4;font-size:14px}a{display:inline-block;margin-right:15px}footer{margin-top:20px}summary{padding:4px 0}
+@media(max-width:760px){body{padding:18px 12px}main{grid-template-columns:1fr;gap:12px}header{gap:8px;margin-bottom:16px}header small{width:100%}#results{max-height:136px}article{padding:22px}h1{font-size:36px}aside{padding:12px}}
+</style>
+<header><i></i><span>Dream Dictionary</span><small id="stats"></small></header>
+<main>
+<aside>
+<input id="query" type="search" placeholder="搜索词头或别名，如 keys" aria-label="搜索词头或别名">
+<select id="kind" aria-label="稿件状态"><option value="plan">PRD 候选主题</option><option value="individual">所有独立稿</option><option value="topic_only">仅主题素材</option><option value="">全部素材</option></select>
+<select id="category" aria-label="分类"><option value="">全部分类</option></select>
+<div id="status" role="status"></div><div id="results"></div>
+</aside>
+<article id="card" aria-live="polite"></article>
+</main>
+<footer><small>内部编辑预览 · 所有内容均待复核 · 例子均为虚构，不能用于预测或诊断 · 仅点击外部来源链接时联网</small></footer>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+const {cards,topics,extra,stats}=JSON.parse(document.getElementById('data').textContent)
+const get=id=>document.getElementById(id)
+const query=get('query'),kind=get('kind'),category=get('category'),results=get('results'),card=get('card')
+const all=Object.values(cards).sort((a,b)=>a.kind.localeCompare(b.kind)||a.title.localeCompare(b.title))
+get('stats').textContent='PRD 候选 '+stats.candidates+' 条   ·   全库独立稿 '+stats.individual+' 条   ·   离线预览'
+const group=c=>kind.value==='plan'?c.planned_category:c.category
+function categories(){
+  category.length=1
+  const pool=kind.value==='plan'?all.filter(c=>c.project_slug):all.filter(c=>!kind.value||c.kind===kind.value)
+  for(const name of [...new Set(pool.map(group))].sort())category.add(new Option(name,name))
+}
+function add(parent,tag,text){
+  const el=document.createElement(tag)
+  el.textContent=text
+  parent.append(el)
+  return el
+}
+function link(el,name,url){
+  const a=add(el,'a',name)
+  a.href=url
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+}
+function view(c){
+  card.replaceChildren()
+  if(!c){add(card,'p','没有符合当前条件的词条。请尝试单数形式或清除筛选。');return}
+  const full=c.kind==='individual', item=full?c:topics[c.topic]
+  add(card,'em',(c.planned_category||c.topic)+'   ·   '+(full?(c.origin==='project-copy'?'项目原稿':'独立初稿'):'仅主题素材'))
+  add(card,'h1',c.title)
+  if(!full)add(card,'div','下方内容供同主题选题时参考。这个词还没有独立解读，请勿直接发布。').id='message'
+  add(card,'p',item.meaning)
+  add(card,'h2',full?'不同梦境中的可能解读':'主题场景示例')
+  for(const s of item.scenes)add(card,'p',s)
+  add(card,'blockquote',item.question)
+  add(card,'h2','关联词条')
+  for(const slug of c.related)add(card,'button',cards[slug].title).onclick=()=>{
+    query.value=cards[slug].title
+    kind.value=c.project_slug?'plan':''
+    categories()
+    filter(slug)
+  }
+  const details=add(card,'details','')
+  add(details,'summary','编辑信息与历史词头'+(full?' · SEO 草稿':''))
+  if(c.project_slug)add(details,'p','候选路径  '+c.canonical_path+'（未发布）'+(c.sense?' · 词义限定为'+c.sense:''))
+  add(details,'p','别名  '+c.aliases.join(' · ')+(c.source_ids.length?' — Miller 1901 · CC0 1.0 · '+c.source_ids.join(', '):' — 项目候选主题 · 新写独立稿'))
+  if(c.source_flags.length)add(details,'p','仅原书含以下审核标记  '+c.source_flags.join(' / '))
+  if(full){add(details,'strong',c.seo.title);add(details,'p',c.seo.description)}
+  const ref=extra.links[c.slug]
+  if(ref){
+    const opt=add(card,'details','')
+    add(opt,'summary','可选文化出处 · 基督教传统')
+    add(opt,'p',ref.reference+'（保留原索引的法文书卷名和编号，仅供查证）')
+    add(opt,'p',extra.credit+' · 已筛选并只保留出处和网址。')
+    link(opt,'原词条',ref.url);link(opt,'来源索引',extra.source);link(opt,'CC BY 4.0',extra.license)
+  }
+}
+function filter(preferred){
+  const clean=s=>s.toLowerCase().trim().replace(/[-_\s]+/g,' ')
+  const q=clean(query.value)
+  const labels=c=>[c.title,c.project_slug||c.slug,...c.aliases].map(clean)
+  const list=all.filter(c=>(!category.value||group(c)===category.value)&&(kind.value==='plan'?c.project_slug:(!kind.value||kind.value===c.kind))&&labels(c).some(t=>t.includes(q)))
+  if(q)list.sort((a,b)=>Number(labels(b).includes(q))-Number(labels(a).includes(q)))
+  get('status').textContent=list.length+' 条匹配'
+  results.replaceChildren()
+  let current
+  for(const c of list){
+    const b=add(results,'button',c.title)
+    if(c.kind==='individual')add(b,'b','独立稿')
+    b.onclick=()=>{current?.removeAttribute('aria-current');current=b;b.setAttribute('aria-current','true');view(c)}
+    if(c.slug===preferred)b.click()
+  }
+  if(!current){if(list.length)results.firstChild.click();else view(null)}
+  results.scrollTop=0
+}
+for(const el of [query,category])el.oninput=()=>filter()
+kind.oninput=()=>{categories();filter()}
+categories()
+filter('boat')
+</script>
+</html>

@@ -1,0 +1,365 @@
+import {element as el,link,note} from './dom.js';
+import {api,resource} from './integration-api.js';
+
+const dateLabel=(day,options={dateStyle:'medium'})=>new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{...options,timeZone:'UTC'});
+const dayOf=e=>e.date||new Date(e.recordedAt||e.updatedAt).toISOString().slice(0,10);
+const titleOf=e=>e.title.trim()||e.description.trim().split(/[.!?。！？\n]/)[0].slice(0,54)||'Untitled dream';
+function button(text,run,cls='jr-link'){
+  const b=el('button',text,cls);
+  b.type='button';
+  b.addEventListener('click',run);
+  return b;
+}
+function labelled(control,label){
+  control.setAttribute('aria-label',label);
+  return control;
+}
+function select(label,items){
+  const s=labelled(el('select'),label);
+  for(const [value,text] of items)s.add(new Option(text,value));
+  return s;
+}
+function download(name,body,type='text/plain'){
+  const path=URL.createObjectURL(new Blob([body],{type:type+';charset=utf-8'}));
+  const a=link(path,'Download');
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(path),30000);
+}
+
+function favorite(entry,state,mount,refresh){
+  const b=button('',async()=>{
+    b.disabled=true;
+    try{
+      const result=await api('journal/'+resource(entry.id)+'/favorite','PATCH',{
+        expectedOwner:state.account.id,favorite:!entry.favorite
+      });
+      entry.favorite=result.favorite;
+      update();
+      refresh?.();
+    }catch(err){note(mount,err.message,'bad');}
+    finally{b.disabled=false;}
+  },'jr-star');
+  const update=()=>{
+    b.textContent=entry.favorite?'★':'☆';
+    b.title=entry.favorite?'Remove from favorites':'Add to favorites';
+    labelled(b,'Favorite '+titleOf(entry)).setAttribute('aria-pressed',String(entry.favorite));
+  };
+  update();
+  return b;
+}
+
+function settings(state,preferences,entries){
+  const section=el('section',null,'jr-box jr-settings');
+  section.id='journal-settings';
+  const label=el('label','Auto-save readings'),check=el('input');
+  check.type='checkbox';
+  check.checked=preferences.autoSave;
+  label.append(check);
+  const hint=el('p','Save new full readings to your private journal until you delete them. Previews stay temporary.');
+  hint.id='jr-save-help';
+  check.setAttribute('aria-describedby',hint.id);
+  check.onchange=async()=>{
+    check.disabled=true;
+    try{
+      const data=await api('journal/preferences','PATCH',{autoSave:check.checked,expectedOwner:state.account.id});
+      preferences.autoSave=data.autoSave;
+      note(section,check.checked?'New full readings will be saved.':'Auto-save is off. Existing entries are unchanged.');
+    }catch(error){note(section,error.message,'bad');}
+    finally{check.checked=preferences.autoSave;check.disabled=false;}
+  };
+  section.append(label,hint);
+  if(entries.length){
+    const exportBox=el('details');
+    exportBox.append(el('summary','Export journal'),el('p','Download all dream texts, dates, moods and favorites as a private file. Download art and complete readings from each entry.'));
+    exportBox.append(button('Download JSON',()=>download('dream-journal.json',JSON.stringify(entries.map(e=>({
+      date:dayOf(e),title:e.title,dream:e.description,mood:e.mood,favorite:e.favorite
+    })),null,2),'application/json')));
+    section.append(exportBox);
+  }
+  return section;
+}
+
+function calendar(month,entries,selected,changeMonth,chooseDay){
+  const box=el('section',null,'jr-box jr-calendar');
+  const header=el('div',null,'jr-month');
+  const label=dateLabel(month+'-01',{month:'long',year:'numeric'});
+  const start=new Date(month+'-01T00:00:00Z');
+  const move=n=>{
+    const d=new Date(start);
+    d.setUTCMonth(d.getUTCMonth()+n);
+    changeMonth(d.toISOString().slice(0,7));
+  };
+  header.append(labelled(button('‹',()=>move(-1)),'Previous month'),el('h2',label),labelled(button('›',()=>move(1)),'Next month'));
+  const grid=el('div',null,'jr-days');
+  for(const day of ['Su','Mo','Tu','We','Th','Fr','Sa'])grid.append(el('small',day));
+  for(let i=0;i<start.getUTCDay();i++)grid.append(el('span'));
+  const dates=new Map();
+  for(const entry of entries)dates.set(dayOf(entry),(dates.get(dayOf(entry))||0)+1);
+  const end=new Date(start);
+  end.setUTCMonth(end.getUTCMonth()+1,0);
+  for(let d=1;d<=end.getUTCDate();d++){
+    const day=month+'-'+String(d).padStart(2,'0'),count=dates.get(day);
+    if(!count){grid.append(el('span',String(d)));continue;}
+    const b=button(String(d),()=>chooseDay(selected===day?'':day));
+    b.title=dateLabel(day)+' · '+count+(count===1?' dream':' dreams');
+    labelled(b,b.title).setAttribute('aria-pressed',String(day===selected));
+    grid.append(b);
+  }
+  box.append(header,grid);
+  return box;
+}
+
+async function review(target,month,entries,url,state){
+  const heading=dateLabel(month+'-01',{month:'long',year:'numeric'});
+  target.append(el('h2','Monthly review'),el('small',heading));
+  if(state.membership?.status!=='active'){
+    target.append(el('p','Explore recurring scenes, feelings and symbols across your saved dreams with membership.'),link(url('plans'),'View plans ↗'));
+    return;
+  }
+  const status=el('p','Finding patterns…');
+  target.append(status);
+  try{
+    const report=await api('journal/insights?month='+month);
+    status.remove();
+    if(!report.total){
+      target.append(el('p','No dreams recorded this month. Choose another month or write a dream.'));
+      return;
+    }
+    const {total,nights,moods,symbols,patterns}=report;
+    const summary=total+(total===1?' dream':' dreams')+' across '+nights+(nights===1?' night':' nights');
+    const lines=[heading,summary];
+    target.append(el('p',summary,'jr-total'));
+    const previous=new Date(month+'-01T00:00:00Z');
+    previous.setUTCMonth(previous.getUTCMonth()-1);
+    const prior=previous.toISOString().slice(0,7);
+    const older=entries.filter(e=>dayOf(e).startsWith(prior)).length;
+    if(older){
+      const trend=total===older?'Same number of dreams as last month.':Math.abs(total-older)+(total>older?' more':' fewer')+' than in '+dateLabel(prior+'-01',{month:'long'})+'.';
+      target.append(el('small',trend));lines.push(trend);
+    }
+    const tagged=moods.reduce((n,[,count])=>n+count,0);
+    const byId=new Map(entries.map(e=>[e.id,e]));
+    function group(title){target.append(el('h3',title));lines.push('',title);}
+    group('Feelings');
+    if(!tagged)target.append(el('p','Tag a feeling when writing or editing a dream to see it here.'));
+    else if(tagged<total)target.append(el('small',tagged+' of '+total+' dreams tagged'));
+    for(const [mood,n] of moods){
+      const row=el('div',null,'jr-bar'),bar=el('meter');
+      bar.min=0;bar.max=tagged;bar.value=n;labelled(bar,mood);
+      row.append(el('span',mood),bar,el('span',String(n)));target.append(row);
+      lines.push(mood+' · '+n);
+    }
+    group('Frequent symbols');
+    if(!symbols.length)target.append(el('p','No dictionary matches yet.'));
+    const tags=el('div',null,'jr-tags');
+    for(const item of symbols){
+      const label=item.title+' · '+item.ids.length;
+      tags.append(link('/dream-dictionary/'+resource(item.slug),label));lines.push(label);
+    }
+    target.append(tags);
+    group('Recurring scenes');
+    function related(ids){
+      const details=el('details');
+      details.append(el('summary','Compare '+ids.length+' dreams'));
+      for(const id of ids){
+        const e=byId.get(id);
+        if(!e)continue;
+        const text=dateLabel(dayOf(e))+' · '+titleOf(e)+(e.mood?' · '+e.mood:'');
+        details.append(link(url('entry',{entry:id}),text));
+        lines.push(text);
+      }
+      target.append(details);
+    }
+    if(!patterns.length){
+      const repeat=symbols.find(item=>item.ids.length>1);
+      const text=repeat?repeat.title+' appears in '+repeat.ids.length+' dreams. What changed each time it appeared?':'No pair of symbols repeated this month.';
+      target.append(el('p',text));lines.push(text);
+      if(repeat)related(repeat.ids);
+    }
+    for(const {names,ids} of patterns){
+      const taggedEntries=ids.map(id=>byId.get(id)).filter(e=>e?.mood);
+      const first=taggedEntries[0],last=taggedEntries.at(-1);
+      const text=names.join(' and ')+' appear together in '+ids.length+' dreams. '+
+        (first&&last.mood!==first.mood?'You marked the first tagged dream '+first.mood.toLowerCase()+' and the last '+last.mood.toLowerCase()+'. What changed in the scene?':
+        'What stayed the same, and how did the ending change?');
+      target.append(el('p',text));lines.push(text);related(ids);
+    }
+    if(report.recurring?.length){
+      group('Also last month');
+      for(const {names,ids} of report.recurring){
+        const text=names.length?names.join(' and ')+' came back this month. Did you do something different this time?':
+          'You recorded the same scene in both months. How did you feel each time?';
+        target.append(el('p',text));lines.push(text);related(ids);
+      }
+    }
+    target.append(el('small','Based on your tags and English or Chinese dictionary matches. Each symbol counts once per dream.'),
+      button('Download review',()=>download('dream-review-'+month+'.txt',lines.join('\n'))));
+  }catch(err){status.textContent=err.message;target.append(button('Retry',()=>{target.replaceChildren();review(target,month,entries,url,state);}));}
+}
+
+export function showJournal(main,state,url,entries,preferences){
+  main.classList.add('jr-home');
+  const header=el('div',null,'jr-head'),intro=el('div');
+  intro.append(el('h1','Dream Journal'),el('p','Your dreams, readings and private reflections.'));
+  header.append(intro,link(url('new'),'+  New dream','button gold'));
+  const columns=el('div',null,'jr-columns'),library=el('section',null,'jr-library'),aside=el('aside');
+  main.replaceChildren(header,columns);
+  columns.append(library,aside);
+  const tools=settings(state,preferences,entries);
+  const settingsButton=button('Journal settings',()=>{
+    tools.hidden=!tools.hidden;
+    settingsButton.setAttribute('aria-expanded',String(!tools.hidden));
+  });
+  settingsButton.setAttribute('aria-controls',tools.id);
+  settingsButton.setAttribute('aria-expanded','false');
+  tools.hidden=true;
+  const actions=el('div',null,'jr-actions');
+  actions.append(settingsButton,header.lastChild);
+  header.append(actions);
+  header.after(tools);
+  if(!entries.length){
+    const empty=el('div',null,'jr-box jr-empty');
+    empty.append(el('h2','Write down your first dream'),el('p','Start with a scene, a feeling or a single detail. Writing here is free and private.'),
+      el('p',state.previewId?'Your latest preview is in My account. Unlock the full reading before saving it.':'You can also choose “Save to my journal” on a full reading.'),
+      link(url('new'),'Write a dream','button gold'),link(url('signin'),'My account'));
+    library.append(empty);columns.classList.add('jr-no-entries');return;
+  }
+  const controls=el('div',null,'jr-tools'),search=el('input'),filters=el('div',null,'jr-filters');
+  search.type='search';search.autocomplete='off';search.placeholder='Search your dreams';labelled(search,search.placeholder);
+  const order=select('Sort dreams',[['new','Newest first'],['old','Oldest first']]);
+  const mood=select('Filter by feeling',[['','All feelings'],...preferences.moods.map(m=>[m,m])]);
+  const list=el('div',null,'jr-list'),counter=el('div',null,'jr-count');
+  counter.setAttribute('role','status');
+  const calendarMount=el('div',null,'jr-calendar-mount');
+  const mobile=button('Calendar',()=>{const open=calendarMount.classList.toggle('is-open');mobile.setAttribute('aria-expanded',String(open));},'jr-link jr-toggle');
+  mobile.setAttribute('aria-expanded','false');
+  controls.append(search,order,mood);
+  library.append(controls,filters,counter,list);
+  const reviews=el('div',null,'jr-review-mount');
+  reviews.id='journal-review';
+  aside.append(calendarMount,reviews);
+  const shortcuts=el('div',null,'jr-shortcuts');
+  shortcuts.append(mobile,link('#journal-review','Monthly review ↓'));
+  filters.after(shortcuts);
+  const wide=matchMedia('(min-width: 901px)');
+  function position(){
+    if(wide.matches)aside.prepend(calendarMount);
+    else shortcuts.after(calendarMount);
+  }
+  position();wide.addEventListener('change',position);
+  let filter='All',day='',month=dayOf(entries[0]).slice(0,7),amount=12;
+  const tests={All:()=>true,'With art':e=>!!e.artId,'With readings':e=>e.interpretations>0,Favorites:e=>e.favorite};
+  const chips=Object.keys(tests).map(key=>button(key,()=>{filter=key;render();},'jr-chip'));
+  filters.append(...chips);
+  function render(reset=true){
+    if(reset)amount=12;
+    chips.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===filter)));
+    const q=search.value.trim().toLowerCase();
+    const matches=entries.filter(e=>tests[filter](e)&&(!day||dayOf(e)===day)&&(!mood.value||e.mood===mood.value)&&
+      [e.title,e.description,dayOf(e),e.mood].join(' ').toLowerCase().includes(q));
+    if(order.value==='old')matches.reverse();
+    counter.replaceChildren(el('span',matches.length+(matches.length===1?' dream':' dreams')));
+    if(day)counter.append(button(dateLabel(day)+' ×',()=>{day='';drawMonth();render();}));
+    list.replaceChildren();
+    if(!matches.length){
+      list.append(el('p','No dreams match these filters.'),button('Clear filters',()=>{filter='All';day=search.value=mood.value='';drawMonth();render();}));
+    }
+    for(const e of matches.slice(0,amount)){
+      const card=el('article',null,'jr-card'),a=link(url('entry',{entry:e.id}),'','jr-open'),copy=el('div');
+      const cover=el('div',null,'jr-cover');
+      if(e.artId){
+        const img=el('img');img.alt='';img.loading='lazy';img.src='/api/art/'+resource(e.artId)+'/image';img.onerror=()=>img.remove();cover.append(img);
+      }
+      const info=el('div',null,'jr-meta');
+      info.append(el('time',dateLabel(dayOf(e))));
+      if(e.mood)info.append(el('span',e.mood,'jr-mood'));
+      copy.append(info,el('h2',titleOf(e)),el('p',e.description),el('small',e.interpretations?e.interpretations+(e.interpretations===1?' reading':' readings'):'Journal entry'));
+      a.append(cover,copy);
+      card.append(a,favorite(e,state,library,()=>{if(filter==='Favorites')render(false);}));
+      list.append(card);
+    }
+    if(matches.length>amount)list.append(button('Show more dreams',()=>{amount+=12;render(false);},'button'));
+  }
+  function drawMonth(){
+    calendarMount.replaceChildren(calendar(month,entries,day,m=>{month=m;day='';drawMonth();report();render();},value=>{day=value;drawMonth();render();}));
+  }
+  function report(){
+    const panel=el('section',null,'jr-box jr-review');
+    reviews.replaceChildren(panel);
+    review(panel,month,entries,url,state);
+  }
+  for(const input of [search,order,mood])input.oninput=()=>render();
+  render();drawMonth();report();
+}
+
+export function feelingPicker(form,entry,choices){
+  const label=el('label','How did you feel?');
+  const picker=select('How did you feel?',[['','Choose a feeling (optional)'],...choices.map(m=>[m,m])]);
+  picker.value=entry?.mood||'';
+  label.append(picker);
+  form.querySelector('button[type=submit]').before(label);
+  return picker;
+}
+export function journalDetail(main,state,entry,url){
+  main.classList.add('jr-detail');
+  const top=main.querySelector('h1'),meta=main.querySelector('.eyebrow'),history=main.querySelector('#reading-history');
+  top.textContent=titleOf(entry);
+  meta.textContent=[dateLabel(dayOf(entry)),entry.mood].filter(Boolean).join('   ·   ');
+  top.before(meta);
+  const actions=main.querySelector('.row');
+  actions.prepend(favorite(entry,state,main));
+  const privacy=el('p','Your notes and feelings stay private. Only items you choose to share can appear publicly.','jr-privacy');
+  actions.after(privacy);
+  const exportEntry=button('Export entry',async()=>{
+    exportEntry.disabled=true;
+    try{
+      const notes=await api('journal/'+resource(entry.id)+'/reflections');
+      const readings=[];
+      for(const record of entry.history){
+        const item=await api('interpretations/'+resource(record.id));
+        readings.push({date:new Date(record.createdAt).toISOString(),original:item.originalDream,interpretation:item.result});
+      }
+      download('dream-'+dayOf(entry)+'.json',JSON.stringify({title:entry.title,date:dayOf(entry),dream:entry.description,
+        mood:entry.mood,favorite:entry.favorite,readings,reflections:notes.items.map(n=>n.text)},null,2),'application/json');
+    }catch(error){note(main,error.message,'bad');}
+    finally{exportEntry.disabled=false;}
+  });
+  actions.insertBefore(exportEntry,actions.lastElementChild);
+  if(!entry.history.length||!history)return;
+  const panel=el('section',null,'jr-reading'),content=el('div');
+  panel.append(el('h2','Dream interpretation'),content);
+  privacy.after(panel);
+  let pending=0;
+  async function show(id){
+    const sequence=++pending;
+    content.replaceChildren(el('p','Opening your reading…'));
+    try{
+      const item=await api('interpretations/'+resource(id));
+      if(sequence!==pending)return;
+      const data=item.result;
+      content.replaceChildren();
+      if(item.originalDream&&item.originalDream!==entry.description){
+        const original=el('details');
+        original.append(el('summary','Read the original version used for this interpretation'),el('p',item.originalDream));
+        content.append(original);
+      }
+      content.append(el('p',data.summary));
+      const more=el('details');
+      more.append(el('summary','Full interpretation'));
+      for(const c of data.chapters||[])more.append(el('h3',c.heading),el('p',c.reading),el('p',c.connection));
+      for(const [field,label] of [['symbols','Key symbols'],['scenes','Scenes'],['emotion','Feelings'],['perspectives','Another perspective'],['life','Daily life'],['takeaway','A next step'],['questions','Reflection']]){
+        if(data[field])more.append(el('h3',label),el('p',Array.isArray(data[field])?data[field].join('\n'):data[field]));
+      }
+      content.append(more,link(url('saved',{reading:id}),'Open reading ↗'));
+    }catch(error){
+      if(sequence===pending)content.replaceChildren(el('p',error.message),button('Retry',()=>show(id)));
+    }
+  }
+  if(entry.history.length>1){
+    const picker=select('Saved interpretations',entry.history.map((r,i)=>[r.id,'Reading '+(entry.history.length-i)+' · '+new Date(r.createdAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})]));
+    content.before(picker);
+    picker.onchange=()=>show(picker.value);
+  }
+  show(entry.history[0].id);
+}

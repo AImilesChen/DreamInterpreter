@@ -55,21 +55,21 @@ export function preparePublicScreen($,id,routes,settings) {
     if (google && id==='terms') sections[3]=['Availability','Sign in with Google to read your full interpretation. Signing in links your recent usage to the account and does not grant another free reading. One free AI reading is available subject to daily capacity. Results are available from your account for 24 hours. Paid subscriptions are not open.'];
     if (google && id==='privacy') {
       sections[sections.length-1][1]=sections[sections.length-1][1].replace('cleanup apply.','cleanup apply to unsaved readings.');
-      sections.push(['Private dream journal','Saving a reflection or creating art saves the dream and reading in your private journal. We store the title, date, description, readings and private reflections until you delete them. You can edit or delete each reflection. We do not send reflections to AI services or include them in the gallery. Only you can open your journal on the site. Our operator may access stored information to provide support or maintain the service. Writing or editing an entry does not send it to DeepSeek. If you request an interpretation from a journal entry, we attach the result to it. Editing the entry leaves earlier readings and their original text intact. Deleting the entry removes the text and linked readings from the active database. We keep usage records without the dream text to enforce limits. Backups follow the hosting provider’s retention schedule.']);
+      sections.push(['Private dream journal','Saving a reflection or creating art saves the dream and reading in your private journal. You can turn on automatic saving for new full readings and switch it off at any time. We keep saved dreams, dates, titles, readings, mood tags, favorites and private reflections until you delete them. Private monthly reviews match words against our dictionary without an external AI request. Your downloaded files remain on your device. You can edit or delete each reflection. We do not send reflections to AI services or include them in the gallery. Only you can open your journal on the site. Our operator may access stored information to provide support or maintain the service. Writing or editing an entry does not send it to DeepSeek. If you request an interpretation from a journal entry, we attach the result to it. Editing the entry leaves earlier readings and their original text intact. Deleting the entry removes the text and linked readings from the active database. We keep usage records without the dream text to enforce limits. Backups follow the hosting provider’s retention schedule.']);
     }
     if (google && id==='terms') {
       sections[3][1]=sections[3][1].replace('Results are','Unsaved results are');
-      sections.push(['Private journal','You can write, search, edit, revisit and delete journal entries for free with your account. Each new AI reading, including a reinterpretation, uses one available interpretation when it is completed. Reading a saved result uses none.']);
+      sections.push(['Private journal','You can write, search, edit, revisit and delete journal entries for free with your account. Members can request new AI readings, including reinterpretations, without a monthly reading limit. You can revisit saved readings at any time.']);
     }
     if (art && id==='privacy') sections.push(['Private dream art','When you choose to create art and agree to processing, we send a prompt based on your dream description to Cloudflare Workers AI for a free image, or fal.ai for a member image. We do not include your account email or interpretation. Leave identifying and sensitive details out of the description. Processing can take place outside your country. We request inline output and disable fal request-history payload storage. Provider operational records may be retained. Sign in before creating artwork. We store the illustration privately with its journal entry on Cloudflare until you delete the entry. Deletion removes the image from active storage. We retain credit and request records without the image or dream text. Downloads on your device are yours to manage.']);
     if (checkout && id==='terms') {
-      sections[3]=['Membership and automatic renewal','Membership costs US$4.99 per month or US$39.99 per year, including applicable taxes. You pay the full amount when you subscribe. The same amount renews automatically each month or year until you cancel. Both plans include 30 interpretations and 30 images per membership month. Unused credits expire at each monthly reset.'];
+      sections[3]=['Membership and automatic renewal','Membership costs US$4.99 per month or US$39.99 per year, including applicable taxes. Monthly billing starts immediately. Your first annual subscription includes one 7-day free trial per account. Stripe collects your payment method at checkout. Cancel in Account → Billing before the trial ends to avoid the first US$39.99 charge. Subsequent annual subscriptions start at full price. Membership renews automatically each month or year until you cancel. Both plans include unlimited dream readings and 30 images per membership month. The trial and first paid month share 30 images. Image credits reset one calendar month after the first scheduled charge and monthly thereafter. Unused credits expire at reset.'];
       sections[4]=['Cancellations and refunds','Open Account, then Billing, to turn off renewal before the next charge. Access continues to the end of the paid term. Cancellation does not issue a refund. To request a refund, use Billing or Contact and provide the order reference. Do not send card details. Mandatory consumer rights, including applicable withdrawal and refund rights, are unaffected.'];
     }
     if (checkout && id==='privacy') sections.push(['Subscription payments','Stripe handles checkout, payment details, invoices and subscription management. We send your account email, plan and order reference to Stripe. We keep payment references, consent records, billing periods and status to provide access and handle billing enquiries. We do not send dream content to Stripe or store card numbers. Billing records may be retained to meet accounting and legal obligations.']);
     if(art && id==='terms'){
       sections.push(['AI illustrations','Illustrations are private by default. Explore dictionary clues without an account. Sign in with Google to request your first full AI interpretation and create your first illustration for free, subject to capacity. Successful generation uses the image credit even if you do not save it. Deletion does not restore credits. Sensitive scenes may be simplified or declined.']);
-      sections.push(['Reading previews','After your first free reading, you can preview one more interpretation while signed in. Expiration and deletion do not reset either limit. An active membership is required to unlock it. Unlocking counts as one monthly reading. Unsaved readings and previews expire 24 hours after submission.']);
+      sections.push(['Reading previews','After your first free reading, you can preview one more interpretation while signed in. Expiration and deletion do not reset either limit. An active membership is required to unlock it. Unsaved readings and previews expire 24 hours after submission.']);
       sections.push(['Sharing in Dream Art and Dream Map','Share only dreams, artwork and details you have the right to publish. Do not include personal information, explicit or violent material, harassment or spam. Only the fields you approve in the preview may be published. By sharing you allow us to display them in the places you select and on a shared detail page until you withdraw. People may keep copies. You can stop sharing in your journal or My artwork. Changing your journal does not change a shared copy. Deleting a journal entry also removes its shared copies.']);
       sections.push(['Community review','We automatically check submissions and may hold them for review. Report a public work from its page or contact support about an issue. Reports from two different accounts temporarily hide a work. We can restore or remove reported works. Contact support if you think a decision was a mistake.']);
     }
@@ -77,6 +77,7 @@ export function preparePublicScreen($,id,routes,settings) {
       sections.push(['Public artwork and dreams','Sharing is off by default. We publish the title and only the details and images you select. Dream Map requires a country or region you choose. Each country has a single display point. We do not request GPS coordinates. Private reflections are never included. These can include your dream text, interpretation, symbols, themes and country or region. Your account name and email are not displayed. We use automatic rules and human review to handle submissions and reports. Likes and reports are linked to your account internally. Two independent reports hide a post pending review. You can withdraw from either destination. Both use the same public detail page. Stopping all sharing removes that page, likes and reports. We keep the first map publication date and moderation holds with the journal entry to prevent abuse. The private original stays in your journal.']);
     }
     policyPage($,sections);
+    if(checkout && id==='terms')$('main .note').text('Effective December 20, 2026');
     if (checkout && id==='privacy') $('.reader article').append('<p><a href="https://stripe.com/privacy" rel="noreferrer">Stripe Privacy Policy</a></p>');
     if (art && id==='privacy') $('.reader article').append('<p><a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" rel="noreferrer">Cloudflare Workers AI data use</a> · <a href="https://fal.ai/privacy" rel="noreferrer">fal Privacy Policy</a></p>');
     if (ai && id==='privacy') $('.reader article').append('<p><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek Privacy Policy</a></p>');
@@ -97,17 +98,19 @@ export function preparePublicScreen($,id,routes,settings) {
     else $('a[data-target=save-signin]').attr('href','/account?next=save');
     if (['journal','journal-empty','new','entry','edit-entry','delete-entry'].includes(id)) {
       $('main').addClass('journal-screen');
-      if (!checkout) $('.tabs [data-target=billing]').remove();
-      $('.tabs [data-target=account-privacy]').attr({href:'/account','data-target':'signin'}).text('Account');
-      $('.tabs').attr('aria-label','Your account');
+      $('main nav.tabs').remove();
+      $('header [data-target=signin]').attr('aria-current','location');
       $('#list').empty();
       $('#query').attr({type:'search',autocomplete:'off'});
+      if (id==='journal' || id==='journal-empty') {
+        $('main .lead').text('Your private space for dreams, saved readings and reflections.');
+      }
       if (id==='journal') {
         $('.find').after('<div class="journal-filter"><label><input id="with-readings" type="checkbox"> With interpretations</label><span id="journal-count" role="status"></span></div>');
       }
       if (id==='journal-empty') {
         $('main > [data-target=new]').remove();
-        $('.panel h2').after('<p>Write down a dream, or save an interpretation to revisit it here.</p>');
+        $('.panel h2').after('<p>Write a dream here for free, or choose “Save to my journal” on a full reading.</p>');
       }
       if (id==='new' || id==='edit-entry') {
         $('main input').removeAttr('value');
@@ -121,6 +124,7 @@ export function preparePublicScreen($,id,routes,settings) {
       }
       if (id==='entry') {
         routes.entry.title='Private dream · Dream Journal';
+        $('main').prepend($('<a class="journal-return">← Back to journal</a>').attr('href',routes.journal.url));
         $('main h1').text('Dream entry');
         $('main .eyebrow,main .lead').empty();
         $('main blockquote').remove();
@@ -168,6 +172,34 @@ export function preparePublicScreen($,id,routes,settings) {
     $('main').empty().addClass('narrow').append('<p role="status">Loading billing information…</p>');
     routes[id].title='Membership and billing · Dream Interpreter';
   }
+  if (checkout && ['plans','plans-used','plans-active'].includes(id)) {
+    $('.tiers section').slice(1).each((_,tier)=>{
+      $(tier).find('li').first().text('Unlimited dream readings');
+      if(id!=='plans' && art)$(tier).find('ul').append(`<li>Generate ${monthlyImageAllowance} dream images per month</li>`);
+    });
+    if(id!=='plans'){
+      $('main .lead').text('Both paid plans include unlimited dream readings and 30 dream images per month.');
+      $('main p').filter((_,item)=>$(item).text().includes('30 interpretations refresh')).text('You can request unlimited readings while your membership is active. Image credits reset each membership month.');
+      $('main details').each((_,item)=>{
+        const question=$(item).find('summary').text();
+        if(question==='How often do I get more interpretations?'){
+          $(item).find('summary').text('When do image credits reset?');
+          $(item).find('p').text('Image credits renew each membership month. You can see the reset date in your account.');
+        }
+        if(question==='Will I be charged again if I run out?')$(item).remove();
+      });
+    }
+  }
+  if (checkout && id==='paywall') {
+    $('.hero .panel p').text('You’ve used your free reading. Membership includes unlimited dream readings.');
+  }
+  if (checkout && id==='exhausted') {
+    $('.hero .panel h2').text('Ready for your next dream?');
+    $('.hero .panel p').text('Open the interpreter to see your current reading options.');
+  }
+  if (checkout && id==='active') {
+    $('main p').filter((_,item)=>$(item).text().trim()==='30 AI interpretations every month').text('Unlimited dream readings');
+  }
   if (id==='plans') {
     $('main h1').text('Membership plans');
     $('main .lead').text('The dictionary and guides are free. Paid plans are coming later. No payments are being taken.');
@@ -183,9 +215,10 @@ export function preparePublicScreen($,id,routes,settings) {
       $('.tiers a[data-target=home]').attr('href','/#interpret').text('Try a free interpretation');
     }
     if (checkout) {
-      $('main .lead').text('Choose monthly or yearly billing. Both include 30 readings and 30 dream images each month.');
+      $('.tiers [data-target=annual]').closest('section').find('.amount + p').text('7 days free for first-time annual members. Then US$39.99 per year until canceled.');
+      $('main .lead').text('Choose monthly or yearly billing. Both include unlimited dream readings and 30 dream images per month.');
       $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith((_,el)=>'<button type="button" data-target="'+$(el).attr('data-target')+'" class="button gold" disabled>Checking availability…</button>');
-      $('main').append('<p id="refunds">Prices in USD include applicable taxes. Membership renews automatically until canceled. Unused credits expire monthly. Daily site capacity may temporarily limit generation. <a href="/terms#s4">Cancellations and refunds</a></p>');
+      $('main').append('<p id="refunds">Prices in USD include applicable taxes. Membership renews automatically until canceled. Unused image credits expire monthly. Daily site capacity may temporarily limit generation. <a href="/terms#s4">Cancellations and refunds</a></p>');
     } else {
       $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith('<span class="button">Coming soon</span>');
       $('main').append('<p id="refunds">Planned prices in US dollars. Paid memberships are not yet available. <a href="/terms#s4">Cancellations and refunds</a></p>');

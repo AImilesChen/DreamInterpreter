@@ -1,7 +1,7 @@
 import {staffWorkspace} from './editorial.mjs';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {addMonths, agreementVersion, allowanceWindow, assert, characterLimit, cleanText, day,
-  emailAddress, key, minute, monthlyAllowance, plans, selectsPlan} from './policy.mjs';
+  emailAddress, key, minute, plans, selectsPlan} from './policy.mjs';
 import {sampleInterpretation} from './fixtures.mjs';
 
 const digest = token => createHash('sha256').update(token).digest('hex');
@@ -83,8 +83,7 @@ export function createService(db, options = {}) {
     if (plan?.status === 'active' && plan.period_end > time) {
       const window = allowanceWindow(plan.anchor_at, time);
       const quotaKey = 'member:' + identity.account.id + ':' + window.start;
-      const used = db.get("SELECT count(*) AS n FROM interpretations WHERE quota_key=? AND status IN ('processing','ready')", quotaKey).n;
-      return {remaining: Math.max(0, monthlyAllowance - used), limit: monthlyAllowance, resetsAt: window.end, quotaKey};
+      return {unlimited:true,remaining:null,limit:null,resetsAt:null,quotaKey};
     }
     const id = identity.account?.id || null;
     const used = db.get(`SELECT count(*) AS n FROM interpretations WHERE quota_key LIKE 'free:%'
@@ -138,7 +137,7 @@ export function createService(db, options = {}) {
       const rate = db.get('SELECT count(*) AS n FROM interpretations WHERE visitor_id=? AND created_at>?', identity.visitor, time - minute);
       assert(rate.n < 6, 429, 'rate_limited', 'Too many interpretation requests. Try again later.');
       const quota = allowance(identity, time);
-      assert(quota.remaining > 0, 409, quota.limit === 1 ? 'free_used' : 'allowance_exhausted', 'No interpretations are available.');
+      assert(quota.unlimited || quota.remaining > 0, 409, 'free_used', 'No interpretations are available.');
       const id = randomUUID();
       db.run(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,source_entry_id,quota_key,status,dream,created_at,expires_at)
         VALUES(?,?,?,?,?,?,'processing',?,?,?)`,

@@ -14,13 +14,16 @@ export async function openCheckout(state,plan,go,reading) {
   tab.put(key,requestKey);
   let order;
   try{
-    order=await api('billing/orders','POST',{plan,requestKey,consent:true,agreementVersion:state.agreementVersion,expectedOwner:state.account.id});
+    order=await api('billing/orders','POST',{plan,requestKey,trialDays:state.plans[plan].trialDays||0,
+      consent:true,agreementVersion:state.agreementVersion,expectedOwner:state.account.id,replacePending:true});
   }catch(error){
     if(error.status===409)tab.drop(key);
-    if(error.code==='order_conflict'||error.code==='active_subscription')return go('billing');
+    if(error.code==='active_subscription')return go('billing');
     throw error;
   }
   tab.drop(key);
+  if(order.plan!==plan || ['canceled','failed'].includes(order.status))
+    throw new Error('This checkout closed. Choose your plan and try again.');
   if(reading)tab.put('order-reading-'+order.id,reading);
   if(order.checkoutUrl)return destination(order.checkoutUrl,'checkout.stripe.com');
   go('pending-'+order.plan,{order:order.id});
@@ -52,7 +55,7 @@ export async function stripeBilling({id,state,go,url,query}) {
     }
     return dl;
   }
-  if(id==='plans' || id==='plans-active') {
+  if(['plans','plans-active','plans-used'].includes(id)) {
     if(test) {
       main.querySelector('.lead').textContent='Stripe test mode. Prices include applicable tax. No real payment will be taken.';
       for (const list of main.querySelectorAll('.tiers section:not(:first-child) ul')) {
@@ -62,7 +65,15 @@ export async function stripeBilling({id,state,go,url,query}) {
     for (const control of main.querySelectorAll('[data-target=monthly],[data-target=annual]')) {
       const plan=control.dataset.target;
       const target=subscribed?url('billing'):state.account?url(plan):url('signin',{next:plan});
-      control.replaceWith(link(target,subscribed?'Manage membership':'Continue with '+plan,'button gold'));
+      const trial=state.plans[plan].trialDays;
+      if(plan==='annual'){
+        const description=control.closest('section')?.querySelector('.amount + p');
+        if(description)description.textContent=trial
+          ? '7 days free for first-time annual members. Then US$39.99 per year until canceled.'
+          : 'US$39.99 billed yearly until canceled.';
+      }
+      const label=trial?'Try free for 7 days':'Continue with '+plan;
+      control.replaceWith(link(target,subscribed?'Manage membership':label,'button gold'));
     }
     return;
   }
@@ -73,18 +84,21 @@ export async function stripeBilling({id,state,go,url,query}) {
   if(knownPlan) {
     if(subscribed)return go('billing',{},true);
     const plan=state.plans[id],amount=price(plan),period=plan.interval;
+    const trial=plan.trialDays;
     const card=element('section',null,'panel');
-    card.append(element('h2',id==='monthly'?'Monthly membership':'Annual membership'),
-      element('p','30 interpretations and 30 dream images every month. Unused credits expire at each monthly reset. Generation may pause when daily site capacity is reached.'),
-      summary([['Due today',amount],['Applicable tax','Included'],['Automatic renewal',amount+' / '+period]]));
+    card.append(element('h2',trial?'Annual membership · 7 days free':id==='monthly'?'Monthly membership':'Annual membership'),
+      element('p','Unlimited dream readings and 30 dream images per month. Unused image credits expire at each monthly reset. Generation may pause when daily site capacity is reached.'),
+      summary([['Due today',trial?'US$0.00':amount],['Applicable tax','Included'],[trial?'After 7 days':'Automatic renewal',amount+' / '+period]]));
     const form=element('form');
     const consent=element('label',null,'agree');
     const check=element('input');
     check.type='checkbox';check.required=true;check.autocomplete='off';
-    consent.append(check,element('span','I agree to pay '+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
+    consent.append(check,element('span',trial
+      ? 'I agree to pay '+amount+' after 7 days and yearly thereafter. I can cancel in Account → Billing before the trial ends to avoid the charge.'
+      : 'I agree to pay '+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
     const links=element('div',null,'row');
     links.append(link('/terms','Terms of Service'),link('/terms#s4','Cancellations and refunds'),link('/privacy-policy','Privacy Policy'));
-    const submit=element('button',test?'Open Stripe test checkout':'Continue to Stripe · '+amount,'button gold');
+    const submit=element('button',test?'Open Stripe test checkout':trial?'Start 7-day free trial':'Continue to Stripe · '+amount,'button gold');
     submit.type='submit';submit.disabled=true;
     check.addEventListener('change',()=>{submit.disabled=!check.checked;});
     form.append(consent,links,submit,link(url('plans'),'Back to plans','back'));
@@ -102,7 +116,7 @@ export async function stripeBilling({id,state,go,url,query}) {
     const order=query.get('order');
     if(!order)return go('billing',{},true);
     const path='orders/'+resource(order);
-    main.append(element('h1',id==='left'?'You left checkout':'Confirming your payment'));
+    main.append(element('h1',id==='left'?'You left checkout':'Confirming your membership'));
     const status=element('p','Checking your order…','lead');
     status.setAttribute('role','status');
     main.append(status);
@@ -114,7 +128,7 @@ export async function stripeBilling({id,state,go,url,query}) {
       clearTimeout(timer);
       const receipt=await api(path);
       const reading=tab.get('order-reading-'+order);
-      if(receipt.status==='paid'){
+      if(receipt.status==='paid'||receipt.status==='trialing'){
         if(reading){
           tab.put('result',reading);
           tab.put('unlockReading',reading);
@@ -128,11 +142,16 @@ export async function stripeBilling({id,state,go,url,query}) {
         status.textContent=receipt.status==='failed'?'Payment failed. No new membership was activated.':'Checkout closed. No new membership was activated.';
         actions.append(plansLink());return;
       }
-      status.textContent='We have not confirmed payment yet. Check here before starting another checkout.';
+      status.textContent='Waiting for Stripe to confirm your membership. Check here before starting another checkout.';
       actions.append(button('Check status',update));
       if(id==='left' && receipt.checkoutUrl) {
-        actions.append(button('Resume checkout',()=>destination(receipt.checkoutUrl,'checkout.stripe.com'),true),
-          button('Close unpaid checkout',async()=>{await api(path+'/expire','POST',{});go('plans');}));
+        const oldAnnual=receipt.plan==='annual' && state.plans.annual.trialDays && receipt.amount>0;
+        if(oldAnnual){
+          status.textContent='This earlier checkout charges the full annual price today. Close it to start your 7-day trial.';
+        }else{
+          actions.append(button('Resume checkout',()=>destination(receipt.checkoutUrl,'checkout.stripe.com'),true));
+        }
+        actions.append(button('Close unpaid checkout',async()=>{await api(path+'/expire','POST',{});go('plans');}));
       } else if(++attempts<7)timer=setTimeout(()=>update().catch(alert),3000);
       actions.append(link(url('billing'),'Open billing'));
     }
@@ -142,8 +161,10 @@ export async function stripeBilling({id,state,go,url,query}) {
   main.append(element('h1','Billing'));
   const pending=(await api('billing/pending')).order;
   if(pending) {
-    main.append(element('p','You have an unfinished '+pending.plan+' checkout.'),
-      link(pending.checkoutUrl?url('left',{order:pending.id}):url(pending.plan),'Review checkout','button gold'));
+    const actions=element('div',null,'row');
+    actions.append(link(pending.checkoutUrl?url('left',{order:pending.id}):url(pending.plan),'Review checkout','button gold'));
+    if(!member)actions.append(link(url('plans'),'Change plan','button'));
+    main.append(element('p','You have an unfinished '+pending.plan+' checkout.'),actions);
   }
   if(!member) {
     if(!pending)main.append(element('p','You are on the free plan.','lead'),plansLink());
@@ -151,13 +172,17 @@ export async function stripeBilling({id,state,go,url,query}) {
     const plan=state.plans[member.plan];
     const active=member.status==='active';
     const card=element('section',null,'panel');
-    const rows=[['Plan',price(plan)+' / '+plan.interval], [active?(member.renews?'Renews on':'Access until'):'Paid through',formatDate.format(new Date(member.periodEnd))]];
+    const boundary=member.trialing ? (member.renews?'First charge':'Trial ends')
+      : active ? (member.renews?'Renews on':'Access until') : 'Period ended';
+    const end=new Date(member.periodEnd);
+    const rows=[['Plan',price(plan)+' / '+plan.interval], [boundary,member.trialing?end.toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}):formatDate.format(end)]];
     if(active) {
-      rows.push(['Readings left',state.allowance.remaining+' of '+state.allowance.limit]);
+      rows.push(['Dream readings',state.allowance.unlimited?'Unlimited':state.allowance.remaining+' of '+state.allowance.limit+' left']);
       if(state.imageAllowance)rows.push(['Images left',state.imageAllowance.remaining+' of '+state.imageAllowance.limit]);
-      if(state.allowance.resetsAt && (member.renews || state.allowance.resetsAt<member.periodEnd))rows.push(['Credits reset',formatDate.format(new Date(state.allowance.resetsAt))]);
+      const reset=state.imageAllowance?.resetsAt;
+      if(reset && (member.renews || reset<member.periodEnd))rows.push(['Image credits reset',formatDate.format(new Date(reset))]);
     }
-    card.append(element('h2',active?'Your membership':member.status==='past_due'?'Payment needs attention':'Membership ended'),summary(rows));
+    card.append(element('h2',member.trialing?'Your free trial':active?'Your membership':member.status==='past_due'?'Payment needs attention':'Membership ended'),summary(rows));
     main.append(card);
     const actions=element('div',null,'row');
     if(state.portalAvailable)actions.append(button('Manage billing and invoices',async()=>{
@@ -165,12 +190,12 @@ export async function stripeBilling({id,state,go,url,query}) {
       destination(session.url,'billing.stripe.com');
     },true));
     if(member.renews && subscribed) {
-      const off=button('Cancel subscription',()=>{
+      const off=button(member.trialing?'Cancel trial':'Cancel subscription',()=>{
         const confirmation=element('section',null,'panel');
         const keep=button('Keep renewal',()=>{confirmation.remove();off.hidden=false;});
         const cancel=button('Confirm cancellation',async()=>{await api('billing/cancel','POST',{expectedSubscription:member.billingVersion});location.reload();});
         const row=element('div',null,'row');row.append(keep,cancel);
-        confirmation.append(element('h2','Stop automatic renewal?'),element('p','Your subscription will not renew. Any remaining paid access continues until the end of this period. Cancellation does not issue a refund.'),row);
+        confirmation.append(element('h2','Stop automatic renewal?'),element('p',member.trialing?'Keep trial access until the end of your 7 days. You won’t be charged.':'Your subscription will not renew. Any remaining paid access continues until the end of this period. Cancellation does not issue a refund.'),row);
         off.hidden=true;actions.after(confirmation);keep.focus();
       });
       actions.append(off);
@@ -188,7 +213,8 @@ export async function stripeBilling({id,state,go,url,query}) {
       confirm.append(element('p','Ask support to review your latest paid membership. This does not stop automatic renewal.'),submit);
       refund.replaceWith(confirm);
     });
-    main.append(refund,link('/contact','Contact support','back'));
+    if(!member.trialing)main.append(refund);
+    main.append(link('/contact','Contact support','back'));
   }
-  main.append(link(url('journal'),'Dream Journal','account-legal'));
+  main.append(link(url('signin'),'Back to my account','account-legal'));
 }

@@ -79,7 +79,7 @@
 .reading-topics {display:flex; flex-wrap:wrap; gap:8px 20px; margin:16px 0}
 .app-screen[data-screen=result] main {overflow-wrap:anywhere}
 .journal-screen .lead,.journal-screen h1,[data-screen=saved] main p {overflow-wrap:anywhere; white-space:pre-wrap}
-.journal-screen .tabs {margin-bottom:clamp(26px,4vw,44px)}
+.journal-return {display:inline-flex;align-items:center;min-height:44px;font-size:16px}
 .journal-screen .find {margin:28px 0 12px}
 .journal-screen .find input {flex:1 1 220px}
 .journal-filter {display:flex; gap:8px 20px; flex-wrap:wrap; align-items:center; justify-content:space-between; color:var(--secondary); font-size:15px}

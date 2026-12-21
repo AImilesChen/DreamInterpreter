@@ -7,6 +7,12 @@ import {personalBelongingsArticles} from './dictionary-articles-05.mjs';
 import {bodyArticles} from './dictionary-articles-06.mjs';
 import {plantAndMovementArticles} from './dictionary-articles-07-08.mjs';
 import {weatherAndLifeArticles} from './dictionary-articles-09-10.mjs';
+import {peopleAndTravelArticles} from './dictionary-articles-11-12.mjs';
+import {objectsAndPlacesArticles} from './dictionary-articles-13-14.mjs';
+import {clothingAndFoodArticles} from './dictionary-articles-15-16.mjs';
+import {animalArticles} from './dictionary-articles-17-18.mjs';
+import {birdAndAquaticArticles} from './dictionary-articles-19-20.mjs';
+import {smallCreaturesAndFantasyArticles} from './dictionary-articles-21-22.mjs';
 
 // Page-only editorial material. The compact dictionary API owns the core reading.
 export const articles = new Map(Object.entries({
@@ -19,6 +25,12 @@ export const articles = new Map(Object.entries({
   ...bodyArticles,
   ...plantAndMovementArticles,
   ...weatherAndLifeArticles,
+  ...peopleAndTravelArticles,
+  ...objectsAndPlacesArticles,
+  ...clothingAndFoodArticles,
+  ...animalArticles,
+  ...birdAndAquaticArticles,
+  ...smallCreaturesAndFantasyArticles,
   snake: {
     lead: "Did the snake make you want to step back or lean closer?",
     overview: {

@@ -7,6 +7,7 @@ import './dream-detail.css';
 import './home.css';
 import './deep-reading.css';
 import './account.css';
+import './journal.css';
 import {origin} from '../lib/routes.mjs';
 import {indexingEnabled, productionBuild} from '../lib/config.mjs';
 

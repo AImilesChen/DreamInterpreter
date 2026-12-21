@@ -11,18 +11,24 @@ export function readingOffer(context,token,art=false){
   const panel=el('section',null,'reading-offer');
   panel.setAttribute('aria-label','Membership options');
   const copy=el('div'),benefits=el('ul');
-  copy.append(el('div','Dream Interpreter','eyebrow'),el('h2',art?'Create more dream art':token?'Finish your dream reading':'Keep exploring your dreams'),benefits);
-  for(const text of [art?'30 dream images each month':'30 readings each month',art?'30 readings each month':'30 dream images each month','A private dream journal'])benefits.append(el('li',text));
-  if(!art&&token)copy.append(el('small','The full reading adds scene-by-scene insights, emotional shifts and connections to daily life. Completing this preview uses 1 reading. The preview expires 24 hours after submission.'));
+  copy.append(el('h2',art?'Create more dream art':token?'Read the rest of your dream':'Keep exploring your dreams'),benefits);
+  const {annual,monthly}=state.plans;
+  const trialDays=annual.trialDays;
+  const perks=[el('li','Unlimited dream readings'),el('li','30 dream images per month')];
+  if(art)perks.reverse();
+  benefits.append(...perks,el('li','Your private dream journal'));
   const form=el('form'),choices=el('fieldset');
   choices.append(el('legend','Choose a billing period'));
-  const {annual,monthly}=state.plans;
   const saving=Math.round(100*(1-annual.amount/(12*monthly.amount)));
   const submit=el('button',null,'button gold'),terms=el('p',null,'offer-terms');
+  terms.setAttribute('aria-live','polite');
   function choose(plan){
     const {amount}=state.plans[plan];
-    submit.textContent=(state.account?'Continue':'Sign in & continue')+' · '+usd(amount)+(plan==='annual'?' / year':' / month');
-    terms.textContent='By continuing, you agree to automatic renewal at the selected price every month or year, including applicable tax. Cancel in Billing before renewal.';
+    const trial=plan==='annual' && trialDays;
+    submit.textContent=!state.account?'Sign in & continue':trial?'Start '+trialDays+'-day free trial':'Continue to Stripe';
+    terms.textContent=trial
+      ? (state.account?'US$0 today. ':'First annual membership only. ')+'After '+trialDays+' days, renews at '+usd(amount)+'/year incl. tax. Cancel in Account → Billing before the trial ends to pay nothing.'
+      : 'Auto-renews at '+usd(amount)+(plan==='annual'?' per year':' per month')+', tax included. Cancel in Account before renewal.';
   }
   const selected=tab.get('offerPlan')==='monthly'?'monthly':'annual';
   const direct=Boolean(state.account);
@@ -32,11 +38,13 @@ export function readingOffer(context,token,art=false){
     radio.addEventListener('change',()=>{choose(plan);tab.put('offerPlan',plan);});
     amount.textContent=annualPlan?usd(annual.amount)+' / year':usd(monthly.amount)+' / month';
     if(annualPlan)amount.append(el('small',usd(annual.amount/12)+' / month, billed yearly'));
-    label.append(radio,el('span',annualPlan?'Yearly':'Monthly'));
+    const name=el('span',annualPlan?'Yearly':'Monthly');
+    if(annualPlan&&trialDays)name.append(el('small',trialDays+' days free','trial-label'));
+    label.append(radio,name);
     row.append(label);
     if(direct){
       amount.type='button';
-      amount.setAttribute('aria-label','Continue to Stripe for '+plan+' membership, '+amount.firstChild.textContent);
+      amount.setAttribute('aria-label','Continue to Stripe for '+plan+' membership, '+(annualPlan&&trialDays?trialDays+' days free, then ':'')+amount.firstChild.textContent);
       amount.addEventListener('click',()=>{
         if(submit.disabled)return;
         radio.checked=true;choose(plan);tab.put('offerPlan',plan);
@@ -48,11 +56,15 @@ export function readingOffer(context,token,art=false){
     choices.append(row);
   }
   choose(selected);
+  function resetCheckout(){
+    choices.disabled=false;
+    submit.disabled=false;
+    choose(choices.querySelector('input:checked').value);
+  }
   submit.type='submit';
   const legal=el('div',null,'offer-links');
   legal.append(link('/terms','Terms'),link('/privacy-policy','Privacy'));
   form.append(choices,submit,terms);
-  if(direct)copy.append(el('small','Select a price to open Stripe. You’ll confirm payment there.'));
   if(!state.account){
     const restore=link(url('signin',{next:'reading'}),'Already subscribed? Sign in');
     restore.addEventListener('click',()=>{tab.put('returnReading',token);tab.drop('offerCheckout');});
@@ -70,12 +82,15 @@ export function readingOffer(context,token,art=false){
       return go('signin',{next:'checkout'});
     }
     submit.disabled=true;
+    choices.disabled=true;
+    submit.textContent='Opening Stripe…';
+    form.querySelector('.slot-feedback')?.remove();
     try{
       if(context.item?.expiresAt && context.item.expiresAt<=Date.now())throw Error('This preview expired. Refresh to view membership options.');
       if(token&&!art)rememberReading(context.item||{id:token});
       await openCheckout(state,plan,go,token);
     }
-    catch(error){note(form,error.message,'bad');submit.disabled=false;}
+    catch(error){resetCheckout();note(form,error.message,'bad');}
   });
   return panel;
 }
@@ -92,6 +107,10 @@ export async function previewReading(main,context,token,item){
   }
   if(item.originalDream)text.append(originalCard(item,{zh,url,heading:context.home}));
   if(context.home)text.append(el('div',zh?'解读预览':'Reading preview','eyebrow'));
+  if(item.expiresAt){
+    const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    text.append(el('small',(zh?'预览截止时间 ':'Preview expires ')+expires,'preview-expiry'));
+  }
   text.append(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'),el('p',result.summary),el('h2',zh?'梦里的关键意象':'Key symbols'),el('p',result.symbols));
   main.replaceChildren(text);
   if(!state.account){
@@ -120,7 +139,7 @@ export async function previewReading(main,context,token,item){
     main.append(panel);
     return;
   }
-  if(state.allowance.limit>1&&state.account){
+  if(state.allowance.unlimited&&state.account){
     const choice=consentChoice(state.account);
     const button=el('button',null,'button gold');
     const explain=el('p','I’m 18+ and agree to send my dream and its preview to DeepSeek in China to complete the reading. We’ll remember your choice in this browser. ');
@@ -128,7 +147,7 @@ export async function previewReading(main,context,token,item){
     const needsConsent=()=>item.needsCompletion&&!choice.allowed();
     function update(){
       explain.hidden=!needsConsent();
-      button.textContent=explain.hidden?'Finish reading · 1 credit':'Agree & finish · 1 credit';
+      button.textContent=explain.hidden?'Finish reading':'Agree & finish';
     }
     update();
     const progress=el('p',null,'completion-status');
@@ -158,7 +177,9 @@ export async function previewReading(main,context,token,item){
   }else if(state.services.stripe){
     const offer=readingOffer({...context,item},token);
     offer.id='membership-options';
-    main.append(offer);
+    const card=el('div',null,'preview-card');
+    card.append(text,offer);
+    main.append(card);
   }
   else main.append(el('p','Membership checkout is temporarily unavailable.'));
   if(!context.home)main.append(link(url('home'),'Back to the interpreter','back'));

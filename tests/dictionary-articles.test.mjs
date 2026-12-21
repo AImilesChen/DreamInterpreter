@@ -7,6 +7,12 @@ import {personalBelongingsArticles} from '../content/dictionary-articles-05.mjs'
 import {bodyArticles} from '../content/dictionary-articles-06.mjs';
 import {plantAndMovementArticles} from '../content/dictionary-articles-07-08.mjs';
 import {weatherAndLifeArticles} from '../content/dictionary-articles-09-10.mjs';
+import {peopleAndTravelArticles} from '../content/dictionary-articles-11-12.mjs';
+import {objectsAndPlacesArticles} from '../content/dictionary-articles-13-14.mjs';
+import {clothingAndFoodArticles} from '../content/dictionary-articles-15-16.mjs';
+import {animalArticles} from '../content/dictionary-articles-17-18.mjs';
+import {birdAndAquaticArticles} from '../content/dictionary-articles-19-20.mjs';
+import {smallCreaturesAndFantasyArticles} from '../content/dictionary-articles-21-22.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {symbolPage,symbolHint} from '../lib/dictionary-pages.mjs';
 
@@ -93,6 +99,8 @@ for(const [group,expected,items] of [
   const subjects=Object.entries(items);
   assert.equal(subjects.length,expected);
   for(const [slug,article] of subjects){
+    // Baby and child received a new editorial pass in the people batch.
+    if(items===weatherAndLifeArticles && (slug==='baby'||slug==='child'))continue;
     const entry=bySlug.get(slug),$=render(slug,{}),cover=$('.flight-cover img');
     assert.equal(cover.attr('src'),'/dictionary-symbols/hero/'+slug+'.webp',slug);
     assert.equal(cover.attr('alt'),article.coverAlt,slug);
@@ -120,6 +128,73 @@ for(const [group,expected,items] of [
       assert.deepEqual(life,article.life.sections,slug);
     }
   }
+});
+
+test('people and travel entries render complete, distinct long readings with their own covers',()=>{
+  const subjects=Object.entries(peopleAndTravelArticles);
+  const descriptions=new Set();
+  assert.equal(subjects.length,48);
+  assert.equal(subjects.filter(([slug])=>bySlug.get(slug).group==='Travel').length,23);
+  for(const [slug,article] of subjects){
+    const $=render(slug,{});
+    assert.equal($('.flight-cover img').attr('src'),'/dictionary-symbols/hero/'+slug+'.webp',slug);
+    assert.equal($('.flight-cover img').attr('alt'),article.coverAlt,slug);
+    assert.equal($('.flight-hero.text-only,.reading-overview nav').length,0,slug);
+    assert.equal($('.flight-scenes h3').length,6,slug);
+    assert.equal(new Set(article.titles).size,6,slug);
+    assert.ok(article.scenes.every(scene=>scene.split(/\s+/).length>=40),slug);
+    assert.equal($('#details tbody tr').length,4,slug);
+    assert.ok(article.details.rows.every(([,reading])=>reading.split(/\s+/).length>=24),slug);
+    assert.equal($('#waking-life h3').length,3,slug);
+    assert.equal($('#questions details').length,4,slug);
+    assert.ok(article.seoDescription.length>=105 && article.seoDescription.length<=170,slug);
+    assert.ok($('#related .listing a').length>=3,slug);
+    descriptions.add(article.seoDescription);
+    assert.doesNotMatch($('article').text(),/(?:^|[.!?])\s*undefined\s*(?:$|[.!?])|\$\{/);
+  }
+  assert.equal(descriptions.size,48);
+});
+
+for (const [name, batch, groups] of [
+  ['objects and places', objectsAndPlacesArticles, [['Everyday objects',25],['Buildings',23]]],
+  ['clothing and food', clothingAndFoodArticles, [['Clothing',25],['Food and drink',25]]],
+  ['domestic and wild animals', animalArticles, [['Domestic animals',25],['Wild animals',25]]],
+  ['birds and aquatic life', birdAndAquaticArticles, [['Birds',25],['Aquatic life',22]]],
+  ['small creatures and fantasy', smallCreaturesAndFantasyArticles, [['Small creatures',24],['Mystery and fantasy',23]]],
+]) test(name+' retain their indexed routes and render detailed, illustrated readings',()=>{
+  const subjects=Object.entries(batch);
+  const scenes=new Set();
+  const descriptions=new Set();
+  assert.equal(subjects.length,groups.reduce((sum,[,count])=>sum+count,0));
+  for(const [group,count] of groups){
+    assert.equal(subjects.filter(([slug])=>bySlug.get(slug).group===group).length,count);
+  }
+  for(const [slug,article] of subjects){
+    const $=render(slug,{});
+    assert.equal($('h1').text(),bySlug.get(slug).title+' Dream Meaning',slug);
+    assert.equal($('.flight-cover img').attr('src'),'/dictionary-symbols/hero/'+slug+'.webp',slug);
+    assert.match($('.flight-cover img').attr('srcset'),/-480\.webp 480w, .+\.webp 896w$/,slug);
+    assert.equal($('.flight-cover img').attr('alt'),article.coverAlt,slug);
+    assert.equal($('.flight-hero.text-only,.reading-overview nav,main aside').length,0,slug);
+    assert.equal($('.reading-overview p').length,2,slug);
+    assert.equal($('.flight-scenes h3').length,6,slug);
+    assert.equal(new Set(article.titles).size,6,slug);
+    for(const x of article.scenes){
+      assert.ok(x.trim().split(/\s+/).length>=40,slug);
+      scenes.add(x);
+    }
+    assert.equal($('#details tbody tr').length,4,slug);
+    assert.ok(article.details.rows.every(([,text])=>text.trim().split(/\s+/).length>=26),slug);
+    assert.equal($('#waking-life h3').length,3,slug);
+    assert.ok(article.life.sections.every(([,text])=>text.trim().split(/\s+/).length>=24),slug);
+    assert.equal($('#questions details').length,4,slug);
+    assert.ok($('#related .listing a').length>=3,slug);
+    assert.equal($('.flight-copy em').text(),bySlug.get(slug).question,slug);
+    assert.ok(article.seoDescription.length>=103&&article.seoDescription.length<=172,slug);
+    descriptions.add(article.seoDescription);
+  }
+  assert.equal(scenes.size,subjects.length*6);
+  assert.equal(descriptions.size,subjects.length);
 });
 
 test('each new story links back to its symbol with a distinct reading and a practical close',()=>{

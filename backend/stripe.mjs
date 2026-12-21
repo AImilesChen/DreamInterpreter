@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import {ApiError,assert,plans} from './policy.mjs';
+import {ApiError,assert,plans,annualTrialDays,trialAgreement,day} from './policy.mjs';
 
 const idOf=value=>typeof value==='string'?value:value?.id;
 const validateUrl=(url,host)=>{
@@ -35,10 +35,15 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
       item?.quantity===1 && matches(item.price,plan) && typeof sub.customer==='string',
       409,'subscription_mismatch','The subscription does not match the expected plan.');
     const invoice=sub.latest_invoice;
-    const paid=invoice && typeof invoice==='object' && invoice.status==='paid' && invoice.livemode===live &&
+    const matchingInvoice=invoice && typeof invoice==='object' && invoice.status==='paid' && invoice.livemode===live &&
       idOf(invoice.customer)===sub.customer && idOf(invoice.parent?.subscription_details?.subscription)===reference &&
-      invoice.currency==='usd' && invoice.amount_paid===plans[plan].amount && invoice.total===plans[plan].amount &&
-      !invoice.amount_paid_off_stripe && invoice.billing_reason?.startsWith('subscription');
+      invoice.currency==='usd' && !invoice.amount_paid_off_stripe && invoice.billing_reason?.startsWith('subscription');
+    const paid=matchingInvoice && invoice.amount_paid===plans[plan].amount && invoice.total===plans[plan].amount;
+    const trial=plan==='annual' && sub.metadata?.project==='dreaminterpretation.online' &&
+      sub.metadata?.offer===trialAgreement && sub.trial_start===sub.start_date &&
+      sub.trial_end-sub.trial_start===annualTrialDays*day/1000;
+    const trialing=trial && sub.status==='trialing' && item.current_period_end===sub.trial_end &&
+      matchingInvoice && invoice.amount_paid===0 && invoice.total===0;
     let refunded=false;
     if (paid) {
       const payment=invoice.payments?.data?.find(p=>p.status==='paid' && p.amount_paid===invoice.amount_paid);
@@ -51,9 +56,10 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
       refunded=charge.refunded===true;
     }
     const canceled=['canceled','incomplete_expired'].includes(sub.status);
-    return {status:canceled?'ended':refunded||sub.status!=='active'?'past_due':'active',
+    return {status:canceled?'ended':trialing || (paid && !refunded && sub.status==='active')?'active':'past_due',
+      trialEnd:trialing?sub.trial_end*1000:null,trialOffer:trial,
       renews:!sub.cancel_at_period_end && !sub.cancel_at && !canceled,refunded,
-      paidPeriodEnd:paid&&!refunded?item.current_period_end*1000:null,anchor:sub.start_date*1000,
+      paidPeriodEnd:paid&&!refunded?item.current_period_end*1000:null,anchor:(trial?sub.trial_end:sub.start_date)*1000,
       customer:sub.customer,orderId:sub.metadata?.orderId};
   }
   return {
@@ -69,12 +75,16 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
     async createCheckout(order,email) {
       const price=await stripe.prices.retrieve(ids[order.plan]);
       assert(price.active && matches(price,order.plan),503,'invalid_stripe_price','The checkout price needs review.');
+      const trial=order.plan==='annual' && order.agreement_version===trialAgreement;
       const metadata={orderId:order.id,project:'dreaminterpretation.online'};
+      if(trial)metadata.offer=trialAgreement;
       const session=await stripe.checkout.sessions.create({
         mode:'subscription',customer_email:email,line_items:[{price:price.id,quantity:1}],
         branding_settings:{display_name:'Dream Interpreter',button_color:'#18365c'},
         custom_text:{submit:{message:'Dream Interpreter · dreaminterpretation.online · Support: support@dreaminterpretation.online'}},
-        client_reference_id:order.id,metadata,subscription_data:{metadata},
+        client_reference_id:order.id,metadata,
+        subscription_data:trial?{metadata,trial_period_days:annualTrialDays}:{metadata},
+        ...(trial?{payment_method_collection:'always'}:{}),
         success_url:origin+'/subscription?view=pending-'+order.plan+'&order='+order.id,
         cancel_url:origin+'/subscription?view=left&order='+order.id,
         automatic_tax:{enabled:env.DREAM_STRIPE_TAX==='1'},
@@ -85,17 +95,23 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
     },
     async verifiedCheckout(order) {
       const session=await stripe.checkout.sessions.retrieve(order.provider_ref,{expand:['line_items']});
-      if(session.status!=='complete' || session.payment_status!=='paid')return null;
+      const trial=order.plan==='annual' && order.agreement_version===trialAgreement;
+      if(session.status!=='complete' || (session.payment_status!=='paid' &&
+        !(trial && session.payment_status==='no_payment_required')))return null;
       const line=session.line_items?.data?.[0];
       assert(session.id===order.provider_ref && session.livemode===live && session.mode==='subscription' &&
         session.client_reference_id===order.id && session.metadata?.orderId===order.id && session.metadata.project==='dreaminterpretation.online' &&
-        session.amount_total===order.amount && session.currency===order.currency && session.line_items?.data?.length===1 &&
+        session.amount_total===(trial?0:order.amount) && (!trial || session.metadata.offer===trialAgreement) &&
+        session.currency===order.currency && session.line_items?.data?.length===1 &&
         !session.line_items.has_more && line?.quantity===1 && matches(line.price,order.plan) && typeof session.subscription==='string',
         409,'order_mismatch','Stripe checkout does not match this order.');
       const sub=await readSubscription(session.subscription,order.plan);
       assert(sub.orderId===order.id && sub.customer===session.customer,409,'customer_mismatch','Unable to verify your Stripe customer.');
-      assert(sub.status==='active' && sub.paidPeriodEnd,503,'stripe_payment_pending','The subscription payment has not been verified.');
-      return {reference:session.subscription,customer:sub.customer,anchor:sub.anchor,end:sub.paidPeriodEnd,renews:sub.renews};
+      assert(Boolean(sub.trialOffer)===trial,409,'offer_mismatch','The subscription offer does not match this checkout.');
+      const end=sub.trialEnd || sub.paidPeriodEnd;
+      assert(sub.status==='active' && end,503,'stripe_payment_pending','Stripe is confirming your membership.');
+      return {reference:session.subscription,customer:sub.customer,anchor:sub.anchor,end,renews:sub.renews,
+        trialing:Boolean(sub.trialEnd)};
     },
     readSubscription,
     async refundSubscription(charge) {
@@ -110,11 +126,20 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
       const session=await stripe.billingPortal.sessions.create({customer,configuration:portal,return_url:origin+'/account?view=billing'});
       return {url:validateUrl(session.url,'billing.stripe.com')};
     },
-    async expireCheckout(id) {
+    async pendingCheckout(id,orderId,close=false) {
       const session=await stripe.checkout.sessions.retrieve(id);
-      if (session.status==='expired')return;
+      assert(session.id===id && session.livemode===live && session.mode==='subscription' &&
+        session.metadata?.project==='dreaminterpretation.online' && session.metadata.orderId===orderId &&
+        session.client_reference_id===orderId,409,'order_mismatch','Stripe checkout does not match this order.');
+      if (session.status==='expired')return 'expired';
       assert(session.status==='open',409,'order_pending','Payment is being verified. Check your membership status.');
-      await stripe.checkout.sessions.expire(id);
+      if(!close)return 'open';
+      const closed=await stripe.checkout.sessions.expire(id);
+      assert(closed.id===id && closed.status==='expired',409,'order_pending','Stripe has not closed the previous checkout. Please try again.');
+      return 'expired';
+    },
+    async expireCheckout(id,orderId) {
+      return this.pendingCheckout(id,orderId,true);
     },
     async cancelSubscription(id) {
       const result=await stripe.subscriptions.update(id,{cancel_at_period_end:true});

@@ -4,6 +4,7 @@ import {api, resource, tab, startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
 import {sharingButton,showEntrySharing} from './gallery.js';
 import {connectArt} from './integration-art.js';
+import {showJournal,journalDetail,feelingPicker} from './journal.js';
 import {showAccount} from './account-dashboard.js';
 
 function submit(form, action) {
@@ -37,6 +38,7 @@ export async function connectGoogle({state,go,query,url}) {
       const token=tab.get('returnReading');
       tab.drop('returnReading');tab.drop('offerCheckout');
       if(state.allowance.limit===1&&['monthly','annual'].includes(checkout)&&outcome==='success'&&state.services.stripe){
+        if(checkout==='annual' && !state.plans.annual.trialDays)return go('result',{},true);
         try{return await openCheckout(state,checkout,go,token);}
         catch{ return go('result',{checkout:'retry'},true); }
       }
@@ -210,9 +212,28 @@ export async function connectJournal({id, state, go, url, query}) {
   }
   const entryId = query.get('entry');
   if (['journal','journal-empty','journal-none','deleted'].includes(id)) {
-    const {entries} = await api('journal');
+    const {entries,preferences} = await api('journal');
+    if(preferences&&main.classList.contains('journal-screen')){
+      showJournal(main,state,url,entries,preferences);
+      if(tab.get('journalDeleted')){
+        tab.drop('journalDeleted');
+        const message=element('p','Dream deleted.','journal-note');
+        message.setAttribute('role','status');
+        main.prepend(message);
+      }
+      return;
+    }
     if (!entries.length && id === 'journal') return go('journal-empty', {}, true);
     if (entries.length && id === 'journal-empty') return go('journal', {}, true);
+    if (id === 'journal-empty' && state.mode === 'production') {
+      const next = main.querySelector('.panel [data-target=home]');
+      if (state.previewId) {
+        main.querySelector('.panel p').textContent = 'Your preview is available in My account. Unlock the full reading to save it here.';
+        next.replaceWith(link(url('signin'), 'View in My account'));
+      } else if (state.allowance.remaining < state.allowance.limit) {
+        next.replaceWith(link(url('signin'), 'View my readings'));
+      }
+    }
     if (tab.get('journalDeleted')) {
       tab.drop('journalDeleted');
       main.querySelector('h1').after(note(main,'Dream deleted.'));
@@ -270,6 +291,7 @@ export async function connectJournal({id, state, go, url, query}) {
   if (id === 'new' || id === 'edit-entry') {
     const form = main.querySelector('form');
     const [title, date, text] = form.querySelectorAll('input,textarea');
+    const feeling=state.mode==='production'?feelingPicker(form,entry,(await api('journal/preferences')).moods):null;
     title.value = entry?.title || '';
     date.value = entry?.date || '';
     text.value = entry?.description || '';
@@ -283,7 +305,7 @@ export async function connectJournal({id, state, go, url, query}) {
     if (entry) form.querySelector('.back').href=url('entry',{entry:entry.id});
     if (entry?.interpretations) main.querySelector('.journal-note')?.append(' Editing keeps the original text in earlier readings.');
     submit(form, async () => {
-      const payload = {title:title.value,date:date.value,description:text.value,requestKey,updatedAt:entry?.updatedAt,expectedOwner:state.account.id};
+      const payload = {title:title.value,date:date.value,description:text.value,mood:feeling?.value,requestKey,updatedAt:entry?.updatedAt,expectedOwner:state.account.id};
       const saved = entry
         ? await api('journal/' + resource(entry.id), 'PATCH', payload)
         : await api('journal', 'POST', payload);
@@ -320,9 +342,12 @@ export async function connectJournal({id, state, go, url, query}) {
   main.querySelector('.lead').textContent = entry.description;
   main.querySelector('blockquote')?.remove();
   const historyList=select('#reading-history');
+  const enhanced=state.mode==='production'&&historyList&&Array.isArray(entry.history);
+  if(enhanced)journalDetail(main,state,entry,url);
   if(state.services.map&&historyList){
     const share=sharingButton(()=>entry.id);
-    historyList.before(share);
+    if(enhanced)main.querySelector('.row').insertBefore(share,main.querySelector('.row .danger'));
+    else historyList.before(share);
     if(new URLSearchParams(location.search).get('share')==='1'){
       history.replaceState({},'',url('entry',{entry:entry.id}));
       showEntrySharing(entry.id,share).catch(e=>note(main,e.message,'bad'));
@@ -331,10 +356,11 @@ export async function connectJournal({id, state, go, url, query}) {
   if (state.services.art && historyList) connectArt(entry,historyList);
   if(state.mode==='production'&&historyList){
     const mount=element('section');
-    historyList.before(mount);
+    if(enhanced)(main.querySelector('#art')||historyList).after(mount);
+    else historyList.before(mount);
     attachReflections(mount,entry.id);
   }
-  if (historyList && entry.history?.length) {
+  if (!enhanced && historyList && entry.history?.length) {
     historyList.hidden=false;
     historyList.append(element('h2','Saved interpretations'));
     const timestamp=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -356,12 +382,12 @@ export async function connectJournal({id, state, go, url, query}) {
   const interpret = main.querySelector('[data-target=result]');
   interpret.textContent = entry.interpretations ? 'Reinterpret this dream' : 'Interpret this dream';
   if (state.mode==='production') {
-    if (!state.services.ai || !state.allowance.remaining) {
-      interpret.previousElementSibling.textContent=!state.services.ai?'AI readings are temporarily unavailable.':state.allowance.limit>1?'You have used your monthly readings. Your saved dreams are still available.':'Your free reading has been used. You can still write and revisit saved dreams for free.';
-      interpret.replaceWith(link(url('journal'),'Back to my journal','button'));
+    if (!state.services.ai || (!state.allowance.unlimited && !state.allowance.remaining)) {
+      interpret.previousElementSibling.textContent=!state.services.ai?'AI readings are temporarily unavailable.':'Your free reading has been used. You can still write and revisit saved dreams for free.';
+      interpret.remove();
     } else {
       interpret.href=url('home',{journal:entry.id},'#interpret');
-      interpret.previousElementSibling.textContent='A new reading uses one available interpretation when ready and is saved with this dream.';
+      interpret.previousElementSibling.textContent='Your new reading will be saved with this dream.';
     }
     return;
   }

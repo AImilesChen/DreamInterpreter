@@ -83,7 +83,7 @@ export function prepareHome($, routes, {map,checkout}) {
   if(checkout){
     const membership=faq.find('details').first().clone();
     membership.find('summary').contents().first().replaceWith('What happens after my free reading?');
-    membership.find('p').html('You can preview one more dream for free. Subscribe to finish it using one monthly reading. Deleting a dream or letting it expire won’t reset the free allowance. Both <a href="/subscription">membership plans</a> include 30 readings and 30 images per month. Your journal and the dictionary remain free.');
+    membership.find('p').html('You can preview one more dream for free. Subscribe to unlock the full reading. Deleting a dream or letting it expire won’t reset the free allowance. Both <a href="/subscription">membership plans</a> include unlimited dream readings and 30 dream images per month. Your journal and the dictionary remain free.');
     faq.find('details').first().after(membership);
   }
   $('footer [data-target=plans]').before('<a href="/dream-dictionary">Dictionary</a>');

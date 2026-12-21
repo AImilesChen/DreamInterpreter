@@ -69,6 +69,14 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (visitor !== identity.visitor) headers['Set-Cookie'] = cookie(visitorCookie, identity.visitor, 60 * 60 * 24 * 90, secure);
 
       const action = method + ' ' + path;
+      if(service.journalTools){
+        const tools=service.journalTools;
+        if(action==='GET journal/preferences')return reply(await tools.preferences(identity));
+        if(action==='PATCH journal/preferences')return reply(await tools.preferences(identity,body));
+        if(action==='GET journal/insights')return reply(await tools.review(identity,new URL(request.url).searchParams.get('month')));
+        if(method==='PATCH'&&parts.length===3&&parts[0]==='journal'&&parts[2]==='favorite')
+          return reply(await tools.favorite(identity,parts[1],body));
+      }
       if(parts[0]==='gallery' && service.gallery){
         const g=service.gallery, q=new URL(request.url).searchParams;
         const [,id,op]=parts;
@@ -168,7 +176,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         case 'GET account/readings':
           if(service.accountReadings)return reply(await service.accountReadings(identity,new URL(request.url).searchParams.get('before')));
           break;
-        case 'GET journal': return reply({entries: await service.entries(identity)});
+        case 'GET journal': return reply({entries: await service.entries(identity),preferences:await service.journalTools?.preferences(identity)});
         case 'POST journal': return reply(await service.writeEntry(identity, null, body), 201);
         case 'POST billing/orders': return reply(await billing.start(identity, body));
         case 'GET billing/pending': {

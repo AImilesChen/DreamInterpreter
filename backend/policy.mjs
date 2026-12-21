@@ -1,11 +1,12 @@
 export const characterLimit = 2000;
-export const monthlyAllowance = 30;
 export const monthlyImageAllowance = 30;
 export const plans = Object.freeze({
-  monthly: {amount: 499, months: 1, interval: 'month'},
-  annual: {amount: 3999, months: 12, interval: 'year'},
+  monthly: {amount: 499, months: 1, interval: 'month', unlimitedReadings: true},
+  annual: {amount: 3999, months: 12, interval: 'year', unlimitedReadings: true},
 });
-export const agreementVersion = 'membership-usd-inclusive-30-30-v2';
+export const agreementVersion = 'membership-unlimited-annual-trial-v3';
+export const annualTrialDays = 7;
+export const trialAgreement = 'membership-unlimited-annual-trial-v3-7d';
 export const minute = 60_000;
 export const day = 24 * 60 * minute;
 
@@ -19,7 +20,10 @@ export function addMonths(timestamp, increment) {
   return +date;
 }
 
+// A trial uses the first scheduled charge as its anchor. Keep that same key
+// through the first paid month so the charge does not replenish image credits.
 export function allowanceWindow(anchor, now) {
+  if (now < anchor) return {start: anchor, end: addMonths(anchor, 1)};
   const start = new Date(anchor);
   const current = new Date(now);
   let index = Math.max(0, (current.getUTCFullYear() - start.getUTCFullYear()) * 12

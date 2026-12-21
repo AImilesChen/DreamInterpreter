@@ -55,14 +55,6 @@ export async function setupIntegration(context) {
         anchor.textContent = 'Account';
         anchor.href = url(state.mode==='production'?'signin':'journal');
       }
-      if (state.mode==='production' && id==='home') {
-        for(const nav of all('header nav, header #menu > div')) {
-          const journal=element('a','Journal');
-          journal.href=url('journal');
-          const account=nav.querySelector('[data-target=signin]');
-          nav.insertBefore(journal,account);
-        }
-      }
     }
     if(id==='art'||id==='shared')await connectGallery(integrated);
     if (location.pathname === '/') await connectEditor(integrated);

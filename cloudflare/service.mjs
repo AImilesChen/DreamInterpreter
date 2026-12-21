@@ -1,7 +1,9 @@
 import {staffWorkspace} from '../backend/editorial.mjs';
-import {ApiError, agreementVersion, allowanceWindow, assert, characterLimit, cleanText, day,
-  emailAddress, key, minute, monthlyAllowance, plans} from '../backend/policy.mjs';
+import {eligibleForAnnualTrial} from './billing.mjs';
+import {ApiError, agreementVersion, annualTrialDays, allowanceWindow, assert, characterLimit, cleanText, day,
+  emailAddress, key, minute, plans} from '../backend/policy.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
+import {journalTools,mood} from './journal.mjs';
 import {createArt} from './art.mjs';
 import {createDreamMap} from './dream-map.mjs';
 import {createGallery} from './gallery.mjs';
@@ -110,42 +112,44 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     : null;
   function membershipView(plan) {
     return plan ? {plan:plan.plan,status:plan.status==='active' && plan.period_end<=now()?(plan.renews?'past_due':'ended'):plan.status,
+      trialing:plan.plan==='annual' && plan.status==='active' && plan.anchor_at===plan.period_end && plan.period_end>now(),
       renews:!!plan.renews,periodEnd:plan.period_end,provider:plan.provider,billingVersion:plan.updated_at} : null;
   }
   function expireProcessing(time) {
     return ["UPDATE interpretations SET status='failed' WHERE status='processing' AND created_at<=?",time - 2 * minute];
   }
-  async function allowance(identity, time, plan) {
+  function allowance(identity, time, plan) {
     const account = identity.account?.id || null;
     if (plan?.status === 'active' && plan.period_end > time) {
       const window = allowanceWindow(plan.anchor_at,time);
-      return {limit:monthlyAllowance,resetsAt:window.end,key:'member:'+account+':'+window.start};
+      return {unlimited:true,limit:null,resetsAt:null,key:'member:'+account+':'+window.start};
     }
     return {limit:1,resetsAt:null,key:'free:'+(account||identity.visitor)};
   }
-  function quotaFilter(identity, quota) {
-    return quota.limit > 1
-      ? {sql:"quota_key=? AND status IN ('processing','ready')",args:[quota.key]}
-      : {sql:"quota_key LIKE 'free:%' AND status IN ('processing','ready') AND (account_id=? OR visitor_id=?)",
+  function quotaFilter(identity) {
+    return {sql:"quota_key LIKE 'free:%' AND status IN ('processing','ready') AND (account_id=? OR visitor_id=?)",
         args:[identity.account?.id||null,identity.visitor]};
   }
   async function status(identity) {
     const time = now();
     await db.exec(...expireProcessing(time));
     const plan = await planRow(identity);
-    const quota = await allowance(identity,time,plan);
-    const filter = quotaFilter(identity,quota);
-    const used = (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
+    const quota = allowance(identity,time,plan);
+    const filter = quotaFilter(identity);
+    const used = quota.unlimited ? 0 : (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
     const images=art ? await art.balance(identity) : null;
     const previewEnabled=production && Boolean(stripe) && Boolean(identity.account) && quota.limit===1 && used>0;
-    const preview=(previewEnabled||quota.limit>1) && await db.one(`SELECT id,expires_at,status FROM interpretations WHERE quota_key LIKE 'preview:%'
+    const preview=(previewEnabled||quota.unlimited) && await db.one(`SELECT id,expires_at,status FROM interpretations WHERE quota_key LIKE 'preview:%'
       AND account_id=? AND status IN ('processing','ready') ORDER BY created_at DESC LIMIT 1`,identity.account.id);
     const previewAvailable=previewEnabled&&!preview;
+    const trialAvailable=stripe && (!identity.account || await eligibleForAnnualTrial(db,identity.account.id));
+    const offers=trialAvailable ? {...plans,annual:{...plans.annual,trialDays:annualTrialDays}} : plans;
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
       previewAvailable,previewPending:preview?.status==='processing',previewId:preview?.status==='ready'&&preview.expires_at>time?preview.id:null,imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
       galleryQueue:gallery?.canReview(identity)?await gallery.counts(identity):undefined,
-      agreementVersion,currency:'USD',plans,membership:membershipView(plan),
-      allowance:{remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
+      agreementVersion,currency:'USD',plans:offers,membership:membershipView(plan),
+      allowance:quota.unlimited ? {unlimited:true,remaining:null,limit:null,resetsAt:null}
+        : {remaining:Math.max(0,quota.limit-used),limit:quota.limit,resetsAt:quota.resetsAt},
       services:{...(map?{map:true}:{}),ai:Boolean(model),email:local||Boolean(sendLogin),stripe:Boolean(stripe),...(art?{art:true}:{}),...(google?{google:true}:{})}};
   }
 
@@ -194,13 +198,13 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       if (production) assert(source.description===dream,409,'entry_changed','This dream has changed. Reopen the journal entry to interpret it.');
     }
     const time = now();
-    const quota = await allowance(identity,time,await planRow(identity));
+    const quota = allowance(identity,time,await planRow(identity));
     if(production && payload.preview===true){
       // A stale preview form must never consume a paid credit after checkout in another tab.
       assert(stripe && quota.limit===1,409,'preview_changed','Your reading options have changed. Refresh before submitting again.');
     }
     const preview=production && payload.preview===true;
-    const filter = quotaFilter(identity,quota);
+    const filter = quotaFilter(identity);
     if(preview){
       accountId(identity);
       assert(!entry,400,'preview_unavailable','Start a preview from the interpreter.');
@@ -208,19 +212,21 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       filter.sql="quota_key=? AND status IN ('processing','ready')";
       filter.args=[quota.key];
     }
+    const readingQuota = quota.unlimited ? '1' : `(SELECT count(*) FROM interpretations WHERE ${filter.sql})<?`;
+    const quotaArgs = quota.unlimited ? [] : [...filter.args,quota.limit];
     const id = newId();
     const today = Math.floor(time/day)*day;
     const withinBudget = production ? 'AND (SELECT count(*) FROM interpretations WHERE created_at>=?)<?' : '';
     const reservation = await db.batch([
       expireProcessing(time),
       [`INSERT OR IGNORE INTO interpretations(id,client_key,visitor_id,account_id,source_entry_id,quota_key,status,dream,created_at,expires_at)
-       SELECT ?,?,?,?,?,?,'processing',?,?,? WHERE (SELECT count(*) FROM interpretations WHERE ${filter.sql})<?
+       SELECT ?,?,?,?,?,?,'processing',?,?,? WHERE ${readingQuota}
        AND (SELECT count(*) FROM interpretations WHERE visitor_id=? AND created_at>?)<6 ${withinBudget}
        ${preview?"AND EXISTS (SELECT 1 FROM interpretations WHERE quota_key LIKE 'free:%' AND status='ready' AND (account_id=? OR visitor_id=?))":''}
        AND (? IS NULL OR EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?))
-       AND (? = 1 OR EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?))`,
-       id,request,identity.visitor,account,entry,quota.key,dream,time,time+day,...filter.args,quota.limit,
-       identity.visitor,time-minute,...(production?[today,dailyLimit]:[]),...(preview?[account,identity.visitor]:[]),entry,entry,account,quota.limit,account,time],
+       AND (? = 0 OR EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?))`,
+       id,request,identity.visitor,account,entry,quota.key,dream,time,time+day,...quotaArgs,
+       identity.visitor,time-minute,...(production?[today,dailyLimit]:[]),...(preview?[account,identity.visitor]:[]),entry,entry,account,Number(Boolean(quota.unlimited)),account,time],
     ]);
     if (!reservation[1].meta.changes) {
       const duplicate = await db.one('SELECT id FROM interpretations WHERE visitor_id=? AND client_key=?',identity.visitor,request);
@@ -236,7 +242,8 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
         const total=await db.one('SELECT count(*) AS n FROM interpretations WHERE created_at>=?',today);
         assert(total.n<dailyLimit,429,'daily_limit','Today’s AI readings are fully booked. Please try again after midnight UTC.');
       }
-      throw new ApiError(409,quota.limit===1?'free_used':'allowance_exhausted','No interpretations are available.');
+      if(quota.unlimited)throw new ApiError(409,'membership_changed','Your membership changed. Refresh to check your reading options.');
+      throw new ApiError(409,'free_used','No interpretations are available.');
     }
     let output;
     try {output = await model(dream,{preview:Boolean(preview)});}
@@ -255,18 +262,37 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
         JSON.stringify(output.result),output.model,output.usage?JSON.stringify(output.usage):null,id],
       [`UPDATE interpretations SET saved_entry_id=?,expires_at=NULL WHERE id=? AND status='ready'
         AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,entry,id,entry,account],
+      ...(!entry && !preview && account ? autoSaveStatements(id,account) : []),
     ]);
     const result = await db.one('SELECT * FROM interpretations WHERE id=?',id);
     return resultView(result,identity);
   }
 
+  // Save alongside the final reading, only for users who opted in before submission or unlock.
+  function autoSaveStatements(id,owner,unlock=false) {
+    return [
+      [`INSERT OR IGNORE INTO journal(id,account_id,title,description,updated_at)
+        SELECT i.id,i.account_id,substr(coalesce(json_extract(i.output,'$.title'),''),1,120),i.dream,i.created_at
+        FROM interpretations i JOIN journal_preferences p ON p.account_id=i.account_id
+        WHERE i.id=? AND i.account_id=? AND i.status='ready' AND i.output IS NOT NULL
+        AND i.source_entry_id IS NULL AND i.saved_entry_id IS NULL AND i.dream<>''
+        AND (i.quota_key LIKE 'free:%' OR i.quota_key LIKE 'member:%')
+        AND (?=1 OR p.enabled_at<=i.created_at)`,id,owner,Number(unlock)],
+      [`UPDATE interpretations SET saved_entry_id=id,expires_at=NULL
+        WHERE id=? AND account_id=? AND saved_entry_id IS NULL AND status='ready' AND quota_key NOT LIKE 'preview:%'
+        AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,id,owner,id,owner],
+    ];
+  }
+
   function journalView(row) {
     return {id:row.id,title:row.title,date:row.dream_date,description:row.description,updatedAt:row.updated_at,
+      mood:row.mood||'',favorite:!!row.favorite,recordedAt:row.recorded_at||row.updated_at,artId:row.artId||null,
       latestInterpretationId:row.latest||null,interpretations:row.interpretations||0};
   }
   async function getEntry(identity,id) {
     const owner=accountId(identity);
-    const row=await db.one('SELECT * FROM journal WHERE id=? AND account_id=?',key(id),owner);
+    const row=await db.one(`SELECT j.*,m.mood,m.favorite,m.recorded_at FROM journal j
+      LEFT JOIN journal_attributes m ON m.entry_id=j.id WHERE j.id=? AND j.account_id=?`,key(id),owner);
     assert(row,404,'entry_unavailable','This dream is unavailable.');
     const history=await db.all(`SELECT id,created_at AS createdAt FROM interpretations
       WHERE account_id=? AND saved_entry_id=? AND status='ready' AND output IS NOT NULL
@@ -305,14 +331,17 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {items};
   }
   async function entries(identity) {
-    return (await db.all(`SELECT j.*,count(i.id) AS interpretations FROM journal j
+    return (await db.all(`SELECT j.*,m.mood,m.favorite,m.recorded_at,count(i.id) AS interpretations,
+      (SELECT a.id FROM dream_art a WHERE a.entry_id=j.id AND a.account_id=j.account_id AND a.status='ready' ORDER BY a.created_at DESC LIMIT 1) AS artId
+      FROM journal j LEFT JOIN journal_attributes m ON m.entry_id=j.id
       LEFT JOIN interpretations i ON i.account_id=j.account_id AND i.saved_entry_id=j.id AND i.status='ready'
-      WHERE j.account_id=? GROUP BY j.id ORDER BY COALESCE(NULLIF(j.dream_date,''),date(j.updated_at/1000,'unixepoch')) DESC,
+      WHERE j.account_id=? GROUP BY j.id ORDER BY COALESCE(NULLIF(j.dream_date,''),date(coalesce(m.recorded_at,j.updated_at)/1000,'unixepoch')) DESC,
       j.updated_at DESC,j.id DESC`,accountId(identity))).map(journalView);
   }
   async function writeEntry(identity,id,body) {
     const owner = accountId(identity);
     if (body.expectedOwner!==undefined) assert(body.expectedOwner===owner,409,'account_changed','The signed-in account changed. Reload before saving.');
+    const feeling=body.mood===undefined?null:mood(body.mood);
     const title = cleanText(body.title??'',120,'Use a shorter title.',true);
     const text = cleanText(body.description,characterLimit,'Enter a dream within the character limit.');
     const date = cleanText(body.date??'',10,'Use a valid date.',true);
@@ -320,19 +349,29 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       new Date(date).toISOString().slice(0,10)===date,400,'invalid_date','Use a valid date.');
     if (id) {
       const version=body.updatedAt??null;
-      const changed=await db.exec(`UPDATE journal SET title=?,dream_date=?,description=?,updated_at=max(?,updated_at+1)
-        WHERE id=? AND account_id=? AND (? IS NULL OR updated_at=?)`,
-        title,date,text,now(),key(id),owner,version,version);
-      if (!changed) {
+      const [,updated]=await db.batch([
+        [`INSERT INTO journal_attributes(entry_id,mood,recorded_at)
+          SELECT id,coalesce(?,''),updated_at FROM journal WHERE id=? AND account_id=? AND (? IS NULL OR updated_at=?)
+          ON CONFLICT(entry_id) DO UPDATE SET mood=coalesce(?,journal_attributes.mood)`,feeling,key(id),owner,version,version,feeling],
+        [`UPDATE journal SET title=?,dream_date=?,description=?,updated_at=max(?,updated_at+1)
+          WHERE id=? AND account_id=? AND (? IS NULL OR updated_at=?)`,title,date,text,now(),id,owner,version,version],
+      ]);
+      if (!updated.meta.changes) {
         await getEntry(identity,id);
         throw new ApiError(409,'entry_changed','Another tab changed this dream. Copy your edits before reloading.');
       }
     } else {
       id = body.requestKey ? await digest(owner+':journal:'+key(body.requestKey)) : newId();
-      const inserted=await db.exec('INSERT OR IGNORE INTO journal VALUES (?,?,?,?,?,?)',id,owner,title,date,text,now());
-      if (!inserted) {
+      const timestamp=now();
+      const [inserted]=await db.batch([
+        ['INSERT OR IGNORE INTO journal(id,account_id,title,dream_date,description,updated_at) VALUES (?,?,?,?,?,?)',id,owner,title,date,text,timestamp],
+        [`INSERT OR IGNORE INTO journal_attributes(entry_id,mood,recorded_at)
+          SELECT id,?,updated_at FROM journal WHERE id=? AND account_id=? AND updated_at=? AND description=? AND title=? AND dream_date=?`,
+          feeling??'',id,owner,timestamp,text,title,date],
+      ]);
+      if (!inserted.meta.changes) {
         const prior=await getEntry(identity,id);
-        assert(prior.title===title && prior.description===text && prior.date===date,409,'entry_changed','Check your journal before saving again.');
+        assert(prior.title===title && prior.description===text && prior.date===date && prior.mood===(feeling??''),409,'entry_changed','Check your journal before saving again.');
         return prior;
       }
     }
@@ -391,8 +430,8 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     await db.exec(...expireProcessing(time));
     const row=await find(identity,id);
     if(!row.quota_key.startsWith('preview:'))return resultView(row,identity);
-    const quota=await allowance(identity,time,await planRow(identity));
-    assert(quota.limit>1,402,'subscription_required','An active membership is required to finish this reading.');
+    const quota=allowance(identity,time,await planRow(identity));
+    assert(quota.unlimited,402,'subscription_required','An active membership is required to finish this reading.');
     assert(row.status==='ready' && row.output && row.account_id===owner,409,'result_pending','Your preview is not ready.');
     const opening=JSON.parse(row.output);
     const staged=opening.stage==='opening';
@@ -400,7 +439,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       assert(model,503,'ai_unavailable','AI readings are temporarily unavailable.');
       assert(body.consent===true && body.consentAccount===owner,400,'consent_required','Confirm AI processing before completing this reading.');
     }
-    // Hold a monthly credit without changing the original preview. Only one
+    // Reserve completion without changing the original preview. Only one
     // continuation can run, including simultaneous Stripe returns from two tabs.
     const ticket=newId(),prefix='finish:'+id+':',today=Math.floor(time/day)*day;
     const reserved=await db.exec(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
@@ -408,15 +447,14 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       AND quota_key LIKE 'preview:%' AND status='ready' AND expires_at>?)
       AND NOT EXISTS(SELECT 1 FROM interpretations WHERE account_id=? AND client_key LIKE ? AND status='processing')
       AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)
-      AND (SELECT count(*) FROM interpretations WHERE quota_key=? AND status IN ('processing','ready'))<?
       AND (?=0 OR ((SELECT count(*) FROM interpretations WHERE created_at>=?)<? AND
         (SELECT count(*) FROM interpretations WHERE account_id=? AND client_key LIKE ? AND created_at>?)<3))`,
       ticket,prefix+ticket,identity.visitor,owner,quota.key,time,time+day,id,owner,time,owner,prefix+'%',owner,time,
-      quota.key,quota.limit,Number(staged),today,dailyLimit,owner,prefix+'%',time-minute);
+      Number(staged),today,dailyLimit,owner,prefix+'%',time-minute);
     if(!reserved){
       const current=resultView(await find(identity,id),identity);
       if(!current.locked)return current;
-      throw new ApiError(409,'unlock_unavailable','Check whether your reading is already being completed or your allowance is used. Try again later.');
+      throw new ApiError(409,'unlock_unavailable','Check whether your reading is already being completed or the service is at capacity. Try again later.');
     }
     try {
       const full=staged?await model(row.dream,{opening}):null;
@@ -435,6 +473,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
         [`UPDATE interpretations SET quota_key=?,status='ready',expires_at=? WHERE id=? AND status='processing' AND EXISTS
           (SELECT 1 FROM interpretations WHERE id=? AND account_id=? AND quota_key=? AND status='ready')`,
           row.quota_key,end,ticket,id,owner,quota.key],
+        ...autoSaveStatements(id,owner,true),
       ]);
       assert(updates[0].meta.changes,409,'unlock_changed','Refresh to check your reading.');
     }catch(error){
@@ -452,9 +491,9 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     if(art)assert((await art.temporary(identity,id))?.status!=='processing',409,'art_busy','Wait for the illustration to finish before saving.');
     await db.batch([
       [`INSERT OR IGNORE INTO journal(id,account_id,title,dream_date,description,updated_at)
-        SELECT id,?,'','',dream,? FROM interpretations WHERE id=? AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
+        SELECT id,?,substr(coalesce(json_extract(output,'$.title'),''),1,120),'',dream,created_at FROM interpretations WHERE id=? AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
         AND status='ready' AND output IS NOT NULL AND (expires_at IS NULL OR expires_at>?) AND saved_entry_id IS NULL`,
-        owner,now(),id,owner,identity.visitor,now()],
+        owner,id,owner,identity.visitor,now()],
       [`UPDATE interpretations SET account_id=?,saved_entry_id=id,expires_at=NULL
         WHERE id=? AND saved_entry_id IS NULL AND (account_id=? OR (account_id IS NULL AND visitor_id=?))
         AND EXISTS (SELECT 1 FROM journal WHERE journal.id=interpretations.id AND account_id=?)`,
@@ -485,7 +524,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const id = newId();
     const time = now();
     if (type==='refund') {
-      const order = await db.one("SELECT id FROM orders WHERE id=? AND account_id=? AND status='paid'",message,owner);
+      const order = await db.one("SELECT id FROM orders WHERE id=? AND account_id=? AND status='paid' AND amount>0",message,owner);
       assert(order,404,'order_unavailable','This order is unavailable.');
     }
     const inserted = await db.exec(`INSERT INTO support_requests SELECT ?,?,?,?,?,?,?
@@ -509,7 +548,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     return {recorded:true};
   }
 
-  return {art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,recentReadings,accountReadings,deleteReading,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+  return {journalTools:journalTools(db,accountId,now),art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,recentReadings,accountReadings,deleteReading,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);

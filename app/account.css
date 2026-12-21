@@ -1,8 +1,7 @@
 .app-screen.inside:has(.account-home){
   background:linear-gradient(180deg,#07152833,#08162abc min(56vw,650px),#081425 min(80vw,950px)),url('/ui/assets/lake-desktop.webp') center -52px/105% auto no-repeat,#081425
 }
-.app-screen:has(.account-home) header nav{gap:clamp(20px,3vw,48px)}
-.app-screen:has(.account-home) header .button[aria-current]{color:var(--moon);border-color:#e6c692}
+.app-screen:has(.account-home,.journal-screen) header .button[aria-current]{color:var(--moon);border-color:#e6c692}
 .inside main.account-home{width:min(90%,1120px);margin:auto;min-height:75svh;padding:clamp(26px,3vw,46px) 0 76px;--edge:#4d6684;--muted:#bccde1;--sky:#a8d8f2}
 .account-home :is(h1,h2,p){margin:0}
 .account-home h1{font-size:clamp(38px,4vw,48px)}
@@ -89,8 +88,6 @@
 .privacy-controls p{width:100%}
 .privacy-controls a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:1050px){
-  .app-screen:has(.account-home) header nav{gap:18px}
-  .app-screen:has(.account-home) header nav a{font-size:16px}
   .account-top{flex-wrap:wrap}
   .account-tools{flex-shrink:1}
   .account-jump{padding:20px;gap:12px}

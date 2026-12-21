@@ -35,13 +35,15 @@ function cover(item){
 
 export function accountPlan(state){
   const m=state.membership,active=m?.status==='active',overdue=m?.status==='past_due';
-  const name=active?(m.plan==='annual'?'Annual plan':'Monthly plan'):overdue?'Payment overdue':'Free plan';
+  const name=m?.trialing?'Annual trial':active?(m.plan==='annual'?'Annual plan':'Monthly plan'):overdue?'Payment overdue':'Free plan';
   const dates=[];
-  if(active){
-    const reset=state.allowance.resetsAt;
-    if(reset&&reset===m.periodEnd&&m.renews)dates.push('Renews and credits reset '+formatDate.format(reset));
+  if(m?.trialing){
+    dates.push((m.renews?'First charge · US$39.99 on ':'Trial ends ')+when.format(m.periodEnd));
+  }else if(active){
+    const reset=state.imageAllowance?.resetsAt;
+    if(reset&&reset===m.periodEnd&&m.renews)dates.push('Renews and image credits reset '+formatDate.format(reset));
     else {
-      if(reset&&reset<m.periodEnd)dates.push('Credits reset '+formatDate.format(reset));
+      if(reset&&reset<m.periodEnd)dates.push('Image credits reset '+formatDate.format(reset));
       dates.push((m.renews?'Renews ':'Access until ')+formatDate.format(m.periodEnd));
     }
   }
@@ -53,7 +55,10 @@ function quota(title,kind,balance){
   const label=el('span',title);
   label.prepend(icon(kind==='images'?'cloud-moon':'sparkle'));
   const value=el('span',null,'quota-number');
-  if(balance){
+  if(balance?.unlimited){
+    value.append(el('strong','Unlimited'));
+    box.append(label,value);
+  }else if(balance){
     value.append(el('strong',String(balance.remaining)),' / '+balance.limit+' left');
     const bar=el('meter');
     bar.min=0;bar.max=balance.limit;bar.value=balance.remaining;
@@ -120,11 +125,11 @@ function settings(state,url){
 }
 
 export function focusState(state,item){
-  if(item?.locked)return state.allowance.limit>1?'resume':'locked';
+  if(item?.locked)return state.allowance.unlimited?'resume':'locked';
   if(state.previewPending)return 'pending';
   if(state.previewAvailable)return 'preview';
-  if(state.allowance.remaining>0)return 'start';
-  return state.allowance.limit>1?'limit':'used';
+  if(state.allowance.unlimited||state.allowance.remaining>0)return 'start';
+  return 'used';
 }
 
 function spotlight(state,url,item){
@@ -144,7 +149,7 @@ function spotlight(state,url,item){
     }
     copy.append(meta,el('h2',item.title||'Your dream reading'),el('p',item.excerpt,'dream-snippet'));
     if(locked){
-      if(mode==='resume'&&state.allowance.remaining)buttons.append(resultLink(url,item,'Finish reading · 1 credit','button gold'));
+      if(mode==='resume')buttons.append(resultLink(url,item,'Finish reading','button gold'));
       else if(mode==='locked'&&state.services.stripe){
         const unlock=resultLink(url,item,'Unlock full reading','button gold','#membership-options');
         unlock.prepend(icon('lock-keyhole'));buttons.append(unlock);
@@ -175,12 +180,11 @@ function spotlight(state,url,item){
     const content={
       start:['What did you dream about?',state.allowance.limit===1?'Your first full reading is free. Start with a scene or a feeling you remember.':'Write down the details while they’re still fresh.','Interpret my dream'],
       preview:['One free preview left','Explore the opening of your next interpretation before deciding whether to subscribe.','Preview my next dream'],
-      used:['Your free readings are used','Your journal and the dream dictionary are still available. Membership includes 30 readings and 30 images each month.','View plans'],
-      pending:['Preparing your preview','Your reading is in progress. You can check back without submitting the dream again.','Check status'],
-      limit:['All readings used this month','You can still write in your journal and revisit past dreams.','Open journal']
+      used:['Your free readings are used','Your journal and the dream dictionary are still available. Membership includes unlimited readings and 30 images per month.','View plans'],
+      pending:['Preparing your preview','Your reading is in progress. You can check back without submitting the dream again.','Check status']
     }[mode];
     copy.append(el('h2',content[0]),el('p',content[1]));
-    const dest=mode==='used'?url('plans'):mode==='limit'?url('journal'):mode==='pending'?url('signin'):'/#interpret';
+    const dest=mode==='used'?url('plans'):mode==='pending'?url('signin'):'/#interpret';
     if(mode!=='used'||state.services.stripe)buttons.append(link(dest,content[2],'button gold'));
   }
   copy.append(buttons);panel.append(cover(item),copy);
@@ -269,10 +273,6 @@ export function showAccount(main,state,url){
     current.setAttribute('aria-current','page');
     guide.replaceWith(current);
   }
-  for(const nav of header.querySelectorAll('nav, #menu>div')){
-    const journal=link(url('journal'),'Journal');
-    nav.insertBefore(journal,nav.querySelector('[aria-current=page]'));
-  }
   const plan=accountPlan(state),top=el('div',null,'account-top'),who=el('div',null,'account-who');
   const headline=el('div',null,'account-headline');
   headline.append(el('h1','My account'),el('span',plan.name,'plan-badge'));
@@ -286,7 +286,7 @@ export function showAccount(main,state,url){
     planLink=action(url(plan.active||plan.overdue?'billing':'plans'),plan.active?'Manage membership':plan.overdue?'Review billing':'Upgrade',plan.active||plan.overdue?'credit-card':'star','button');
     controls.append(planLink);
   }
-  if(state.allowance.remaining||state.previewAvailable){
+  if(state.allowance.unlimited||state.allowance.remaining||state.previewAvailable){
     startLink=action('/#interpret',state.previewAvailable?'Preview next dream':'Interpret my dream','sparkle','button');
     controls.append(startLink);
   }
@@ -294,7 +294,6 @@ export function showAccount(main,state,url){
   const balances=el('div',null,'account-balances');
   balances.append(quota('Dream readings','readings',state.allowance),quota('Dream images','images',state.imageAllowance));
   const dates=el('p',plan.dates.join('   ·   '),'account-dates');
-  if(plan.active&&!state.allowance.remaining)dates.prepend('All readings used this month. ');
   if(state.previewAvailable)dates.textContent='One free preview left. Membership unlocks the full reading.';
   const focus=el('div',null,'focus-slot');
   const jumps=el('div',null,'account-jumps');

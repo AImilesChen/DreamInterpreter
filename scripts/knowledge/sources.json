@@ -1,0 +1,53 @@
+{
+  "retrieved": "2026-12-16 UTC",
+  "versions": {
+    "miller": "012e9306329dca870080d2c295fac0e6d96f20c5",
+    "heart": "0b3184e13e1e146524bc7a9faf3817c22b844982"
+  },
+  "files": {
+    "CC-BY-4.0.txt": {
+      "url": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "CC0-1.0.txt": {
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "atlas-terms.html": {
+      "url": "https://dreamsatlas.com/terms/",
+      "sha256": "69ab505edbd16d29abcfa30c23d7185c819cb0def3daa9166fa33ec87d3584d3"
+    },
+    "atlas.csv": {
+      "url": "https://dreamsatlas.com/datasets/glossary.csv/",
+      "sha256": "233d6cb864df1b96d9251e2302b69b8850fcf5489bb4aa418ab0f459c2aa6169"
+    },
+    "atlas.html": {
+      "url": "https://dreamsatlas.com/dictionary/",
+      "sha256": "6448ee45fac2a5102e276ac359120dca8f771567eaecb42d7d9203e0a44b877d"
+    },
+    "atlas.jsonl": {
+      "url": "https://dreamsatlas.com/datasets/glossary.jsonl/",
+      "sha256": "921000b8ac18172b64edcfb40c99ab879ecdc2b175a7b4eea6b75c3cbfd3d4b2"
+    },
+    "heart.json": {
+      "url": "https://raw.githubusercontent.com/ljt-one/dream-symbols-dataset/0b3184e13e1e146524bc7a9faf3817c22b844982/dream-symbols-dataset.json",
+      "sha256": "fd69fd7a03e8b1957d303d2eb06cff95fced4d60933682a116f51e0d92512022"
+    },
+    "heart.md": {
+      "url": "https://raw.githubusercontent.com/ljt-one/dream-symbols-dataset/0b3184e13e1e146524bc7a9faf3817c22b844982/README.md",
+      "sha256": "58feb6fddce47b4a125ba835967e5d1d9877826160fd2e9595b28a7b0dc043fd"
+    },
+    "miller-license.txt": {
+      "url": "https://raw.githubusercontent.com/siteboss777-lgtm/miller-dream-dictionary/012e9306329dca870080d2c295fac0e6d96f20c5/LICENSE",
+      "sha256": "ce2668566db18f92dd316934410ea5121cf768e543fd0632d15b5369a18b7472"
+    },
+    "miller.jsonl": {
+      "url": "https://raw.githubusercontent.com/siteboss777-lgtm/miller-dream-dictionary/012e9306329dca870080d2c295fac0e6d96f20c5/data/entries.jsonl",
+      "sha256": "1dd4593282b0370f9a4b96935b0b4c589bc96a9f9bc2311d2099abc4557a6718"
+    },
+    "miller.md": {
+      "url": "https://raw.githubusercontent.com/siteboss777-lgtm/miller-dream-dictionary/012e9306329dca870080d2c295fac0e6d96f20c5/README.md",
+      "sha256": "4ad615bd501aa989a790ea545527f42384a6efa0c3fc3311c53d844cc9976151"
+    }
+  }
+}

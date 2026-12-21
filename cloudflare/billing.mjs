@@ -1,4 +1,10 @@
-import {addMonths, agreementVersion, assert, key, minute, plans, selectsPlan} from '../backend/policy.mjs';
+import {addMonths, agreementVersion, annualTrialDays, trialAgreement, assert, key, minute, plans, selectsPlan} from '../backend/policy.mjs';
+
+// A completed annual checkout includes a settled zero-value trial invoice.
+const priorAnnual = "SELECT 1 FROM orders WHERE account_id=? AND plan='annual' AND status='paid'";
+export async function eligibleForAnnualTrial(db,account) {
+  return !await db.one(priorAnnual,account);
+}
 
 export function createD1Billing(db,{now=Date.now,local=false,stripe=null,production=false}={}) {
   const provider=stripe?.provider || (stripe?'stripe-test':'local');
@@ -8,7 +14,7 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     return identity.account.id;
   };
   function view(row) {
-    return row ? {id:row.id,provider:row.provider,plan:row.plan,status:row.status,amount:row.amount,
+    return row ? {id:row.id,provider:row.provider,plan:row.plan,status:row.status==='paid' && row.amount===0?'trialing':row.status,amount:row.amount,
       currency:row.currency,checkoutUrl:row.status==='pending'?row.url:null} : null;
   }
   async function lookup(identity,id) {
@@ -16,7 +22,7 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     assert(order,404,'order_unavailable','This order is unavailable.');
     return order;
   }
-  async function start(identity,payload) {
+  async function start(identity,payload,replacing=false) {
     const account = owner(identity);
     const plan = payload.plan;
     if (payload.expectedOwner!==undefined) assert(payload.expectedOwner===account,409,'account_changed','Your account changed. Review the subscription again.');
@@ -25,19 +31,37 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     assert(payload.consent===true && payload.agreementVersion===agreementVersion,
       400,'consent_required','Review and agree to automatic renewal first.');
     assert(enabled,503,'checkout_unavailable','Checkout is currently unavailable.');
+    const trial=Boolean(stripe) && plan==='annual' && await eligibleForAnnualTrial(db,account);
+    const version=trial?trialAgreement:agreementVersion;
+    assert((payload.trialDays??0)===(trial?annualTrialDays:0),409,'trial_changed',
+      'Your trial eligibility changed. Refresh and review the amount due before continuing.');
     const time = now();
     await db.batch([
       ["UPDATE orders SET status='canceled' WHERE provider='local' AND status='pending' AND account_id=? AND consent_at<=?",account,time-30*minute],
       [`INSERT OR IGNORE INTO orders(id,account_id,request_key,plan,status,provider,amount,currency,agreement_version,consent_at)
         SELECT ?,?,?,?,'pending',?,?,'usd',?,?
-        WHERE NOT EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status<>'ended' AND (period_end>? OR renews=1))`,
-        crypto.randomUUID(),account,request,plan,provider,plans[plan].amount,agreementVersion,time,account,time],
+        WHERE NOT EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status<>'ended' AND (period_end>? OR renews=1))
+          AND (?=0 OR NOT EXISTS (${priorAnnual}))`,
+        crypto.randomUUID(),account,request,plan,provider,trial?0:plans[plan].amount,version,time,account,time,Number(trial),account],
     ]);
     const order = await db.one('SELECT * FROM orders WHERE account_id=? AND request_key=?',account,request) ||
       await db.one("SELECT * FROM orders WHERE account_id=? AND status='pending'",account);
     assert(order,409,'active_subscription','Manage your existing membership from Billing.');
-    assert(order.provider===provider && order.plan===plan && order.agreement_version===agreementVersion,
-      409,'order_conflict','You already have another checkout. Return to Billing to review it.');
+    const sameOffer=order.plan===plan && order.agreement_version===version && order.currency==='usd' &&
+      (order.status!=='pending' || order.amount===(trial?0:plans[plan].amount));
+    // Only a fresh, account-bound selection may replace a different checkout.
+    // Keep the pending row locked until Stripe confirms the old URL is unusable.
+    if (!replacing && stripe && order.provider===provider && order.status==='pending' &&
+        order.provider_ref && order.request_key!==request && payload.expectedOwner===account && payload.replacePending===true) {
+      const status=await stripe.pendingCheckout(order.provider_ref,order.id,!sameOffer);
+      if(status==='expired'){
+        await settle(order,'abandon-order:'+order.id,null);
+        // Recheck trial eligibility, subscriptions and the unique pending slot.
+        return start(identity,payload,true);
+      }
+    }
+    assert(order.provider===provider && sameOffer,
+      409,'order_conflict','Another checkout is being prepared. Wait a moment and try again.');
     if (order.provider!=='local' && order.status==='pending' && !order.provider_ref) {
       assert(stripe,503,'checkout_unavailable','Checkout is currently unavailable.');
       const session = await stripe.createCheckout(order,identity.account.email);
@@ -67,8 +91,8 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
           anchor_at=excluded.anchor_at,period_end=excluded.period_end,updated_at=excluded.updated_at
         WHERE subscriptions.status='ended' OR subscriptions.period_end<=?`,
         paid.reference,paid.customer,Number(paid.renews!==false),paid.anchor,paid.end,time,order.id,eventId,time],
-      [`UPDATE orders SET status='paid' WHERE id=? AND status='pending'
-        AND EXISTS (SELECT 1 FROM subscriptions WHERE account_id=orders.account_id AND provider_ref=?)`,order.id,paid.reference],
+      [`UPDATE orders SET status='paid',amount=? WHERE id=? AND status='pending'
+        AND EXISTS (SELECT 1 FROM subscriptions WHERE account_id=orders.account_id AND provider_ref=?)`,paid.trialing?0:plans[order.plan].amount,order.id,paid.reference],
       [`INSERT OR IGNORE INTO provider_events SELECT ?,? FROM orders WHERE id=? AND status='paid'`,eventId,time,order.id],
     ]);
     const confirmed = await db.one('SELECT status FROM orders WHERE id=?',order.id);
@@ -93,7 +117,7 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     if (order.provider!=='local') {
       assert(order.provider===provider,404,'order_unavailable','This order is unavailable.');
       assert(stripe && order.provider_ref,409,'order_pending','The checkout session is still being prepared.');
-      await stripe.expireCheckout(order.provider_ref);
+      await stripe.expireCheckout(order.provider_ref,order.id);
     }
     await settle(order,'abandon-order:'+id,null);
     return view(await lookup(identity,id));
@@ -165,7 +189,12 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     assert(current.customer===existing.customer_ref,409,'customer_mismatch','The customer does not match this subscription.');
     // Keep already-paid access until its boundary on an unpaid renewal. No new
     // period can be granted by a redirect, a failure, or a stale webhook body.
-    const status=current.status==='past_due' && existing.period_end>now() && !current.refunded && existing.status==='active'
+    const wasTrial=existing.plan==='annual' && existing.anchor_at===existing.period_end;
+    if(current.trialEnd){
+      assert(current.trialEnd===existing.anchor_at,409,'trial_changed','Unexpected trial end date.');
+      if(!wasTrial)return;
+    }
+    const status=current.status==='past_due' && !wasTrial && existing.period_end>now() && !current.refunded && existing.status==='active'
       ? 'active':current.status;
     const stamp=Math.max(now(),existing.updated_at+1);
     await db.batch([
@@ -173,6 +202,11 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
         AND NOT EXISTS (SELECT 1 FROM provider_events WHERE event_id=?)`,
         status,Number(current.renews),current.paidPeriodEnd||existing.period_end,stamp,reference,existing.updated_at,event.id],
       ['INSERT OR IGNORE INTO provider_events SELECT ?,? WHERE changes()=1',event.id,now()],
+      ...(current.paidPeriodEnd && current.orderId ? [[
+        `UPDATE orders SET amount=? WHERE id=? AND account_id=? AND agreement_version=? AND status='paid'
+         AND amount=0 AND EXISTS (SELECT 1 FROM provider_events WHERE event_id=?)`,
+        plans.annual.amount,current.orderId,existing.account_id,trialAgreement,event.id,
+      ]] : []),
     ]);
     assert(await db.one('SELECT event_id FROM provider_events WHERE event_id=?',event.id),503,'update_pending','Retry subscription update.');
   }
@@ -185,5 +219,5 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
   return {enabled,start,cancel,webhook,expire,settleLocal,portal,
     async pending(identity) {return view(await db.one("SELECT * FROM orders WHERE account_id=? AND provider=? AND status='pending'",owner(identity),provider));},
     async status(identity,id) {return view(await lookup(identity,id));},
-    async latestPaid(identity) {return view(await db.one("SELECT * FROM orders WHERE account_id=? AND status='paid' ORDER BY consent_at DESC LIMIT 1",owner(identity)));}};
+    async latestPaid(identity) {return view(await db.one("SELECT * FROM orders WHERE account_id=? AND status='paid' AND amount>0 ORDER BY consent_at DESC LIMIT 1",owner(identity)));}};
 }
