@@ -34,6 +34,12 @@
 .home-hero .tools .ico {width:20px;height:20px}
 .home-hero .tools button {justify-content:center}
 .home-hero .tools [type=submit] {flex:none;width:216px;max-width:100%;font-size:17px;padding:10px 12px;margin-left:auto}
+.home-hero .reading-prompt:not([hidden]) {
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 0 4px;
+  border-top:1px solid #475e7e;scroll-margin-block:20px
+}
+.home-hero .reading-prompt p {flex:1 1 320px;margin:0;font-size:16px;line-height:1.5;text-align:left}
+.home-hero .reading-prompt .button {flex:0 1 216px;max-width:100%;margin-left:auto;justify-content:center}
 .home-content .home-art,.home-content .home-map {
   display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:clamp(26px,5vw,76px)
 }

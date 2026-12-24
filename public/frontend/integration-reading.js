@@ -5,7 +5,7 @@ import {loadDictionary} from './dictionary.js';
 import {makeMatcher,dictionaryPath,chineseMentions} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
 import {showEntrySharing,showMapDraftSharing,showSharing,sharingButton} from './gallery.js';
-import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
+import {previewReading,readingOffer,showExhaustedHistory,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
 import {api, resource, tab} from './integration-api.js';
 import {readingConsent} from './reading-consent.js';
@@ -161,24 +161,65 @@ export async function connectEditor({id, state, go, query, url}) {
     return;
   }
 
-  const text = button.lastChild;
-  if(consent && state.services.stripe && !state.account && !state.allowance.remaining && !tab.get('request')){
-    const links=element('div',null,'row');
-    const recent=tab.get('result')&&Number(tab.get('resultUntil'))>Date.now();
-    const signIn=link(url('signin',{next:recent?'reading':'interpret'}),recent?'Sign in to finish reading':'Sign in to continue','button gold');
-    if(recent){
-      signIn.addEventListener('click',()=>tab.put('returnReading',tab.get('result')));
-      links.append(signIn,link(url('result'),'View my preview'));
-    }else links.append(signIn);
-    form.replaceChildren(element('h2',recent?'Your preview is ready':'Welcome back'),element('p',recent?'Continue with Google to read the rest of your dream.':'Sign in to check your reading allowance and open your journal.'),links);
-    select('.notice').textContent='Sign-in is free. No card required.';
-    return;
+  const validation = (message, type = 'error') => {
+    status.textContent = translate(message);
+    form.classList.add(type);
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+    return false;
+  };
+  function validDream(){
+    if (!field.value.trim()) return validation('Describe your dream to continue.');
+    if (field.value.length > state.characterLimit) {
+      return validation(pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':'Shorten your description to ' + state.characterLimit + ' characters or fewer.', 'over');
+    }
+    return true;
   }
+  const text = button.lastChild;
   const preview=state.previewAvailable&&!entry;
   const isPreview = preview || (liveHome && !state.account);
   if(consent && state.mode==='production' && !tab.get('request') && !entry){
-    if(state.account && !state.allowance.remaining && state.allowance.limit===1 && !preview){
-      return returnToReading(form,{state,url,go});
+    if(!state.allowance.remaining && state.allowance.limit===1 && !preview && (state.account || state.services.stripe)){
+      // Keep composing locally. Only an eligible, consented submission may start a reading.
+      consent.remove();
+      button.removeAttribute('aria-describedby');
+      text.textContent=translate('Interpret dream');
+      const info=select('.notice');
+      info.replaceChildren();
+      if(!state.account && tab.get('result') && Number(tab.get('resultUntil'))>Date.now()){
+        info.append(link(url('result'),translate('View my preview')));
+      }
+      const prompt=element('div',null,'reading-prompt');
+      prompt.hidden=true;
+      form.append(prompt);
+      field.addEventListener('input',()=>{prompt.hidden=true;});
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        if(!validDream())return;
+        tab.put('draft',field.value);
+        let action,message;
+        if(!state.account){
+          message='Your free reading has been used. Sign in to check your membership and continue with this draft.';
+          action=link(url('signin',{next:'interpret'}),translate('Sign in to continue'),'button gold');
+        }else if(state.previewPending){
+          message='Your preview is still being prepared. Your draft stays in this tab.';
+          action=link('/#interpret',translate('Check status'),'button gold');
+          action.onclick=e=>{e.preventDefault();location.reload();};
+        }else{
+          message='You’ve used your free reading and preview. Your draft stays in this tab.';
+          action=state.services.stripe?link(url('plans'),translate('View plans'),'button gold')
+            :link('/dream-dictionary',translate('Explore the dictionary'),'button gold');
+        }
+        const copy=element('p',translate(message));
+        copy.id='reading-prompt-copy';
+        action.setAttribute('aria-describedby',copy.id);
+        prompt.replaceChildren(copy,action);
+        prompt.hidden=false;
+        action.focus({preventScroll:true});
+        prompt.scrollIntoView({block:'nearest'});
+      });
+      if(state.account)await showExhaustedHistory(belowEditor,{state,url,go},info);
+      return;
     }
     if(!state.account && state.services.ai){
       consent.remove();button.removeAttribute('aria-describedby');text.textContent='Preview dream';
@@ -188,7 +229,7 @@ export async function connectEditor({id, state, go, query, url}) {
       form.addEventListener('submit',async event=>{
         event.preventDefault();
         const input=field.value.trim();
-        if(!input || input.length>state.characterLimit){status.textContent='Enter a dream within the character limit.';field.focus();return;}
+        if(!validDream())return;
         tab.put('draft',field.value);
         const zh=pageLocale()==='zh'||isChinese(input);
         const links=await readingTopics(input);
@@ -283,20 +324,11 @@ export async function connectEditor({id, state, go, query, url}) {
     });
     return;
   }
-  const validation = (message, type = 'error') => {
-    status.textContent = message;
-    form.classList.add(type);
-    field.setAttribute('aria-invalid', 'true');
-    field.focus();
-  };
   const pending=tab.get('request');
   if (authorized) authorized.render(pending ? 'Check status' : undefined);
   async function interpret(checking, submitter) {
     if (button.disabled) return;
-    if (!checking && !field.value.trim()) return validation('Describe your dream to continue.');
-    if (!checking && field.value.length > state.characterLimit) {
-      return validation(pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':'Shorten your description to ' + state.characterLimit + ' characters or fewer.', 'over');
-    }
+    if (!checking && !validDream()) return;
     if (!checking && authorized && !authorized.confirm(submitter)) return;
     const requestKey = checking || crypto.randomUUID();
     tab.put('request', requestKey);

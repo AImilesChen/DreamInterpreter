@@ -300,27 +300,19 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
   }
 }
 
-export async function returnToReading(form,context){
+export async function showExhaustedHistory(belowEditor,context,info){
   const {state,url}=context;
-  const container=el('section',null,'read return-reading');
-  container.id='interpret';
-  const hero=form.closest('.home-hero');
-  const heading=hero.querySelector('.center h1');
-  const info=hero.querySelector('.notice');
-  hero.classList.add('returning-reader');
-  hero.querySelector('.subtitle').hidden=true;
-  heading.textContent=translate(state.previewPending?'Preparing your preview':'Your dream readings');
-  info.textContent=state.previewPending?'Check back in a moment.':'You’ve used your free reading and preview. ';
-  form.replaceWith(container);
+  const container=el('section',null,'read return-reading previous-readings');
+  belowEditor.after(container);
   if(state.previewPending){
-    const check=link('/#interpret','Check status','button gold');
+    info.textContent=translate('Preparing your preview')+' · ';
+    const check=link('/#interpret',translate('Check status'));
     check.onclick=e=>{e.preventDefault();location.reload();};
-    container.append(check);
+    info.append(check);
     await showPreviousReadings(container,context,info);
     return;
   }
   await showPreviousReadings(container,context,info,true);
-  if(state.services.stripe)info.append(link(container.querySelector('#membership-options')?'#membership-options':url('plans'),translate('View plans')));
   const row=el('div',null,'return-links');
   if(!container.querySelector('.empty-readings'))row.append(link(url('journal'),'Open journal'));
   row.append(link('/dream-dictionary','Explore the dictionary'));

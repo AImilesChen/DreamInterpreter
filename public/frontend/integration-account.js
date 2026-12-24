@@ -6,6 +6,7 @@ import {sharingButton,showEntrySharing} from './gallery.js';
 import {connectArt} from './integration-art.js';
 import {showJournal,journalDetail,feelingPicker} from './journal.js';
 import {showAccount} from './account-dashboard.js';
+import {translatedPath} from './locale.js';
 
 function submit(form, action) {
   form.addEventListener('submit', async event => {
@@ -33,7 +34,7 @@ export async function connectGoogle({state,go,query,url}) {
   const saving=['save','share'].includes(intent) && pending && pending===tab.get('result');
   if (outcome) tab.drop('afterLogin');
   if (state.account) {
-    if(intent==='interpret')return location.replace('/#interpret');
+    if(intent==='interpret')return location.replace(translatedPath('/#interpret'));
     if(returning){
       const token=tab.get('returnReading');
       tab.drop('returnReading');tab.drop('offerCheckout');

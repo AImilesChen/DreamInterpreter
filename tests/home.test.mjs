@@ -11,6 +11,7 @@ import {scenarios} from '../content/dream-scenarios.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {readingConsent} from '../public/frontend/reading-consent.js';
 import {connectEditor,connectResult,resolveReading} from '../public/frontend/integration-reading.js';
+import {connectGoogle} from '../public/frontend/integration-account.js';
 import {readHistory,showPreviousReadings} from '../public/frontend/reading-offer.js';
 
 test('Returning home reads only GET resources and keeps a report when the other request fails',async t=>{
@@ -274,21 +275,21 @@ test('One click sends a reading or preview, preserving consent isolation and wit
   assert.equal(member.consent.keepReading,undefined);
 });
 
-for(const mode of ['first','preview','member']){
-test('One click sends exactly one request for '+mode+' and never publishes a dream',async t=>{
-  const preview=mode==='preview',member=mode==='member';
+function editorFixture(t,zh=false){
   const node=()=>({
-    hidden:false,children:[],classList:{add(){},remove(){}},focus(){},remove(){},
-    append(...nodes){this.children.push(...nodes);},after(){},before(){},replaceChildren(){this.children=[];},
-    addEventListener(name,fn){this[name]=fn;},setAttribute(){},removeAttribute(){},hasAttribute(){return false;},
+    hidden:false,children:[],classList:{add(){},remove(){}},focus(){this.focused=true;},remove(){},scrollIntoView(){},
+    append(...nodes){this.children.push(...nodes);},after(n){this.next=n;},before(){},replaceChildren(...nodes){this.children=nodes;},
+    addEventListener(name,fn){const previous=this[name];this[name]=previous?e=>{previous(e);return fn(e);}:fn;},
+    querySelector(){return null;},setAttribute(){},removeAttribute(){},hasAttribute(){return false;},
     get firstChild(){return this.children[0];},get lastChild(){return this.children.at(-1);},
   });
   const controls=Object.fromEntries(['#dream','#hint','#status','#deepseek-consent','.home-hero',
     '.home-hero .composer-links','.notice','.dream-privacy','#share-on-map','[type=submit]','dialog'].map(key=>[key,node()]));
+  controls['.app-screen']={dataset:{localizedPaths:'/ /account /subscription /dream-interpretation'}};
   const querySelector=s=>controls[s]??null;
   const submit=controls['[type=submit]'],field=controls['#dream'],map=controls['#share-on-map'];
   submit.append(node());
-  field.form={...node(),querySelector};field.value='';
+  field.form=node();field.form.querySelector=querySelector;field.value='';
   controls.dialog.querySelector=node;
   map.closest=node;
   const storage=()=>{
@@ -299,14 +300,70 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   const fetch=async(path,{method,body})=>{
     if(method==='GET'&&path==='/api/interpretations/recent')return Response.json({items:[]});
     posts.push({path,method,body:JSON.parse(body)});
-    return Response.json({status:'ready',locked:preview,id:'local-reading'});
+    return Response.json({status:'ready',locked:posts.at(-1).body.preview,id:'local-reading'});
   };
-  for(const [key,value] of Object.entries({document:{createElement:node,querySelector},window:node(),
-    location:{hash:''},sessionStorage:storage(),localStorage:storage(),fetch})){
+  for(const [key,value] of Object.entries({document:{createElement:node,querySelector,documentElement:{lang:zh?'zh-Hans':'en'}},window:node(),
+    location:{hash:'',replace:path=>destinations.push(path)},sessionStorage:storage(),localStorage:storage(),fetch})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
   }
+  return {controls,field,submit,map,posts,destinations};
+}
+
+for(const zh of [false,true]){
+  for(const mode of ['guest','recent','exhausted','pending']){
+    test('Exhausted home keeps the draft and waits for submit: '+mode+(zh?' zh':' en'),async t=>{
+      const {controls,field,submit,posts,destinations}=editorFixture(t,zh);
+      const guest=mode==='guest'||mode==='recent';
+      const state={mode:'production',account:guest?null:{id:'reader'},allowance:{limit:1,remaining:0},
+        services:{ai:true,map:true,stripe:true},characterLimit:100,previewPending:mode==='pending'};
+      const prefix=zh?'/zh':'';
+      const url=(id,params)=>id==='signin'?'/account?next='+params.next:id==='plans'?'/subscription':'/dream-interpretation';
+      if(mode==='recent'){
+        sessionStorage.setItem('dreamintegration.result','old');
+        sessionStorage.setItem('dreamintegration.resultUntil',String(Date.now()+60000));
+      }
+      await connectEditor({id:'home',query:new URLSearchParams(),url,state});
+      const prompt=field.form.lastChild;
+      const click=()=>field.form.submit({preventDefault(){},submitter:submit});
+      assert.equal(prompt.hidden,true);
+      assert.equal(prompt.children.length,0);
+      assert.ok(!field.readOnly&&!submit.disabled);
+      assert.equal(submit.lastChild.textContent,zh?'开始解梦':'Interpret dream');
+      if(mode==='recent')assert.equal(controls['.notice'].firstChild.href,prefix+'/dream-interpretation');
+      if(!guest)assert.ok(controls['.home-hero .composer-links'].next);
+      for(const invalid of ['   ','x'.repeat(101)]){
+        field.value=invalid;field.input();await click();
+        assert.ok(controls['#status'].textContent);
+        assert.equal(prompt.hidden,true);
+      }
+      field.value=zh?'我在等火车。':'I waited for a train.';field.input();
+      assert.equal(prompt.hidden,true);
+      await click();
+      assert.equal(prompt.hidden,false);
+      assert.equal(prompt.lastChild.focused,true);
+      assert.equal(prompt.lastChild.href,guest?prefix+'/account?next=interpret':mode==='pending'?(zh?'/zh#interpret':'/#interpret'):prefix+'/subscription');
+      assert.equal(/[\u4e00-\u9fff]/.test(prompt.firstChild.textContent),zh);
+      assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
+      assert.equal(sessionStorage.getItem('dreamintegration.request'),null);
+      assert.deepEqual(posts,[]);
+      assert.deepEqual(destinations,[]);
+      field.value+='!';field.input();
+      assert.equal(prompt.hidden,true);
+      if(guest){
+        await connectGoogle({state:{...state,account:{id:'reader'}},query:new URLSearchParams('next=interpret')});
+        assert.deepEqual(destinations,[zh?'/zh#interpret':'/#interpret']);
+        assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
+      }
+    });
+  }
+}
+
+for(const mode of ['first','preview','member']){
+test('One click sends exactly one request for '+mode+' and never publishes a dream',async t=>{
+  const preview=mode==='preview',member=mode==='member';
+  const {controls,field,submit,map,posts,destinations}=editorFixture(t);
   await connectEditor({id:'home',query:new URLSearchParams(),url:id=>'/'+id,go:id=>destinations.push(id),
     state:{mode:'production',account:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
       characterLimit:2000,previewAvailable:preview}});
