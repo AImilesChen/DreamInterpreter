@@ -11,7 +11,7 @@ import {preparePublicScreen} from './public-screens.mjs';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 
-const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
+const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1'||process.argv.includes('--production');
 const require=createRequire(import.meta.url);
 const sharp=require('sharp');
 const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
