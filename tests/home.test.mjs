@@ -275,49 +275,58 @@ test('One click sends a reading or preview, preserving consent isolation and wit
   assert.equal(member.consent.keepReading,undefined);
 });
 
-function editorFixture(t,zh=false){
+function editorFixture(t,zh=false,reading=null){
   const node=()=>({
     hidden:false,children:[],classList:{add(){},remove(){}},focus(){this.focused=true;},remove(){},scrollIntoView(){},
+    replaceWith(n){this.replacement=n;},
+    get childElementCount(){return this.children.length;},
+    flatten(){return [this,...this.children.flatMap(n=>typeof n==='string'?[]:n.flatten())];},
     append(...nodes){this.children.push(...nodes);},after(n){this.next=n;},before(){},replaceChildren(...nodes){this.children=nodes;},
     addEventListener(name,fn){const previous=this[name];this[name]=previous?e=>{previous(e);return fn(e);}:fn;},
     querySelector(){return null;},setAttribute(){},removeAttribute(){},hasAttribute(){return false;},
-    get firstChild(){return this.children[0];},get lastChild(){return this.children.at(-1);},
+    get firstChild(){return this.children[0]??{textContent:this.textContent};},get lastChild(){return this.children.at(-1);},
   });
   const controls=Object.fromEntries(['#dream','#hint','#status','#deepseek-consent','.home-hero',
-    '.home-hero .composer-links','.notice','.dream-privacy','#share-on-map','[type=submit]','dialog'].map(key=>[key,node()]));
+    '.home-hero .composer-links','.center h1','.subtitle','.notice','.dream-privacy','#share-on-map','[type=submit]','dialog'].map(key=>[key,node()]));
   controls['.app-screen']={dataset:{localizedPaths:'/ /account /subscription /dream-interpretation'}};
   const querySelector=s=>controls[s]??null;
   const submit=controls['[type=submit]'],field=controls['#dream'],map=controls['#share-on-map'];
   submit.append(node());
   field.form=node();field.form.querySelector=querySelector;field.value='';
+  field.form.closest=querySelector;
+  controls['.home-hero'].querySelector=querySelector;
   controls.dialog.querySelector=node;
   map.closest=node;
   const storage=()=>{
     const m=new Map();
     return {getItem:key=>m.get(key)??null,setItem:(key,v)=>m.set(key,v),removeItem:key=>m.delete(key)};
   };
-  const posts=[],destinations=[];
+  const posts=[],destinations=[],gets=[];
   const fetch=async(path,{method,body})=>{
-    if(method==='GET'&&path==='/api/interpretations/recent')return Response.json({items:[]});
+    if(method==='GET'){
+      gets.push(path);
+      if(path==='/api/interpretations/recent')return Response.json({items:reading?[reading]:[]});
+      if(reading&&path==='/api/interpretations/'+reading.id)return Response.json(reading);
+      return Response.json({},{status:404});
+    }
     posts.push({path,method,body:JSON.parse(body)});
     return Response.json({status:'ready',locked:posts.at(-1).body.preview,id:'local-reading'});
   };
   for(const [key,value] of Object.entries({document:{createElement:node,querySelector,documentElement:{lang:zh?'zh-Hans':'en'}},window:node(),
-    location:{hash:'',replace:path=>destinations.push(path)},sessionStorage:storage(),localStorage:storage(),fetch})){
+    location:{hash:'',replace:path=>destinations.push(path)},history:{replaceState(){}},sessionStorage:storage(),localStorage:storage(),fetch})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
   }
-  return {controls,field,submit,map,posts,destinations};
+  return {controls,field,submit,map,posts,destinations,gets};
 }
 
 for(const zh of [false,true]){
-  for(const mode of ['guest','recent','exhausted','pending']){
+  for(const mode of ['guest','recent']){
     test('Exhausted home keeps the draft and waits for submit: '+mode+(zh?' zh':' en'),async t=>{
       const {controls,field,submit,posts,destinations}=editorFixture(t,zh);
-      const guest=mode==='guest'||mode==='recent';
-      const state={mode:'production',account:guest?null:{id:'reader'},allowance:{limit:1,remaining:0},
-        services:{ai:true,map:true,stripe:true},characterLimit:100,previewPending:mode==='pending'};
+      const state={mode:'production',account:null,allowance:{limit:1,remaining:0},
+        services:{ai:true,map:true,stripe:true},characterLimit:100};
       const prefix=zh?'/zh':'';
       const url=(id,params)=>id==='signin'?'/account?next='+params.next:id==='plans'?'/subscription':'/dream-interpretation';
       if(mode==='recent'){
@@ -332,7 +341,7 @@ for(const zh of [false,true]){
       assert.ok(!field.readOnly&&!submit.disabled);
       assert.equal(submit.lastChild.textContent,zh?'开始解梦':'Interpret dream');
       if(mode==='recent')assert.equal(controls['.notice'].firstChild.href,prefix+'/dream-interpretation');
-      if(!guest)assert.ok(controls['.home-hero .composer-links'].next);
+      assert.equal(field.form.replacement,undefined);
       for(const invalid of ['   ','x'.repeat(101)]){
         field.value=invalid;field.input();await click();
         assert.ok(controls['#status'].textContent);
@@ -343,7 +352,7 @@ for(const zh of [false,true]){
       await click();
       assert.equal(prompt.hidden,false);
       assert.equal(prompt.lastChild.focused,true);
-      assert.equal(prompt.lastChild.href,guest?prefix+'/account?next=interpret':mode==='pending'?(zh?'/zh#interpret':'/#interpret'):prefix+'/subscription');
+      assert.equal(prompt.lastChild.href,prefix+'/account?next=interpret');
       assert.equal(/[\u4e00-\u9fff]/.test(prompt.firstChild.textContent),zh);
       assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
       assert.equal(sessionStorage.getItem('dreamintegration.request'),null);
@@ -351,11 +360,41 @@ for(const zh of [false,true]){
       assert.deepEqual(destinations,[]);
       field.value+='!';field.input();
       assert.equal(prompt.hidden,true);
-      if(guest){
-        await connectGoogle({state:{...state,account:{id:'reader'}},query:new URLSearchParams('next=interpret')});
-        assert.deepEqual(destinations,[zh?'/zh#interpret':'/#interpret']);
-        assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
-      }
+      await connectGoogle({state:{...state,account:{id:'reader'}},query:new URLSearchParams('next=interpret')});
+      assert.deepEqual(destinations,[zh?'/zh#interpret':'/#interpret']);
+      assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
+    });
+  }
+  for(const mode of ['ready','recent-only','pending','expired']){
+    test('Unpaid return after login replaces the editor: '+mode+(zh?' zh':' en'),async t=>{
+      const reading=['ready','recent-only'].includes(mode)?{id:'second',locked:true,status:'ready',
+        originalDream:'A lighthouse on an island.',title:'Lighthouse',result:{summary:'A safe place.',symbols:'A beacon.'}}:null;
+      const {controls,field,posts,destinations,gets}=editorFixture(t,zh,reading);
+      const state={mode:'production',account:{id:'reader'},allowance:{limit:1,remaining:0},previewAvailable:false,
+        previewId:mode==='ready'?reading.id:null,previewPending:mode==='pending',characterLimit:2000,
+        services:{ai:true,stripe:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
+      sessionStorage.setItem('dreamintegration.afterLogin','interpret');
+      sessionStorage.setItem('dreamintegration.draft','A different unsent draft.');
+      await connectGoogle({state,query:new URLSearchParams('google=success')});
+      assert.deepEqual(destinations,[zh?'/zh#interpret':'/#interpret']);
+      location.hash='#interpret';
+      await connectEditor({id:'home',state,url:id=>'/'+id,query:new URLSearchParams()});
+      const report=field.form.replacement;
+      assert.equal(report?.id,'interpret');
+      assert.ok(!field.focused);
+      assert.equal(sessionStorage.getItem('dreamintegration.draft'),'A different unsent draft.');
+      assert.deepEqual(posts,[]);
+      assert.ok(gets.includes('/api/interpretations/recent'));
+      const nodes=report.flatten();
+      if(reading){
+        assert.equal(nodes.find(n=>n.textContent===reading.originalDream)?.className,'source-words expanded');
+        const order=[reading.originalDream,reading.result.summary,reading.result.symbols].map(s=>nodes.findIndex(n=>n.textContent===s));
+        order.push(nodes.findIndex(n=>n.id==='membership-options'));
+        assert.ok(order.every((p,i)=>p>=0&&(!i||p>order[i-1])));
+      }else if(mode==='pending'){
+        assert.equal(controls['.center h1'].textContent,zh?'正在生成预览':'Preparing your preview');
+        assert.ok(nodes.some(n=>n.textContent===(zh?'查看进度':'Check status')));
+      }else assert.ok(nodes.some(n=>n.className==='empty-readings'));
     });
   }
 }
@@ -368,6 +407,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
     state:{mode:'production',account:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
       characterLimit:2000,previewAvailable:preview}});
   assert.equal(submit.lastChild.textContent,'Interpret dream');
+  assert.equal(field.form.replacement,undefined);
   assert.equal(controls['#deepseek-consent'].hidden,false);
   const click=()=>field.form.submit({preventDefault(){},submitter:submit});
   await click();

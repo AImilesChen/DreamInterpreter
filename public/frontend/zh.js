@@ -125,8 +125,6 @@ const labels = new Map(Object.entries({
   'Sign in for my reading':'登录获取解读','Sign in to continue':'登录后继续','Sign-in is free. No card required.':'登录免费，无需银行卡。',
   'Your preview is ready':'你的预览已准备好','View my preview':'查看我的预览',
   'Your free reading has been used. Sign in to check your membership and continue with this draft.':'免费解梦次数已用完。登录后可查看会员权益，继续使用这份草稿。',
-  'Your preview is still being prepared. Your draft stays in this tab.':'上一次解读的预览仍在生成中。当前草稿会保留在此标签页。',
-  'You’ve used your free reading and preview. Your draft stays in this tab.':'免费解梦和预览次数已用完。当前草稿会保留在此标签页。',
   'Your draft stays in this tab. Sign in to check your free reading or continue with your membership.':'梦境草稿会保留在此标签页。登录后可查看免费解梦次数或使用会员权益。',
   'Private dream interpretation':'私人梦境解读','Your dream interpretation':'你的梦境解读',
   'Private reading · Preview':'私人梦境解读 · 预览','Your original dream':'你的梦境原文',

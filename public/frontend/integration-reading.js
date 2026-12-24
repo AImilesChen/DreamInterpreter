@@ -5,7 +5,7 @@ import {loadDictionary} from './dictionary.js';
 import {makeMatcher,dictionaryPath,chineseMentions} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
 import {showEntrySharing,showMapDraftSharing,showSharing,sharingButton} from './gallery.js';
-import {previewReading,readingOffer,showExhaustedHistory,showPreviousReadings} from './reading-offer.js';
+import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
 import {api, resource, tab} from './integration-api.js';
 import {readingConsent} from './reading-consent.js';
@@ -72,6 +72,13 @@ export async function connectEditor({id, state, go, query, url}) {
   const dialog = form.querySelector('dialog');
   const consent = select('#deepseek-consent');
   const journalId=consent && query.get('journal');
+  const exhausted=state.allowance.limit===1 && state.allowance.remaining===0 && !state.previewAvailable;
+  // A returning account with no new preview should resume its reading before
+  // restoring or focusing an unsent guest draft. Pending requests recover below.
+  if(consent && state.mode==='production' && state.account && exhausted && !journalId && !tab.get('request')){
+    if(belowEditor!==form)belowEditor.remove();
+    return returnToReading(form,{state,url,go});
+  }
   const freeEditor = !journalId && !state.allowance.unlimited &&
     (state.previewAvailable || state.allowance.remaining > 0);
   if (belowEditor !== form && !freeEditor) {
@@ -179,14 +186,14 @@ export async function connectEditor({id, state, go, query, url}) {
   const preview=state.previewAvailable&&!entry;
   const isPreview = preview || (liveHome && !state.account);
   if(consent && state.mode==='production' && !tab.get('request') && !entry){
-    if(!state.allowance.remaining && state.allowance.limit===1 && !preview && (state.account || state.services.stripe)){
+    if(!state.account && exhausted && state.services.stripe){
       // Keep composing locally. Only an eligible, consented submission may start a reading.
       consent.remove();
       button.removeAttribute('aria-describedby');
       text.textContent=translate('Interpret dream');
       const info=select('.notice');
       info.replaceChildren();
-      if(!state.account && tab.get('result') && Number(tab.get('resultUntil'))>Date.now()){
+      if(tab.get('result') && Number(tab.get('resultUntil'))>Date.now()){
         info.append(link(url('result'),translate('View my preview')));
       }
       const prompt=element('div',null,'reading-prompt');
@@ -197,20 +204,8 @@ export async function connectEditor({id, state, go, query, url}) {
         event.preventDefault();
         if(!validDream())return;
         tab.put('draft',field.value);
-        let action,message;
-        if(!state.account){
-          message='Your free reading has been used. Sign in to check your membership and continue with this draft.';
-          action=link(url('signin',{next:'interpret'}),translate('Sign in to continue'),'button gold');
-        }else if(state.previewPending){
-          message='Your preview is still being prepared. Your draft stays in this tab.';
-          action=link('/#interpret',translate('Check status'),'button gold');
-          action.onclick=e=>{e.preventDefault();location.reload();};
-        }else{
-          message='You’ve used your free reading and preview. Your draft stays in this tab.';
-          action=state.services.stripe?link(url('plans'),translate('View plans'),'button gold')
-            :link('/dream-dictionary',translate('Explore the dictionary'),'button gold');
-        }
-        const copy=element('p',translate(message));
+        const action=link(url('signin',{next:'interpret'}),translate('Sign in to continue'),'button gold');
+        const copy=element('p',translate('Your free reading has been used. Sign in to check your membership and continue with this draft.'));
         copy.id='reading-prompt-copy';
         action.setAttribute('aria-describedby',copy.id);
         prompt.replaceChildren(copy,action);
@@ -218,7 +213,6 @@ export async function connectEditor({id, state, go, query, url}) {
         action.focus({preventScroll:true});
         prompt.scrollIntoView({block:'nearest'});
       });
-      if(state.account)await showExhaustedHistory(belowEditor,{state,url,go},info);
       return;
     }
     if(!state.account && state.services.ai){
