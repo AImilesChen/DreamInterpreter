@@ -1,4 +1,6 @@
 import {tab} from './integration-api.js';
+import {pageLocale,translatedPath} from './locale.js';
+import {translate} from './zh.js';
 
 export function illustrationAction(state,recent){
   const balance=state.imageAllowance;
@@ -19,17 +21,19 @@ export function updateArtLinks(state){
   const recent=tab.get('result') && Number(tab.get('resultUntil'))>Date.now();
   const [href,label,note]=illustrationAction(state,recent);
   const intro=document.querySelector('.studio-welcome');
-  intro.querySelector('.studio-credit').textContent=note;
+  const balance=state.imageAllowance;
+  intro.querySelector('.studio-credit').textContent=pageLocale()==='zh' && balance?.tier==='member' && balance.remaining
+    ? `本月还可生成 ${balance.remaining} 张画作，共 ${balance.limit} 张。` : translate(note);
   for(const a of document.querySelectorAll('[data-illustrate]')){
-    a.href=href;
-    a.querySelector('span').textContent=label;
+    a.href=translatedPath(href);
+    a.querySelector('span').textContent=translate(label);
   }
   if(href==='/dream-art?tab=mine'){
-    intro.querySelector('a:not([data-illustrate])').remove();
+    intro.querySelector('a:not([data-illustrate])')?.remove();
   }else if(state.account && recent && href.includes('dream-interpretation')){
     const journal=document.createElement('a');
-    journal.href='/dream-art?tab=create';
-    journal.textContent='Choose from my journal';
+    journal.href=translatedPath('/dream-art?tab=create');
+    journal.textContent=translate('Choose from my journal');
     intro.querySelector('.row').append(journal);
   }
 }
@@ -52,13 +56,13 @@ export function setupArtCollection(){
   let matches=cards;
 
   function filter(selected,limit=12){
-    const theme=selected.textContent;
+    const theme=selected.dataset.theme||selected.textContent;
     matches=cards.filter(c=>theme==='All'||c.dataset.themes.split(' ').includes(theme));
     for(const b of tabs)b.setAttribute('aria-pressed',String(b===selected));
     const showing=theme==='All'?matches.slice(0,limit):matches;
     for(const card of cards)card.hidden=!showing.includes(card);
     load.hidden=showing.length===matches.length;
-    count.textContent=showing.length+' of '+matches.length+' illustrations';
+    count.textContent=pageLocale()==='zh'?`显示 ${showing.length} 张，共 ${matches.length} 张画作`:showing.length+' of '+matches.length+' illustrations';
   }
   for(const b of tabs)b.addEventListener('click',()=>filter(b));
   load.addEventListener('click',()=>{
@@ -66,14 +70,14 @@ export function setupArtCollection(){
     filter(root.querySelector('.studio-themes [aria-pressed=true]'),cards.length);
     firstHidden?.querySelector('a').focus();
   });
-  const fromMap=[...tabs].find(b=>'#theme-'+b.textContent.toLowerCase()===location.hash);
+  const fromMap=[...tabs].find(b=>'#theme-'+(b.dataset.theme||b.textContent).toLowerCase()===location.hash);
   filter(fromMap||tabs[0]);
   if(fromMap)root.scrollIntoView({block:'start'});
 
   function schedule(){
     clearInterval(rotator);
     toggle.textContent=stopped?'▶':'Ⅱ';
-    toggle.setAttribute('aria-label',stopped?'Play slideshow':'Pause slideshow');
+    toggle.setAttribute('aria-label',translate(stopped?'Play slideshow':'Pause slideshow'));
     if(!stopped && visible && !document.hidden)
       rotator=setInterval(()=>showFeature(1),8000);
   }

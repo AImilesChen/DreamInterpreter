@@ -1,13 +1,16 @@
+import {symbolNames} from './chinese-symbols.js';
 import {renderDeepReading,isChinese} from './deep-reading.js';
 import {element, note, select, link} from './dom.js';
 import {loadDictionary} from './dictionary.js';
-import {makeMatcher,dictionaryPath} from './symbol-search.js';
+import {makeMatcher,dictionaryPath,chineseMentions} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
-import {showSharing,sharingButton} from './gallery.js';
-import {previewReading,readingOffer,returnToReading} from './reading-offer.js';
+import {showEntrySharing,showMapDraftSharing,showSharing,sharingButton} from './gallery.js';
+import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
 import {api, resource, tab} from './integration-api.js';
 import {readingConsent} from './reading-consent.js';
+import {pageLocale,translatedPath} from './locale.js';
+import {translate} from './zh.js';
 
 const topics=[
   [/\b(snakes?|serpents?)\b/i,'Snake dreams','/dream-dictionary/snake'],
@@ -20,32 +23,61 @@ const topics=[
 ];
 
 async function readingTopics(text){
-  const guides=topics.filter(([pattern])=>pattern.test(text));
+  const inChinese=pageLocale()==='zh'||isChinese(text);
+  const labels=['蛇','水','牙齿','被追赶','坠落','恐惧','反复做同一个梦'];
+  const guides=topics.flatMap(([pattern,label,path],index)=>pattern.test(text)?[[pattern,inChinese?labels[index]:label,path]]:[]);
   try{
     const catalog=await loadDictionary();
     const zh=isChinese(text);
     const matches=makeMatcher(catalog)(text);
     if(zh){
-      const hits=catalog.flatMap(entry=>entry.zh?entry.zh.split(' ').filter(term=>term&&text.includes(term)).map(term=>({entry,term})):[]);
-      const selected=hits.filter(h=>!hits.some(other=>other.term!==h.term&&other.term.includes(h.term)));
-      const ordered=selected.sort((a,b)=>text.indexOf(a.term)-text.indexOf(b.term));
-      matches.unshift(...new Set(ordered.map(h=>h.entry)));
+      matches.unshift(...new Set(chineseMentions(catalog,text)));
     }
-    const links=matches.map(entry=>[null,zh&&entry.zh?entry.zh.split(' ')[0]:entry.title+' dreams',dictionaryPath+'/'+entry.slug,entry.question]);
+    const links=[...new Set(matches)].map(entry=>[null,inChinese?symbolNames[entry.slug]||entry.title:entry.title+' dreams',dictionaryPath+'/'+entry.slug,entry.question]);
     return [...links,...guides.filter(([, ,href])=>!links.some(item=>item[2]===href))].slice(0,6);
   }catch{return guides;}
+}
+
+// Submit at most once. A slow response, lost connection or reload can only
+// recover this same request by key, never start another generation.
+export async function resolveReading(key, payload, pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))) {
+  const check=()=>api('interpretations/by-key/'+resource(key));
+  const deadline=Date.now()+125_000;
+  let missing=0;
+  for(let attempt=0; ; attempt++){
+    try {
+      const result=attempt===0 && payload ? await api('interpretations','POST',payload) : await check();
+      if(result.status==='ready'||result.status==='failed')return result;
+      missing=0;
+    } catch(error) {
+      // Navigation may interrupt the POST before its reservation is visible.
+      const notVisibleYet=error.code==='result_unavailable' && ++missing<3;
+      const interrupted=error.code==='network' || error instanceof SyntaxError || error.status>=500;
+      if(!notVisibleYet && !interrupted)throw error;
+    }
+    const delay=Math.min(1000*2**attempt,6000);
+    if(attempt>=23 || Date.now()+delay>deadline)return {status:'processing'};
+    await pause(delay);
+  }
 }
 
 export async function connectEditor({id, state, go, query, url}) {
   const field = select('#dream');
   if (!field) return;
   const form = field.form;
+  const belowEditor = select('.home-hero .composer-links') || form;
   const status = select('#status');
   const button = form.querySelector('[type=submit]');
   const example = select('#example');
   const dialog = form.querySelector('dialog');
   const consent = select('#deepseek-consent');
   const journalId=consent && query.get('journal');
+  const freeEditor = !journalId && !state.allowance.unlimited &&
+    (state.previewAvailable || state.allowance.remaining > 0);
+  if (belowEditor !== form && !freeEditor) {
+    belowEditor.replaceChildren();
+    form.querySelector('.dream-privacy').hidden=false;
+  }
   let entry;
   if (journalId) {
     if (!state.account) return go('signin',{next:'journal'},true);
@@ -58,7 +90,8 @@ export async function connectEditor({id, state, go, query, url}) {
     field.autocomplete='off';
     const back=element('a','Back to this dream');
     back.href=url('entry',{entry:entry.id});
-    example.replaceWith(back);
+    if(example)example.replaceWith(back);
+    else belowEditor.append(back);
     select('.notice').textContent='Your reading will be saved to this journal entry.';
   }
   const draft = entry?.description ?? tab.get('draft');
@@ -75,6 +108,15 @@ export async function connectEditor({id, state, go, query, url}) {
     disclosure.textContent = 'Your text stays in this tab. The example uses no credits. ';
   }
   const liveHome=select('.home-hero');
+  const mapChoice=liveHome && !entry && select('#share-on-map');
+  if(mapChoice && state.services.map){
+    mapChoice.closest('label').hidden=false;
+    mapChoice.checked=tab.get('draftMapShare')==='yes';
+    mapChoice.addEventListener('change',()=>{
+      if(mapChoice.checked)tab.put('draftMapShare','yes');
+      else tab.drop('draftMapShare');
+    });
+  }
   if(liveHome && state.account){
     if(state.allowance.unlimited && !entry)select('.notice').textContent='Unlimited dream readings with your membership.';
   }
@@ -87,8 +129,8 @@ export async function connectEditor({id, state, go, query, url}) {
   function update() {
     count.textContent = consent ? field.value.length + ' / ' + state.characterLimit.toLocaleString('en-US')
       : ' · ' + field.value.length + ' / ' + state.characterLimit + ' characters';
-    if (consent) count.setAttribute('aria-label',field.value.length+' of '+state.characterLimit+' characters');
-    if (!consent) example.querySelector('span').textContent = field.value.trim() ? 'Read an example' : 'Try an example';
+    if (consent) count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+field.value.length+' / '+state.characterLimit+' 字符':field.value.length+' of '+state.characterLimit+' characters');
+    if (!consent && example) example.querySelector('span').textContent = field.value.trim() ? 'Read an example' : 'Try an example';
   }
   update();
   field.addEventListener('input', () => {
@@ -100,7 +142,7 @@ export async function connectEditor({id, state, go, query, url}) {
     if (!tab.get('request') && !button.disabled) status.textContent = '';
     update();
   });
-  example.addEventListener('click', () => {
+  example?.addEventListener('click', () => {
     if (consent) return go('result',{example:'train'});
     if (field.value.trim()) return dialog.showModal();
     field.value = dialog.querySelector('p').textContent;
@@ -108,7 +150,7 @@ export async function connectEditor({id, state, go, query, url}) {
     field.focus();
   });
   dialog.querySelector('button').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => example.focus());
+  dialog.addEventListener('close', () => example?.focus());
 
   const focus = () => {if (location.hash === '#interpret') field.focus({preventScroll: true});};
   focus();
@@ -141,14 +183,14 @@ export async function connectEditor({id, state, go, query, url}) {
     if(!state.account && state.services.ai){
       consent.remove();button.removeAttribute('aria-describedby');text.textContent='Preview dream';
       const panel=element('section',null,'local-discovery');
-      panel.hidden=true;panel.tabIndex=-1;form.after(panel);
+      panel.hidden=true;panel.tabIndex=-1;belowEditor.after(panel);
       field.addEventListener('input',()=>{panel.hidden=true;});
       form.addEventListener('submit',async event=>{
         event.preventDefault();
         const input=field.value.trim();
         if(!input || input.length>state.characterLimit){status.textContent='Enter a dream within the character limit.';field.focus();return;}
         tab.put('draft',field.value);
-        const zh=isChinese(input);
+        const zh=pageLocale()==='zh'||isChinese(input);
         const links=await readingTopics(input);
         if(field.value.trim()!==input)return;
         const question=zh?(links.length?'梦里的「'+links[0][1]+'」出现时，你的感受发生了什么变化？':'梦里的哪个细节改变了你的感受？')
@@ -165,13 +207,17 @@ export async function connectEditor({id, state, go, query, url}) {
       return;
     }
   }
-  const authorized = consent ? readingConsent(consent, form, state.account, isPreview) : null;
+  const returning=liveHome && state.mode==='production' && state.account && !entry && !tab.get('request');
+  const saveOnSubmit=liveHome && state.mode==='production' && state.account && !entry && state.allowance.limit===1;
+  const authorized = consent ? readingConsent(consent, form, state.account, isPreview,Boolean(saveOnSubmit)) : null;
   if(consent&&!entry&&state.account&&state.allowance.limit===1&&state.allowance.remaining){
     select('.notice').textContent='Your first interpretation is free. No card required.';
   }
-  if(preview){
-    select('.notice').textContent='One free preview left. Membership completes this reading.';
-    if(tab.get('result')&&Number(tab.get('resultUntil'))>Date.now())select('.notice').append(' ',link(url('result'),'View my first reading'));
+  if(preview)select('.notice').replaceChildren();
+  if(returning && (preview || state.allowance.unlimited)){
+    const history=element('section',null,'read return-reading previous-readings');
+    belowEditor.after(history);
+    void showPreviousReadings(history,{state,url,go},select('.notice'));
   }
   if (consent && (!state.services.ai || (!preview && !state.allowance.unlimited && !state.allowance.remaining && !tab.get('request')))) {
     button.disabled = true;
@@ -181,7 +227,7 @@ export async function connectEditor({id, state, go, query, url}) {
       state.previewId?'Your preview is ready. ':'Your free reading has been used. You can still explore the dictionary. ';
     if (!state.previewId && tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
       const link=element('a','View your reading');
-      link.href='/dream-interpretation?view=result';
+      link.href=translatedPath('/dream-interpretation?view=result');
       status.append(link);
     }
     const notice=select('.notice');
@@ -205,10 +251,10 @@ export async function connectEditor({id, state, go, query, url}) {
     const panel=element('section',undefined,'local-reading');
     panel.tabIndex=-1;
     panel.hidden=true;
-    form.after(panel);
+    belowEditor.after(panel);
     field.addEventListener('input',()=>{panel.hidden=true;});
     const sample=element('a','Read the train dream example');
-    sample.href='/dream-interpretation?view=result&example=train';
+    sample.href=translatedPath('/dream-interpretation?view=result&example=train');
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if (!field.value.trim()) {status.textContent='Add a few details or try the example.';field.focus();return;}
@@ -243,67 +289,71 @@ export async function connectEditor({id, state, go, query, url}) {
     field.setAttribute('aria-invalid', 'true');
     field.focus();
   };
-  if (tab.get('request')) {
-    text.textContent = 'Check status';
-    status.textContent = 'Your interpretation may still be processing. Check its status before trying again.';
-  }
-  if (authorized) authorized.render(tab.get('request') ? 'Check status' : undefined);
-  if(liveHome && state.account && !entry && !tab.get('request')){
-    if(state.previewId && state.allowance.unlimited){
-      const resume=link(url('result'),'Finish my preview');
-      resume.onclick=()=>tab.put('result',state.previewId);
-      select('.notice').append(' · ',resume);
-    }
-  }
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  const pending=tab.get('request');
+  if (authorized) authorized.render(pending ? 'Check status' : undefined);
+  async function interpret(checking, submitter) {
     if (button.disabled) return;
-    const checking = tab.get('request');
     if (!checking && !field.value.trim()) return validation('Describe your dream to continue.');
     if (!checking && field.value.length > state.characterLimit) {
-      return validation('Shorten your description to ' + state.characterLimit + ' characters or fewer.', 'over');
+      return validation(pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':'Shorten your description to ' + state.characterLimit + ' characters or fewer.', 'over');
     }
-    if (!checking && authorized && !authorized.confirm(event.submitter)) return;
+    if (!checking && authorized && !authorized.confirm(submitter)) return;
     const requestKey = checking || crypto.randomUUID();
     tab.put('request', requestKey);
+    if(!checking){
+      if(state.services.map && mapChoice?.checked)tab.put('mapShareRequest',requestKey);
+      else tab.drop('mapShareRequest');
+    }
     field.readOnly = true;
     button.disabled = true;
+    if(mapChoice)mapChoice.disabled=true;
     form.setAttribute('aria-busy', 'true');
     status.textContent = '';
     button.setAttribute('aria-live','polite');
-    text.textContent = checking ? 'Checking…' : 'Interpreting…';
-    let retry = isPreview ? 'Preview dream' : 'Interpret dream';
+    text.textContent = 'Interpreting…';
+    const slow=setTimeout(()=>{status.textContent='Still working on your reading. It will open automatically.';},12000);
+    let retry = 'Try again';
+    let opening=false;
     try {
-      const result = checking
-        ? await api('interpretations/by-key/' + resource(requestKey))
-        : await api('interpretations', 'POST', {
+      const result = await resolveReading(requestKey,checking ? null : {
           requestKey, preview:Boolean(preview), dream:field.value,
           entryId:entry?.id || (consent ? null : tab.get('draftEntry')),
-          ...(authorized ? {consent:true,consentAccount:state.account?.id ?? null} : {}),
+          ...(authorized ? {consent:true,consentAccount:state.account?.id ?? null,keepReading:authorized.keepReading} : {}),
         });
       if (result.status === 'ready') {
+        if(tab.get('mapShareRequest')===requestKey && state.services.map){
+          tab.put('mapShareReading',result.id);
+          tab.drop('draftMapShare');
+        }
+        tab.drop('mapShareRequest');
         if(result.locked&&tab.get('result')&&Number(tab.get('resultUntil'))>Date.now()){
           tab.put('firstReading',tab.get('result'));tab.put('firstUntil',tab.get('resultUntil'));
         }
-        if(result.locked){tab.put('previewReading',result.id);tab.put('previewUntil',String(result.expiresAt));}
+        if(result.locked){
+          tab.put('previewReading',result.id);
+          if(result.expiresAt)tab.put('previewUntil',String(result.expiresAt));
+          else tab.drop('previewUntil');
+        }
         tab.put('result', result.id);
         if (result.expiresAt) tab.put('resultUntil', String(result.expiresAt));
         else tab.drop('resultUntil');
         for (const name of ['request','draftEntry','journalSave']) tab.drop(name);
         if (!entry) tab.drop('draft');
+        status.textContent='';
+        text.textContent='Opening reading…';
         if (consent && result.savedId) go('saved',{reading:result.id});
         else go('result');
+        opening=true;
       } else if (result.status === 'failed') {
         tab.drop('request');
-        retry = 'Try again';
         const cause=result.reason==='report_incomplete' ? 'We couldn’t put the full report together.'
           : result.reason==='timed_out' ? 'Your reading took too long to finish.' : 'AI readings are temporarily unavailable.';
-        status.textContent = cause + ' Your description is still here. ' +
-          (result.locked ? 'Your preview is still available.' : 'No reading was used.') + ' Try again later.';
+        status.textContent = pageLocale()==='zh'
+          ? translate(cause)+' 输入的梦境仍在这里。'+(result.locked?'已有预览仍可回看。':'本次未消耗解梦额度。')+'请稍后重试。'
+          : cause + ' Your description is still here. ' + (result.locked ? 'Your preview is still available.' : 'No reading was used.') + ' Try again later.';
       } else {
         retry = 'Check status';
-        status.textContent = 'Your interpretation is still processing.';
+        status.textContent = 'Your reading hasn’t arrived yet. Check again without resubmitting your dream.';
       }
     } catch (error) {
       if (error.code === 'network') retry = 'Check status';
@@ -324,20 +374,31 @@ export async function connectEditor({id, state, go, query, url}) {
         validation(error.message);
       }
     } finally {
-      field.readOnly = Boolean(entry);
-      button.disabled = false;
-      if (authorized) authorized.render(retry);
-      else text.textContent = retry;
-      form.removeAttribute('aria-busy');
+      clearTimeout(slow);
+      // location.assign returns before the new page loads. Do not unlock
+      // the composer or offer a second submission during that interval.
+      if(!opening){
+        field.readOnly = Boolean(entry) || Boolean(tab.get('request'));
+        button.disabled = false;
+        if(mapChoice)mapChoice.disabled=Boolean(tab.get('request'));
+        if (authorized) authorized.render(retry);
+        else text.textContent = retry;
+        form.removeAttribute('aria-busy');
+      }
     }
+  }
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    return interpret(tab.get('request'),event.submitter);
   });
+  if(pending)void interpret(pending);
 }
 
 export async function connectResult({id, state, go, url, query}) {
   if (id === 'result' && query.get('example') === 'train' && state.mode !== 'local') {
     const main = select('main');
-    main.querySelector('h1').textContent = 'A train station dream';
-    main.querySelector('.lead').textContent = 'Sample reading for the train dream. It uses no text from your draft.';
+    main.querySelector('h1').textContent = pageLocale()==='zh'?'梦见在火车站等车':'A train station dream';
+    main.querySelector('.lead').textContent = pageLocale()==='zh'?'这是火车站梦境的示例解读，没有使用你的草稿内容。':'Sample reading for the train dream. It uses no text from your draft.';
     main.querySelector('[data-target=save-signin]')?.remove();
     return;
   }
@@ -365,51 +426,68 @@ export async function connectResult({id, state, go, url, query}) {
   if (!result.result || result.status !== 'ready') return go('unavailable', {}, true);
   if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
+  const nextIsMap=state.account && state.services.map && tab.get('mapShareReading')===token;
   if(result.signInRequired||result.locked){
     await previewReading(main,{state,url,go},token,result);
     if(location.hash==='#membership-options')main.querySelector('#membership-options')?.scrollIntoView();
     if(query.get('checkout')==='retry')note(main,'Checkout could not open. Please try again.','bad');
     if(Number(tab.get('firstUntil'))>Date.now())main.append(' · ',link(url('result',{show:'first'}),'View my first reading'));
+    if(nextIsMap && result.locked && result.originalDream){
+      const mapShare=element('button','Share dream text on Dream Map','button');
+      mapShare.type='button';
+      const openMap=async()=>{
+        try{
+          await showMapDraftSharing({...result,id:token},mapShare,state.account.id);
+          tab.drop('mapShareReading');
+        }catch(error){note(main,error.message,'bad');}
+      };
+      mapShare.addEventListener('click',openMap);
+      main.append(mapShare);
+    }
     return;
   }
   if(tab.get('previewReading')===token){tab.drop('previewReading');tab.drop('previewUntil');}
   if(tab.get('unlockReading')===token)tab.drop('unlockReading');
-  if(Number(tab.get('previewUntil'))>Date.now())main.append(link(url('result',{show:'preview'}),'View my second reading','back'));
+  if(state.previewId){
+    const preview=link(url('result'),'View my second reading','back');
+    preview.onclick=()=>{tab.put('result',state.previewId);tab.drop('resultUntil');};
+    main.append(preview);
+  }
   const deep=result.result.version===2;
-  const zh=deep && isChinese(result.result.summary);
+  const zh=pageLocale()==='zh'||(deep && isChinese(result.result.summary));
   const t=(cn,en)=>zh?cn:en;
   const full=state.mode==='production'&&state.account;
   if(deep)renderDeepReading(main,result.result,result.savedId,full?result:null,url);
   else {
     main.querySelector('.lead').textContent = state.mode === 'local'
-      ? 'Sample interpretation for personal reflection.'
-      : 'AI-generated interpretation for personal reflection.';
+      ? t('示例解读，供你回顾和思考。','Sample interpretation for personal reflection.')
+      : t('这份解读由 AI 生成，供你回顾和思考。','AI-generated interpretation for personal reflection.');
     const eyebrow = main.querySelector('.eyebrow');
-    if (eyebrow) eyebrow.textContent = 'Private reading';
+    if (eyebrow) eyebrow.textContent = t('私人解读','Private reading');
     const keys = new Map([
       ['Possible themes','summary'], ['Details from your dream','details'], ['Key symbols','symbols'],
       ['Scenes and possible meanings','scenes'], ['How it felt','emotion'],
     ]);
     for (const heading of main.querySelectorAll('h2')) {
-      const key = keys.get(heading.textContent);
+      const key = [...keys].find(([name])=>name===heading.textContent||translate(name)===heading.textContent)?.[1];
       if (key) heading.nextElementSibling.textContent = result.result[key];
     }
-    main.querySelector('blockquote').replaceChildren(element('small', 'A reflection for daily life'),
+    main.querySelector('blockquote').replaceChildren(element('small', t('联系现实生活','A reflection for daily life')),
       document.createTextNode(result.result.questions));
     if (state.mode==='production') {
-      main.querySelector('.lead').textContent=result.savedId?'Saved in your private journal. This AI reading reflects the original dream text.':
-        'Available for 24 hours. Save it to your private journal to keep it until you delete it.';
+      main.querySelector('.lead').textContent=result.savedId?t('已保存到私人日记。此解读根据当时提交的梦境原文生成。','Saved in your private journal. This AI reading reflects the original dream text.'):
+        t('这份临时解读保留 24 小时。保存到私人日记后可随时回看。','Available for 24 hours. Save it to your private journal to keep it until you delete it.');
       if(full && (result.originalDream||result.result.details)){
-        for(const h of main.querySelectorAll('h2'))if(h.textContent==='Details from your dream'){h.nextElementSibling?.remove();h.remove();}
+        for(const h of main.querySelectorAll('h2'))if(h.textContent===translate('Details from your dream')){h.nextElementSibling?.remove();h.remove();}
         main.querySelector('.lead').after(originalCard(result,{url}));
       }
       const related=element('nav',undefined,'reading-topics');
-      related.setAttribute('aria-label','Related dream meanings');
+      related.setAttribute('aria-label',t('相关梦境词条','Related dream meanings'));
       readingTopics(result.originalDream||result.result.details).then(items=>{
         related.prepend(...items.map(([,label,href])=>link(href,label)));
       });
-      const guide=element('a','How to interpret your dreams');
-      guide.href='/dream-guides/how-to-interpret-dreams';
+      const guide=element('a',t('如何解读自己的梦','How to interpret your dreams'));
+      guide.href=translatedPath('/dream-guides/how-to-interpret-dreams');
       related.append(guide);
       main.querySelector('blockquote').after(related);
     }
@@ -449,6 +527,27 @@ export async function connectResult({id, state, go, url, query}) {
         return result.savedId;
       },result.savedId?t('分享设置','Sharing settings'):t('保存并打开分享设置','Save privately & open sharing'));
       (footer||content).append(share);
+      if(nextIsMap){
+        const mapShare=element('button',result.savedId?'Share on Dream Map':'Save dream & share on Dream Map','button gold');
+        mapShare.type='button';
+        const startMapShare=async()=>{
+          if(mapShare.disabled)return;
+          mapShare.disabled=true;
+          try{
+            if(!result.savedId){
+              const saved=await api('interpretations/'+resource(token)+'/save','POST',{});
+              tab.drop('resultUntil');
+              markSaved(saved.id);
+              mapShare.textContent='Share on Dream Map';
+            }
+            await showEntrySharing(result.savedId,mapShare,undefined,'map');
+            tab.drop('mapShareReading');
+          }catch(error){note(footer||content,error.message,'bad');}
+          finally{mapShare.disabled=false;}
+        };
+        mapShare.addEventListener('click',startMapShare);
+        (footer||content).append(mapShare);
+      }
     }
   }
   if (state.services.art && state.account) {
@@ -525,7 +624,7 @@ export async function connectResult({id, state, go, url, query}) {
           next.disabled=true;
           try{
             const id=result.savedId||(await api('interpretations/'+resource(token)+'/save','POST',{})).id;
-            location.assign('/dream-art?tab=create&entry='+resource(id));
+            location.assign(translatedPath('/dream-art?tab=create&entry='+resource(id)));
           }catch(error){note(area,error.message,'bad');next.disabled=false;}
         });
         actions.append(next);

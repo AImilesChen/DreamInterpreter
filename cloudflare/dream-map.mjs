@@ -13,10 +13,12 @@ export function createDreamMap(db,{now=Date.now,waitUntil}={}){
   }
   async function summary(q){
     await track(q.get('load')==='1',q.get('fallback')==='1');
+    const updatedAt=now();
     const rows=await db.all(`SELECT country,count(*) AS count,max(first_at) AS latest,
+      sum(CASE WHEN first_at>? THEN 1 ELSE 0 END) AS recentCount,
       CASE WHEN count(*)=1 THEN min(id) END AS id FROM map_shares
-      GROUP BY country ORDER BY count DESC,country`);
-    return {total:rows.reduce((n,r)=>n+r.count,0),countries:rows,updatedAt:now()};
+      GROUP BY country ORDER BY count DESC,country`,updatedAt-2*day);
+    return {total:rows.reduce((n,r)=>n+r.count,0),recentCount:rows.reduce((n,r)=>n+r.recentCount,0),countries:rows,updatedAt};
   }
   async function common(country,column,allowed){
     const rows=await db.all(`SELECT t.value AS label,count(*) AS n FROM map_shares p,json_each(p.${column}) t
@@ -28,7 +30,9 @@ export function createDreamMap(db,{now=Date.now,waitUntil}={}){
     assert(!country||countries.includes(country),400,'invalid_country','Choose a country or region.');
     assert(Number.isSafeInteger(offset)&&offset>=0&&offset<=100000,400,'invalid_offset','Invalid page.');
     await track(false,false);
-    const rows=await db.all(`SELECT ${card} FROM map_shares p WHERE (? IS NULL OR p.country=?)
+    // Excerpts come only from the published snapshot, never the private entry.
+    const rows=await db.all(`SELECT ${card},substr(p.story,1,160) AS storyExcerpt,
+      substr(p.reading,1,160) AS readingExcerpt FROM map_shares p WHERE (? IS NULL OR p.country=?)
       ORDER BY p.first_at DESC,p.id LIMIT 13 OFFSET ?`,country,country,offset);
     const result={items:rows.slice(0,12),more:rows.length>12};
     if(country&&!offset&&rows.length>=10){

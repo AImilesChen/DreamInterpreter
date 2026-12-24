@@ -1,4 +1,5 @@
 import {all, element, note, select} from './dom.js';
+import {basePath,translatedPath,pageLocale} from './locale.js';
 import {api, tab} from './integration-api.js';
 import {connectEditor, connectResult} from './integration-reading.js';
 import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
@@ -36,7 +37,7 @@ export async function setupIntegration(context) {
           if (event.data==='signout') {
             tab.clear();
             main.style.visibility='hidden';
-            location.replace('/account');
+            location.replace(translatedPath('/account'));
           }
         };
       }
@@ -57,8 +58,8 @@ export async function setupIntegration(context) {
       }
     }
     if(id==='art'||id==='shared')await connectGallery(integrated);
-    if (location.pathname === '/') await connectEditor(integrated);
-    if (location.pathname === '/dream-interpretation') await connectResult(integrated);
+    if (basePath(location.pathname) === '/') await connectEditor(integrated);
+    if (basePath(location.pathname) === '/dream-interpretation') await connectResult(integrated);
     if (select('#google-login')) await connectGoogle(integrated);
     else if (accountScreens.has(id) && (state.mode !== 'production' || state.services.email)) connectAuth(integrated);
     if (journalScreens.has(id)) await connectJournal(integrated);
@@ -74,7 +75,7 @@ export async function setupIntegration(context) {
       main.querySelector('p').textContent = 'Refund review remains pending.';
     }
     if (id === 'refunded') return go('billing', {}, true);
-    if (location.pathname === '/contact') wireContact(integrated);
+    if (basePath(location.pathname) === '/contact') wireContact(integrated);
     if (id === 'cookies' || id === 'cookie-confirm') wirePreferences(integrated);
   } catch (error) {
     if (app.dataset.access !== 'public' && main) {
@@ -109,7 +110,7 @@ function wireContact({id,go,state}) {
   form.querySelector('input[type=email]').value = '';
   if (!live) form.querySelector('button').textContent = 'Send test message';
   const deletion = id === 'contact-privacy' && tab.get('privacyRequest') === 'delete';
-  form.querySelector('textarea').value = deletion ? 'Please review my request to delete my account.' : '';
+  form.querySelector('textarea').value = deletion ? (pageLocale()==='zh'?'请处理我的账号删除申请。':'Please review my request to delete my account.') : '';
   if (deletion) tab.drop('privacyRequest');
   if (state.account) {
     const email = form.querySelector('input[type=email]');
@@ -138,10 +139,11 @@ function wireContact({id,go,state}) {
 }
 
 function wirePreferences({id,go,state}) {
+  const zh=pageLocale()==='zh';
   if (id === 'cookie-confirm') {
     const choice = getAnalyticsChoice();
     if (!['allow','reject'].includes(choice)) return go('cookies', {}, true);
-    select('main p').textContent = choice === 'allow'
+    select('main p').textContent = zh ? (choice==='allow' ? (state.mode==='production'?'已允许公开文章的访问统计。你可以随时更改选择。':'已允许统计。本地预览不会运行统计工具。'):'可选统计已关闭。你可以随时更改选择。') : choice === 'allow'
       ? state.mode==='production' ? 'Analytics are allowed on public articles. You can change your choice at any time.' : 'Analytics allowed. No analytics run in this preview.'
       : 'Optional analytics are off. You can change this choice at any time.';
     return;
@@ -150,15 +152,15 @@ function wirePreferences({id,go,state}) {
   const choice=getAnalyticsChoice();
   select('main').querySelectorAll('[data-target=cookie-confirm]').forEach((option, i) => {
     const value = i === 0 ? 'allow' : 'reject';
-    if (choice === value) option.textContent += ' · current';
+    if (choice === value) option.textContent += zh?' · 当前选择':' · current';
     if (navigator.globalPrivacyControl && value==='allow') {
       option.hidden=true;
-      select('main p').append(' Your browser’s Global Privacy Control keeps analytics off.');
+      select('main p').append(zh?' 浏览器已开启全局隐私控制，访问统计将保持关闭。':' Your browser’s Global Privacy Control keeps analytics off.');
       return;
     }
     option.addEventListener('click', event => {
       event.preventDefault();
-      if(!saveAnalyticsChoice(value))return note(select('main'),'This browser could not save your choice. Analytics remain off.','bad');
+      if(!saveAnalyticsChoice(value))return note(select('main'),zh?'当前浏览器无法保存选择。访问统计将保持关闭。':'This browser could not save your choice. Analytics remain off.','bad');
       go('cookie-confirm');
     });
   });

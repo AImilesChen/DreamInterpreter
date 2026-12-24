@@ -1,15 +1,17 @@
+import {symbolNames} from './chinese-symbols.js';
 import {element as el,link} from './dom.js';
 import {originalCard} from './reading-history.js';
+import {pageLocale,translatedPath} from './locale.js';
 
 export function isChinese(text){
   return /\p{Script=Han}/u.test(text) && !/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
 }
 
 export function renderDeepReading(main, data, saved, item, url) {
-  const zh=isChinese(data.summary);
+  const zh=pageLocale()==='zh'||isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
   main.classList.add('deep-reading');
-  if(zh)main.lang='zh';
+  if(zh && pageLocale()!=='zh')main.lang='zh-Hans';
   const intro=main.querySelector('.lead');
   const footer=main.querySelector(':scope > .row');
   while(intro.nextSibling) intro.nextSibling.remove();
@@ -17,6 +19,13 @@ export function renderDeepReading(main, data, saved, item, url) {
   main.querySelector('h1').textContent=data.title;
   intro.textContent=saved?t('已存入私人日记 · 根据当时提交的梦境解读','Saved in your private journal · Based on the original dream')
     :t('保留 24 小时，保存至私人日记后可随时回看。','Available for 24 hours. Save to your journal to keep this reading.');
+  main.append(reportBody(data,item,url));
+  if(footer)main.append(footer);
+}
+
+export function reportBody(data,item,url) {
+  const zh=pageLocale()==='zh'||isChinese(data.summary);
+  const t=(cn,en)=>zh?cn:en;
   const body=el('div',null,'report-body');
   function section(title,cls=''){
     const block=el('section',null,cls);
@@ -46,9 +55,10 @@ export function renderDeepReading(main, data, saved, item, url) {
     const nav=el('nav',null,'report-links');
     nav.setAttribute('aria-label',t('相关梦境词条','Related dream meanings'));
     for(const item of data.related){
-      nav.append(link('/dream-dictionary/'+encodeURIComponent(item.slug),(zh?item.zh:item.title)+' ↗'));
+      const path='/dream-dictionary/'+encodeURIComponent(item.slug);
+      nav.append(link(path,(zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
     }
-    symbols.append(el('small',t('延伸阅读 · 英文梦境词典','Explore the dream dictionary')),nav);
+    symbols.append(el('small',t('延伸阅读 · 梦境词典','Explore the dream dictionary')),nav);
   }
   for(const [label,key] of [
     [t('情绪在哪里发生了变化','The emotional turning point'),'emotion'],
@@ -60,6 +70,5 @@ export function renderDeepReading(main, data, saved, item, url) {
   for(const question of data.questions)list.append(el('li',question));
   box.append(el('small',t('留给自己的问题','Questions to sit with')),list);
   body.append(box,el('small',t('AI 解读仅供个人反思。你对这些人和事的记忆，可能比通用的象征含义更贴切。','This AI reading offers possibilities for reflection. Your own associations matter most.')));
-  main.append(body);
-  if(footer)main.append(footer);
+  return body;
 }

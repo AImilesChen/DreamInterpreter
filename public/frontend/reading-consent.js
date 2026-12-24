@@ -1,6 +1,6 @@
 import {element} from './dom.js';
 
-// A new recipient, purpose or age requirement needs a fresh, explicit choice.
+// A new recipient or purpose needs a fresh choice.
 export function consentChoice(account) {
   const key = 'dreamintegration.aiConsent.v2.' + (account?.id || 'guest');
   let storage;
@@ -10,55 +10,72 @@ export function consentChoice(account) {
   } catch {storage=sessionStorage;}
   return {
     allowed:()=>storage.getItem(key)==='yes',key,
-    persistent:Boolean(account?.id && storage!==sessionStorage),
     withdraw:()=>storage.removeItem(key),
     agree(){try {storage.setItem(key,'yes');}catch{/* Valid for this submission only. */}},
   };
 }
 
-export function readingConsent(notice, form, account, preview) {
-  const {key,allowed,agree,withdraw:clear,persistent}=consentChoice(account);
+export function readingConsent(notice, form, account, preview, offerSave=false) {
+  const {key,allowed,agree,withdraw:clear}=consentChoice(account);
   const submit = form.querySelector('[type=submit]');
   const status = form.querySelector('#status');
-  const withdraw = element('button', 'Withdraw AI consent', 'consent-settings');
-  withdraw.type = 'button';
-  form.querySelector('.dream-privacy').append(withdraw);
-  const initial = preview ? 'Agree & preview' : 'Agree & interpret';
-  const regular = preview ? 'Preview dream' : 'Interpret dream';
-  let action = regular;
-  notice.querySelector('[data-memory]').textContent = persistent
-    ? 'We’ll remember your choice in this browser.' : 'We’ll remember your choice in this tab.';
+  const withdraw = !account?.id && element('button', 'Withdraw AI consent', 'consent-settings');
+  if (withdraw) {
+    withdraw.type = 'button';
+    (form.querySelector('#hint') || form.querySelector('.dream-privacy')).append(withdraw);
+    withdraw.onclick = () => {
+      clear();
+      render();
+      status.textContent = 'AI consent withdrawn for future submissions.';
+    };
+  }
+  let action = account?.id || !preview ? 'Interpret dream' : 'Preview dream';
+  let keep=offerSave;
+  const retention=offerSave && !preview && element('div',null,'reading-retention');
+  if(retention){
+    retention.id='reading-retention';
+    retention.append(element('span'));
+    const toggle=element('button');
+    toggle.type='button';
+    retention.append(toggle);
+    toggle.onclick=()=>{
+      if(form.hasAttribute('aria-busy'))return;
+      keep=!keep;
+      render();
+    };
+    status.before(retention);
+  }
   function render(next = action) {
     action = next;
     const remembered = allowed();
     const offer = !remembered && !submit.disabled && next !== 'Check status';
-    withdraw.hidden = !remembered;
+    if (withdraw) withdraw.hidden = !remembered;
     notice.hidden = !offer;
-    if (offer) submit.setAttribute('aria-describedby', notice.id);
+    if(retention){
+      retention.hidden=next==='Check status';
+      retention.firstChild.textContent=keep
+        ? 'Save to your private journal.'
+        :'Keep for 24 hours.';
+      retention.lastChild.textContent=keep?'Use 24 hours only':'Save until deleted';
+    }
+    if(retention && !retention.hidden)submit.setAttribute('aria-describedby',(offer?notice.id+' ':'')+retention.id);
+    else if (offer) submit.setAttribute('aria-describedby', notice.id);
     else submit.removeAttribute('aria-describedby');
-    submit.lastChild.textContent = offer ? initial : action;
+    submit.lastChild.textContent = action;
   }
-  withdraw.onclick = () => {
-    clear();
-    render();
-    status.textContent = 'AI consent withdrawn for future submissions.';
-  };
   if (account?.id) window.addEventListener('storage', event => {
     if ((event.key === key || event.key === null) && !form.hasAttribute('aria-busy')) {
       render();
-      if (!allowed()) status.textContent = 'Consent cleared. Agree again to send your next dream.';
-      else if (status.textContent === 'Consent cleared. Agree again to send your next dream.') status.textContent = '';
     }
   });
   return {
     render,
+    get keepReading(){return offerSave?keep:undefined;},
     confirm(submitter) {
+      if (submitter !== submit || submit.disabled || action === 'Check status' || retention?.hidden) return false;
       if (allowed()) return true;
-      // A stale tab or a programmatic submit must not opt the reader back in.
-      if (notice.hidden || submitter !== submit || submit.lastChild.textContent !== initial) {
-        render();
-        return false;
-      }
+      // Do not reuse a stale view if another tab just withdrew consent.
+      if (notice.hidden) { render(); return false; }
       agree();
       return true;
     },

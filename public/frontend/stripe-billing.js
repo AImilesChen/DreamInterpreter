@@ -1,5 +1,6 @@
 import {element,formatDate,link,note,select} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
+import {pageLocale} from './locale.js';
 
 const price=plan=>'US$'+(plan.amount/100).toFixed(2);
 function destination(raw,hostname) {
@@ -25,11 +26,16 @@ export async function openCheckout(state,plan,go,reading) {
   if(order.plan!==plan || ['canceled','failed'].includes(order.status))
     throw new Error('This checkout closed. Choose your plan and try again.');
   if(reading)tab.put('order-reading-'+order.id,reading);
-  if(order.checkoutUrl)return destination(order.checkoutUrl,'checkout.stripe.com');
+  if(order.checkoutUrl){
+    tab.put('order-locale-'+order.id,pageLocale());
+    return destination(order.checkoutUrl,'checkout.stripe.com');
+  }
   go('pending-'+order.plan,{order:order.id});
 }
 
 export async function stripeBilling({id,state,go,url,query}) {
+  const zh=pageLocale()==='zh';
+  const cycle=period=>zh?(period==='year'?'年':'月'):period;
   const main=select('main'),member=state.membership;
   const test=state.mode!=='production';
   const subscribed=member && member.status!=='ended';
@@ -88,17 +94,19 @@ export async function stripeBilling({id,state,go,url,query}) {
     const card=element('section',null,'panel');
     card.append(element('h2',trial?'Annual membership · 7 days free':id==='monthly'?'Monthly membership':'Annual membership'),
       element('p','Unlimited dream readings and 30 dream images per month. Unused image credits expire at each monthly reset. Generation may pause when daily site capacity is reached.'),
-      summary([['Due today',trial?'US$0.00':amount],['Applicable tax','Included'],[trial?'After 7 days':'Automatic renewal',amount+' / '+period]]));
+      summary([['Due today',trial?'US$0.00':amount],['Applicable tax','Included'],[trial?'After 7 days':'Automatic renewal',amount+' / '+cycle(period)]]));
     const form=element('form');
     const consent=element('label',null,'agree');
     const check=element('input');
     check.type='checkbox';check.required=true;check.autocomplete='off';
-    consent.append(check,element('span',trial
+    consent.append(check,element('span',zh ? (trial
+      ? '我同意在 7 天后支付 '+amount+'，此后每年自动续费。试用结束前可在个人中心的账单管理中取消，届时不会扣款。'
+      : '我同意今天支付 '+amount+'，此后每'+cycle(period)+'自动续费，直至取消。可在下次扣款前通过账单管理停止续订。') : trial
       ? 'I agree to pay '+amount+' after 7 days and yearly thereafter. I can cancel in Account → Billing before the trial ends to avoid the charge.'
       : 'I agree to pay '+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
     const links=element('div',null,'row');
     links.append(link('/terms','Terms of Service'),link('/terms#s4','Cancellations and refunds'),link('/privacy-policy','Privacy Policy'));
-    const submit=element('button',test?'Open Stripe test checkout':trial?'Start 7-day free trial':'Continue to Stripe · '+amount,'button gold');
+    const submit=element('button',test?'Open Stripe test checkout':trial?'Start 7-day free trial':(zh?'前往 Stripe 付款 · ':'Continue to Stripe · ')+amount,'button gold');
     submit.type='submit';submit.disabled=true;
     check.addEventListener('change',()=>{submit.disabled=!check.checked;});
     form.append(consent,links,submit,link(url('plans'),'Back to plans','back'));
@@ -175,10 +183,10 @@ export async function stripeBilling({id,state,go,url,query}) {
     const boundary=member.trialing ? (member.renews?'First charge':'Trial ends')
       : active ? (member.renews?'Renews on':'Access until') : 'Period ended';
     const end=new Date(member.periodEnd);
-    const rows=[['Plan',price(plan)+' / '+plan.interval], [boundary,member.trialing?end.toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}):formatDate.format(end)]];
+    const rows=[['Plan',price(plan)+' / '+cycle(plan.interval)], [boundary,member.trialing?end.toLocaleString(zh?'zh-CN':'en-US',{dateStyle:'medium',timeStyle:'short'}):formatDate.format(end)]];
     if(active) {
-      rows.push(['Dream readings',state.allowance.unlimited?'Unlimited':state.allowance.remaining+' of '+state.allowance.limit+' left']);
-      if(state.imageAllowance)rows.push(['Images left',state.imageAllowance.remaining+' of '+state.imageAllowance.limit]);
+      rows.push(['Dream readings',state.allowance.unlimited?'Unlimited':zh?'剩余 '+state.allowance.remaining+' / '+state.allowance.limit:state.allowance.remaining+' of '+state.allowance.limit+' left']);
+      if(state.imageAllowance)rows.push(['Images left',state.imageAllowance.remaining+(zh?' / ':' of ')+state.imageAllowance.limit]);
       const reset=state.imageAllowance?.resetsAt;
       if(reset && (member.renews || reset<member.periodEnd))rows.push(['Image credits reset',formatDate.format(new Date(reset))]);
     }

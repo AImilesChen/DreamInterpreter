@@ -41,7 +41,7 @@
 .source-top time,.history-link span{font-size:14px;color:#bfd0e7}
 .reading-preview .dream-source h2{margin:12px 0}
 .source-words{white-space:pre-wrap;line-height:1.7;font-size:17px;padding-left:18px;margin:16px 0 6px;border-left:2px solid #edc98b;color:#eff5ff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-.source-words.expanded{display:block}
+.source-words.expanded{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
 .source-actions :is(a,button),.return-links :is(a,button),.remove-check button,.returning-reader .notice a,.discovery-links a{font:inherit;font-size:15px;color:var(--moon);text-decoration:underline;text-underline-offset:4px}
 .source-actions :is(button,a),.remove-check button,.return-links :is(button,a){min-height:44px;display:inline-flex;align-items:center}
 .source-actions button[hidden]{display:none}
@@ -58,8 +58,17 @@
 .return-links button{margin-inline-start:auto}
 .reading-offer .offer-plan small{display:block;font-size:13px;font-weight:400}
 .preview-card{border:1px solid #516986;border-radius:22px;background:linear-gradient(145deg,#102239f7,#0a182bf7);margin-bottom:24px}
-.reading-preview .preview-card .preview-text{max-width:none;background:none;border:0;padding:clamp(24px,4vw,40px) clamp(18px,7vw,90px) 0}
-.preview-card .preview-text>p:last-child{margin-bottom:0;padding-bottom:clamp(20px,3vw,32px);mask-image:linear-gradient(#000 40%,#0002 96%)}
+.reading-preview .preview-card .preview-text{max-width:none;background:none;border:0;padding:clamp(24px,4vw,40px) clamp(18px,7vw,90px) clamp(18px,2vw,26px)}
+/* Only the last few lines above the membership offer fade. Keep the gap outside the mask. */
+.reading-preview .preview-card .preview-text>p:last-child{
+  margin-bottom:0;padding-bottom:0;
+  --preview-fade:linear-gradient(to bottom,#000 max(0%,calc(100% - 6.125em)),transparent 100%);
+  -webkit-mask-image:var(--preview-fade);
+  mask-image:var(--preview-fade)
+}
+@media print,(forced-colors:active),(prefers-contrast:more){
+  .reading-preview .preview-card .preview-text>p:last-child{--preview-fade:none}
+}
 .read .preview-card .reading-offer{margin:0 clamp(20px,3vw,36px);padding:clamp(24px,3vw,36px) 0 26px;border:0;border-top:1px solid #435b79;border-radius:0;background:none;scroll-margin-top:24px;align-items:start}
 .read .preview-card .reading-offer h2{margin:6px 0 20px;font-size:clamp(26px,2.5vw,32px);text-wrap:balance}
 .preview-card .reading-offer form{gap:12px}
@@ -73,7 +82,7 @@
   .reading-offer .offer-plan .trial-label{font-size:12px}
 }
 @media(max-width:820px){
-  .reading-preview .preview-card .preview-text{padding:22px 16px 0}
+  .reading-preview .preview-card .preview-text{padding:22px 16px 18px}
   .read .preview-card .reading-offer{margin-inline:16px;padding-block:20px;gap:16px}
   .read .preview-card .reading-offer h2{margin:0 0 12px}
   .preview-card .reading-offer ul{margin-bottom:10px}
@@ -101,3 +110,18 @@
 }
 .returned-report .preview-text>.dream-source:first-child{margin-top:0}
 .returned-report .preview-text>.eyebrow+h2{margin-top:10px}
+.reading-retention:not([hidden]),.preview-retention{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;text-align:left;color:#c7d6e8;font-size:14px;line-height:1.5}
+.reading-retention button,.preview-retention button,.previous-full>.source-top a,.empty-readings a{font:inherit;color:var(--moon);text-decoration:underline;text-underline-offset:4px;min-height:36px}
+.composer[aria-busy] .reading-retention{display:none}
+.previous-readings{margin-top:32px}
+.previous-full,.empty-readings{padding:clamp(18px,4vw,40px) clamp(16px,6vw,86px);border:1px solid #516986;border-radius:22px;background:#0e1e34f7;margin:0 0 26px;scroll-margin-top:24px}
+.previous-full>.source-top a{display:inline-flex;align-items:center;font-size:15px}
+.previous-full .dream-source{margin-top:14px}
+.previous-full .dream-source h2{margin:12px 0}
+.previous-full p{white-space:pre-line;line-height:1.75}
+.previous-full details{border-top:1px solid var(--rule);margin-top:24px}
+.previous-full summary{cursor:pointer;color:var(--moon);font-weight:600;padding:18px 0 4px}
+.previous-full details[open] summary{margin-bottom:18px}
+.previous-full .report-body{max-width:none}
+.return-reading>.reading-offer{margin-bottom:26px}
+.return-reading .return-links{margin-top:18px}

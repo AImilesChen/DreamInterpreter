@@ -1,3 +1,5 @@
+import {pageLocale,translatedPath} from './locale.js';
+
 export const select = selector => document.querySelector(selector);
 export const all = selector => Array.from(document.querySelectorAll(selector));
 export const element = (tag, text, className) => {
@@ -8,7 +10,7 @@ export const element = (tag, text, className) => {
 };
 export const link = (url, label, className) => {
   const anchor = element('a', label, className);
-  anchor.href = url;
+  anchor.href = translatedPath(url);
   return anchor;
 };
 export function note(container, message, kind = '', actions = []) {
@@ -28,5 +30,5 @@ export function note(container, message, kind = '', actions = []) {
   status.replaceChildren(copy);
   return status;
 }
-export const formatDate = new Intl.DateTimeFormat('en-US', {dateStyle: 'long', timeZone: 'UTC'});
+export const formatDate = new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':'en-US', {dateStyle:'long',timeZone:'UTC'});
 export const entryTitle = entry => entry.title.trim() || 'Untitled dream';

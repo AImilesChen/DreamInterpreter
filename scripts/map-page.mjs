@@ -23,10 +23,17 @@ function work(id){
   if(!item?.src)throw Error('Missing Dream Map story image for '+id);
   return item;
 }
-function image(item){
-  return `<img src="${item.src}" alt="${esc(item.alt)}" width="${item.height}" height="${item.height}" loading="lazy" decoding="async">`;
+function image(item,small=false){
+  return `<img src="${small?item.thumb:item.src}" alt="${esc(item.alt)}" width="${item.height}" height="${item.height}" loading="lazy" decoding="async" fetchpriority="low">`;
 }
 export function mapPage(template){
+  const regions=new Intl.DisplayNames(['en'],{type:'region'});
+  const places='US GB CA AU IN BR JP DE FR MX PH IT ZA KR ES NZ'.split(' ').map(code=>
+    `<a data-country="${code}" href="/dream-map?country=${code}">${esc(regions.of(code))}</a>`);
+  const picks=['aurora','koi','stairs'].map(id=>{
+    const item=work(id);
+    return `<a href="/dream-art/${id}">${image(item,true)}<span>${esc(item.title)}</span>${arrow}</a>`;
+  });
   const cards=stories.map(([id,summary])=>{
     const item=work(id);
     return `<a href="/dream-art/${id}" aria-labelledby="dm-story-${id}">
@@ -37,6 +44,8 @@ export function mapPage(template){
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>
     <div><h3>${name}${arrow}</h3><p>${text}</p></div></a>`);
   return template.replace('<!-- stories -->',()=>cards.join(''))
+    .replace('<!-- picks -->',()=>picks.join(''))
+    .replace('<!-- places -->',()=>places.join(''))
     .replace('<!-- themes -->',()=>links.join(''))
     .replace('<!-- feature -->',()=>image(work('valley')));
 }

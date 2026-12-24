@@ -20,6 +20,9 @@
     "wrangler": "4.173.1"
   },
   "scripts": {
+    "locale:translate": "node scripts/locales/translate.mjs",
+    "locale:compile": "node scripts/locales/compile.mjs",
+    "locale:audit": "node scripts/locales/audit.mjs",
     "sync:design": "node scripts/sync-design.mjs",
     "dev": "npm run sync:design && node node_modules/next/dist/bin/next dev --hostname 127.0.0.1",
     "dev:integration": "npm run sync:design && node scripts/dev-integration.mjs",

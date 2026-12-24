@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="/ui/dream-map.css">
 <div class="dm-intro">
   <div><h1>Dream Map</h1>
-    <p>Choose a country to see shared dreams, or <a href="#dream-stories">explore illustrated stories</a> below.</p></div>
+    <p>Choose a place on the globe or <a href="#dm-directory">browse dreams by country</a>.</p></div>
   <div class="dm-search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input type="search" id="dm-find" aria-label="Find a country" placeholder="Find a country" autocomplete="off" aria-controls="dm-results">
@@ -11,7 +11,7 @@
 </div>
 <div class="dm-grid">
   <section class="dm-stage" aria-label="Interactive globe">
-    <a class="dm-skip" href="#dm-list">Browse the country list</a>
+    <a class="dm-skip" href="#dm-directory">Browse the country list</a>
     <div class="dm-sky"><div id="dm-earth"></div><div id="dm-marks"></div>
       <div id="map-status" role="status">Loading the dream map…</div>
       <div class="dm-tools" hidden>
@@ -22,22 +22,36 @@
       <button id="dm-spin" hidden></button>
       <aside id="dm-card" aria-label="Dream preview" hidden></aside>
     </div>
-    <div class="dm-key" hidden><span><i></i>Shared dream</span><span><i class="recent"></i>Recently shared dream</span><span><i class="group">3</i>Grouped dreams</span></div>
+    <div class="dm-key" hidden><span><i></i>Shared dream</span><span><i class="recent"></i>Last 48 hours</span><span><i class="group">3</i>Grouped dreams</span></div>
     <p id="dm-hint" hidden><span>Drag to rotate</span> · Select a country to explore</p>
   </section>
   <aside class="dm-panel" aria-label="Browse dreams">
-    <div class="dm-stats" hidden>
+    <div class="dm-stats" role="group" aria-label="Worldwide totals" hidden>
       <div><strong id="dm-total">–</strong>Shared dreams</div>
-      <div><strong id="dm-places">–</strong>Countries and regions represented</div>
+      <div><strong id="dm-places">–</strong>Countries &amp; regions</div>
+      <div><strong id="dm-new">–</strong>Last 48 hours</div>
     </div>
-    <div id="dm-updated" hidden></div>
-    <div class="dm-tabs" hidden><button id="dm-countries" aria-label="Show countries" aria-pressed="true">Countries</button><button id="dm-recent" aria-label="Show recent dreams" aria-pressed="false">Recent dreams</button></div>
     <section id="dm-list" tabindex="-1" aria-live="polite"><p>Loading shared dreams…</p></section>
   </aside>
 </div>
 <div class="dm-foot"><span>Each pin represents a country or region chosen by the dreamer. <a href="#map-guide">How the map works</a></span>
 <span><a href="https://www.naturalearthdata.com/" rel="noreferrer">Natural Earth</a> · <a href="https://maplibre.org/" rel="noreferrer">MapLibre</a></span></div>
 
+<template id="dm-picks">
+  <section class="dm-picks">
+    <h2>Editor’s picks</h2>
+    <p>Illustrated stories from Dream Art</p>
+    <!-- picks -->
+  </section>
+</template>
+<section class="dm-section" id="dm-directory" aria-labelledby="dm-directory-title">
+  <div class="dm-heading">
+    <h2 id="dm-directory-title">Browse dreams by country or region</h2>
+    <button id="dm-expand" aria-expanded="false" aria-controls="dm-places-list" hidden>Show all</button>
+  </div>
+  <p id="dm-directory-note">Choose a place to see its location on the globe and any public dreams shared there.</p>
+  <div id="dm-places-list"><!-- places --></div>
+</section>
 <section class="dm-section" id="dream-stories" aria-labelledby="stories-title">
   <div class="dm-heading"><h2 id="stories-title">Featured dream stories</h2><a href="/dream-art">All dream art ↗</a></div>
   <p>Six places to visit in our illustrated collection. These stories are separate from the dreams shared on the globe.</p>
@@ -81,9 +95,9 @@
 <section class="dm-section" id="map-guide" aria-labelledby="guide-title">
   <h2 id="guide-title">How the Dream Map works</h2>
   <ol class="dm-steps">
-    <li><h3>Explore the globe</h3><p>Rotate the globe or search for a country. Select a purple marker to preview a dream. A gold ring marks a recent share. A number groups several dreams together.</p></li>
+    <li><h3>Explore the globe</h3><p>Rotate the globe or search for a country. Select a purple marker to preview a dream. A gold ring marks a dream first shared in the last 48 hours. A number groups several dreams together.</p></li>
     <li><h3>Read a dream</h3><p>Open a title to see what the dreamer chose to share. Follow a symbol to the <a href="/dream-dictionary">Dream Dictionary</a> to explore how its meaning can change with the scene.</p></li>
-    <li><h3>Choose what to share</h3><p>Dreams start private. Open Sharing settings, select Dream Map and choose a country or region. Review the public preview before you confirm.</p></li>
+    <li><h3>Choose what to share</h3><p>Dreams start private. Select “Share on Dream Map” when you enter a dream or open Sharing settings in <a href="/account?view=journal">your journal</a>. Choose a country or region and review the public preview before you confirm.</p></li>
   </ol>
 </section>
 

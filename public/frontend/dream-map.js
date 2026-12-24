@@ -2,9 +2,13 @@ import {api,resource,tab} from './integration-api.js';
 import {element as el,link,formatDate} from './dom.js';
 import {countries,symbolName} from './gallery-options.js';
 import {globe} from './globe.js';
+import {pageLocale,translatedPath} from './locale.js';
+import {translate} from './zh.js';
 
 const get=id=>document.getElementById('dm-'+id);
-const names=new Intl.DisplayNames(['en'],{type:'region'});
+const locale=pageLocale();
+const names=new Intl.DisplayNames([locale==='zh'?'zh-Hans':'en'],{type:'region'});
+const englishNames=new Intl.DisplayNames(['en'],{type:'region'});
 const name=c=>names.of(c);
 const sorted=[...countries].sort((a,b)=>name(a).localeCompare(name(b)));
 const panel=get('list'),card=get('card'),input=get('find'),results=get('results');
@@ -12,8 +16,8 @@ const mobile=matchMedia('(max-width:820px)');
 if(matchMedia('(pointer: coarse)').matches)get('hint').querySelector('span').textContent='Rotate with two fingers';
 const saved=history.state?.dreamMap;
 const initial=new URLSearchParams(location.search).get('country');
-let country=countries.includes(initial)?initial:'',recent=!!country||!!saved?.recent;
-let data,earth,version=0,request=0,previewId='',opener,nearby,offset=0,attempt=0;
+let country=countries.includes(initial)?initial:'';
+let data,earth,version=0,request=0,previewId='',opener,nearby=saved?.nearby,offset=0,attempt=0;
 function button(text,fn,cls='dm-link'){
   const b=el('button',text,cls);
   b.onclick=fn;return b;
@@ -30,31 +34,64 @@ function close(focus=false){
   if(focus)opener?.focus();
 }
 function setURL(){
-  history.replaceState({...history.state,dreamMap:null},'','/dream-map'+(country?'?country='+country:''));
+  history.replaceState({...history.state,dreamMap:null},'',translatedPath('/dream-map'+(country?'?country='+country:'')));
 }
+const directory=get('places-list'),expand=get('expand');
+const featured=Array.from(directory.children,a=>a.dataset.country);
+let expanded=!!saved?.expanded;
+function updateDirectory(){
+  const counts=new Map(data?.countries.map(row=>[row.country,row.count]));
+  const available=[...counts.keys()];
+  const codes=expanded?sorted:[...new Set([...available,...featured])].slice(0,featured.length);
+  if(country&&!codes.includes(country))codes[codes.length-1]=country;
+  get('directory-note').textContent=translate(available.length
+    ?'Counts show public dreams. Choose a place to read its latest stories.'
+    :'Choose a place to see its location on the globe and any public dreams shared there.');
+  expand.hidden=false;
+  expand.textContent=expanded?translate('Show fewer ↑'):locale==='zh'?'查看全部 '+sorted.length+' 个地区 ↓':'View all '+sorted.length+' ↓';
+  expand.setAttribute('aria-expanded',String(expanded));
+  const focused=directory.contains(document.activeElement)?document.activeElement.dataset.country:null;
+  directory.replaceChildren(...codes.map(c=>{
+    const a=link('/dream-map?country='+c,name(c));
+    a.dataset.country=c;
+    if(c===country)a.setAttribute('aria-current','true');
+    if(counts.has(c))a.append(el('span',counts.get(c).toLocaleString('en')));
+    return a;
+  }));
+  if(focused)directory.querySelector('[data-country="'+focused+'"]')?.focus({preventScroll:true});
+}
+expand.onclick=()=>{expanded=!expanded;updateDirectory();directory.scrollTop=0;};
+for(const a of document.querySelectorAll('a[href="#dm-directory"]')){
+  a.onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
+    get('directory').scrollIntoView({block:'start'});
+    expand.focus({preventScroll:true});
+  };
+}
+directory.onclick=e=>{
+  const a=e.target.closest('[data-country]');
+  if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+  e.preventDefault();select(a.dataset.country);
+  (mobile.matches?document.querySelector('.dm-panel'):document.querySelector('.dm-grid')).scrollIntoView({block:'center'});
+};
 function select(code,group){
-  close();nearby=group;country=code;recent=!!country;
-  input.value='';results.hidden=true;setURL();
+  close();nearby=group;country=code;
+  input.value='';results.hidden=true;setURL();updateDirectory();
   earth?.focus(code,!group);
-  render();reveal(document.querySelector('.dm-panel'));
+  render();panel.focus({preventScroll:true});reveal(document.querySelector('.dm-panel'));
 }
-function changeTab(showRecent){
-  close();country='';nearby=null;recent=showRecent;setURL();earth?.focus('');
-  render();panel.focus({preventScroll:true});reveal(panel);
-}
-get('countries').onclick=()=>changeTab(false);
-get('recent').onclick=()=>changeTab(true);
-document.querySelector('.dm-skip').onclick=()=>changeTab(false);
 function search(){
   const q=input.value.trim().toLowerCase();
-  const hits=sorted.filter(c=>name(c).toLowerCase().includes(q)||c.toLowerCase()===q);
+  const hits=sorted.filter(c=>name(c).toLowerCase().includes(q)||englishNames.of(c).toLowerCase().includes(q)||c.toLowerCase()===q);
+  if(q)hits.sort((a,b)=>Number(b.toLowerCase()===q)-Number(a.toLowerCase()===q));
   results.replaceChildren(...hits.map(c=>{
-    const b=button(name(c),()=>{select(c);panel.focus({preventScroll:true});});
+    const b=button(name(c),()=>select(c));
     const row=data?.countries.find(item=>item.country===c);
     if(row)b.append(el('span',String(row.count)));
     return b;
   }));
-  if(!hits.length)results.append(el('p','No countries found.'));
+  if(!hits.length)results.append(el('p',locale==='zh'?'没有找到这个国家或地区。':'No countries found.'));
   results.hidden=false;
 }
 input.onfocus=input.oninput=input.onclick=search;
@@ -82,11 +119,7 @@ async function preview(id,from,refresh=false){
     const item=await api('map/dreams/'+resource(id));
     if(previewId!==id)return;
     earth?.highlight(item.country);
-    const go=link('/dreams/'+resource(id)+'?from=map','View dream','button gold');
-    go.onclick=()=>{
-      tab.put('mapDetail',id);
-      history.replaceState({...history.state,dreamMap:{recent,offset,scroll:panel.scrollTop,view:earth?.view()}},'');
-    };
+    const go=detailLink(id,'View dream','button gold');
     const dismiss=closeButton(()=>close(true));
     card.replaceChildren(dismiss,el('h3',item.title));
     if(item.hasArt){
@@ -99,86 +132,119 @@ async function preview(id,from,refresh=false){
     card.replaceChildren(closeButton(()=>close(true)),el('p','This dream is unavailable.'));
   }
 }
-function row(title,meta,tail,fn){
-  const b=button('',()=>fn(b),'dm-row'),body=el('span',title);
-  if(meta)body.append(el('small',meta));
-  b.append(body,el('span',tail));return b;
+function detailLink(id,label,cls){
+  const a=link('/dreams/'+resource(id)+'?from=map',label,cls);
+  a.onclick=()=>{
+    history.replaceState({...history.state,dreamMap:{nearby,expanded,offset,scroll:panel.scrollTop,view:earth?.view()}},'');
+    tab.put('mapDetail',id);
+  };
+  return a;
 }
-function unavailable(){
-  panel.hidden=false;
-  panel.replaceChildren(el('p',"We couldn't load shared dreams right now."),button('Try again',()=>load()));
-}
-function showMapControls(hasShares){
-  for(const selector of ['.dm-stats','#dm-updated','.dm-tabs','.dm-key']){
-    document.querySelector(selector).hidden=!hasShares;
+function dreamCard(item){
+  const a=detailLink(item.id,'','dm-dream');
+  const header=el('div'),body=el('div');
+  body.append(el('small',name(item.country)+' · '+formatDate.format(new Date(item.publishedAt))),el('h3',item.title));
+  if(item.hasArt){
+    const img=el('img');img.loading='lazy';img.alt='';
+    img.src='/api/gallery/'+resource(item.id)+'/image';img.onerror=()=>img.remove();header.append(img);
   }
-  get('hint').hidden=hasShares||!data||!!attempt;
-  if(!hasShares)panel.hidden=false;
+  header.append(body);a.append(header);
+  if(item.storyExcerpt)a.append(el('p',item.storyExcerpt));
+  if(item.readingExcerpt){
+    const reading=el('p',item.readingExcerpt,'dm-interpretation');
+    reading.prepend(el('strong','Interpretation · '));a.append(reading);
+  }
+  a.append(el('span','View dream →'));return a;
+}
+function picks(){return get('picks').content.cloneNode(true);}
+function unavailable(){
+  panel.replaceChildren(el('p',"We couldn't load shared dreams right now."),button('Try again',()=>load()),picks());
 }
 function invitation(){
   const invite=el('div',null,'dm-empty');
-  if(country){
-    invite.append(el('p','No dreams have been shared here yet.'));
-  }else{
-    invite.append(el('h2','Be the first to share a dream'));
-  }
   invite.append(
-    el('p','Choose a country and preview what others will see. Your exact location stays private.'),
-    link('/#interpret','Interpret my dream','button gold'),
-    link('#dream-stories','Explore dream stories ↓','dm-story-link')
+    el('h2',country?'No shared dreams here yet':'Be the first to share a dream'),
+    el('p',country?'Choose this place when you share your dream, or explore the collection below.':'Select “Share on Dream Map” when you enter a dream. Review it before you post.'),
+    link('/#interpret','Share a dream','button gold')
   );
   return invite;
 }
-async function render(restore=0,scroll=0){
+function ranking(rows){
+  const list=el('div',null,'dm-ranking');
+  list.append(el('h2',nearby?'Nearby countries':rows.length>1?'Most shared by country':'Dreams by country'));
+  for(const r of rows){
+    const b=button('',()=>select(r.country),'dm-row');
+    b.append(el('span',name(r.country)),el('span',r.count.toLocaleString('en')+'  ›'));list.append(b);
+  }
+  return list;
+}
+function addTopics(fragment,r){
+  if(r.symbols?.length){
+    const symbols=el('small','Common symbols · ');
+    r.symbols.forEach(({label,n},i)=>{
+      if(i)symbols.append(' · ');
+      symbols.append(link('/dream-dictionary/'+label,symbolName(label)+' ('+n+')'));
+    });
+    fragment.append(symbols);
+  }
+  if(r.themes?.length)fragment.append(el('small','Common themes · '+r.themes.map(t=>t.label+' ('+t.n+')').join(' · ')));
+}
+async function feed(fragment,seq,restore,scroll,start=0){
+  let next=start,more;
+  try{
+    do{
+      const r=await api('map/dreams?country='+country+'&offset='+next);
+      if(seq!==version)return;
+      if(!next&&country)addTopics(fragment,r);
+      for(const item of r.items)fragment.append(dreamCard(item));
+      more=r.more&&r.items.length>0;next+=r.items.length;
+    }while(more&&next<restore);
+    if(!next)fragment.append(el('p','These dreams are no longer available.'),button('Refresh',()=>load()));
+    if(more){
+      const b=button('Load more dreams ↓',()=>{
+        b.disabled=true;b.textContent='Loading…';
+        feed(document.createDocumentFragment(),++version,0,panel.scrollTop,next);
+      });
+      b.id='dm-more';fragment.append(b);
+    }
+    offset=next;
+  }catch{
+    if(seq!==version)return;
+    fragment.append(el('p','Could not load more dreams.'),button('Try again',()=>load()));
+  }
+  if(start){
+    const first=fragment.firstElementChild;
+    get('more').replaceWith(fragment);
+    if(first?.matches('a'))first.focus({preventScroll:true});
+  }else{
+    const focused=panel.contains(document.activeElement)?document.activeElement.getAttribute('href'):null;
+    panel.replaceChildren(fragment);
+    if(focused)Array.from(panel.querySelectorAll('a')).find(a=>a.getAttribute('href')===focused)?.focus({preventScroll:true});
+  }
+  panel.scrollTop=scroll;
+}
+function render(restore=0,scroll=0,refresh=false){
   const seq=++version;
-  offset=0;panel.hidden=false;
-  get('countries').setAttribute('aria-pressed',String(!recent));
-  get('recent').setAttribute('aria-pressed',String(recent&&!country));
   const fragment=document.createDocumentFragment();
-  if(!data)return unavailable();
-  if(data.total)fragment.append(closeButton(()=>{panel.hidden=true;get(recent?'recent':'countries').focus();}));
+  if(!data)return;
   const here=data.countries.find(r=>r.country===country);
   if(country||nearby)fragment.append(button('← Back to global view',()=>select('')));
-  if(country)fragment.append(el('h2','Shared dreams in '+name(country)));
-  if(here)fragment.append(el('p',here.count+(here.count===1?' dream':' dreams')));
+  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count+(locale==='zh'?' 个梦境':here.count===1?' dream':' dreams'):'')));
   if(country?!here:!data.total){
-    fragment.append(invitation());
-  }else if(!recent){
-    const rank=data.total>=10&&data.countries.length>=3&&!nearby;
-    const rows=data.countries.filter(r=>!nearby||nearby.includes(r.country));
-    if (!rank)rows.sort((a,b)=>name(a.country).localeCompare(name(b.country)));
-    fragment.append(el('h2','Dreams by country'));
-    if(!rank&&!nearby)fragment.append(el('small','There aren’t enough shared dreams to rank countries yet.'));
-    rows.forEach((r,i)=>fragment.append(row((rank?(i+1)+'.  ':'')+name(r.country),'',r.count+'  ›',()=>select(r.country))));
+    fragment.append(invitation(),picks());
+  }else if(nearby){
+    fragment.append(ranking(data.countries.filter(r=>nearby.includes(r.country))));
   }else{
-    try{
-      if(!panel.childElementCount)panel.append(el('p','Loading dreams…'));
-      let more;
-      do{
-        const r=await api('map/dreams?country='+country+'&offset='+offset);
-        if(seq!==version)return;
-        if(!offset){
-          if(country){
-            if(!r.symbols?.length&&!r.themes?.length)fragment.append(el('small',"There aren't enough shared dreams to show common themes or symbols here yet."));
-            if(r.symbols?.length){
-              const symbols=el('small');
-              for(const {label,n} of r.symbols){
-                if(symbols.childNodes.length)symbols.append(' · ');
-                symbols.append(link('/dream-dictionary/'+label,symbolName(label)+' ('+n+')'));
-              }
-              fragment.append(el('p','Common symbols'),symbols);
-            }
-            if(r.themes?.length)fragment.append(el('p','Common themes'),el('small',r.themes.map(t=>t.label+' ('+t.n+')').join(' · ')));
-          }
-          fragment.append(el('h2',country?'Recently shared in '+name(country):'Recently shared dreams'));
-        }
-        for(const item of r.items)fragment.append(row(item.title,name(item.country)+' · '+formatDate.format(new Date(item.publishedAt)),'›',b=>preview(item.id,b)));
-        more=r.more;offset+=r.items.length;
-      }while(more&&offset<restore);
-      if(more)fragment.append(button('Load more dreams',()=>render(offset+12,panel.scrollTop)));
-    }catch{if(seq===version)unavailable();return;}
+    if(!country)fragment.append(ranking(data.countries.slice(0,5)),el('h2','Recently shared','dm-latest'));
+    if(!refresh){panel.replaceChildren(el('p','Loading dreams…'));offset=0;}
+    return feed(fragment,seq,restore,scroll);
   }
-  panel.replaceChildren(fragment);panel.scrollTop=scroll;
+  offset=0;panel.replaceChildren(fragment);panel.scrollTop=scroll;
+}
+function showMapControls(hasShares){
+  for(const selector of ['.dm-stats','.dm-key'])document.querySelector(selector).hidden=!hasShares;
+  get('hint').hidden=hasShares||!data||!!attempt;
+  updateDirectory();
 }
 async function load(mode=''){
   const seq=++request;
@@ -189,14 +255,14 @@ async function load(mode=''){
     showMapControls(data.total>0);
     get('total').textContent=data.total.toLocaleString('en');
     get('places').textContent=data.countries.length;
-    get('updated').textContent='Updated '+new Date(data.updatedAt).toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'});
+    get('new').textContent=data.recentCount?.toLocaleString('en')??'–';
     earth?.update(data.countries);
     const restore=mode==='?load=1'?saved:null;
     if(previewId)preview(previewId,opener,true);
-    if(!panel.hidden)await render(restore?.offset||Math.min(offset,60),restore?.scroll||panel.scrollTop);
+    await render(restore?.offset||offset,restore?.scroll??panel.scrollTop,true);
   }catch{if(seq===request){
     data=null;version++;earth?.update([]);close();showMapControls(false);unavailable();
-    get('total').textContent=get('places').textContent='–';get('updated').textContent='';
+    get('total').textContent=get('places').textContent='–';get('new').textContent='–';
   }}
 }
 function fallback() {
@@ -204,7 +270,7 @@ function fallback() {
   get('hint').hidden=true;
   const status=document.getElementById('map-status');
   status.hidden=false;
-  status.replaceChildren(el('p',"The globe couldn't load. You can still browse shared dreams by country."),button('Browse countries',()=>changeTab(false)));
+  status.replaceChildren(el('p',"The globe couldn't load. You can still browse shared dreams by country."),link('#dm-directory','Browse countries'));
   api('map/summary?fallback=1').catch(()=>{});
 }
 load('?load=1');

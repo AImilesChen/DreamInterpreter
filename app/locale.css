@@ -1,0 +1,32 @@
+html[lang="zh-Hans"] {
+  --display: Georgia, "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei", serif;
+  font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+header:has(> .language-picker) > .brand { margin-inline-end:auto; }
+header:has(> .language-picker) > .button { margin-inline-start:auto; }
+.language-picker { position:relative; flex:none; margin:0; border:0; }
+.language-picker summary { cursor:pointer; list-style:none; gap:5px; padding:9px 8px; border-radius:10px; }
+.language-picker summary::after { content:' ▾'; }
+.language-picker div {
+  position:absolute; z-index:30; inset:calc(100% + 6px) 0 auto auto;
+  min-width:128px; padding:6px; background:#14263f; border:1px solid #536c8b; border-radius:12px;
+}
+.language-picker div a { display:block; padding:8px; white-space:nowrap; }
+.language-picker div a[aria-current] { color:#ffe4ad; }
+@media(max-width:720px) {
+  .language-picker summary { font-size:13px; padding-inline:4px; }
+}
+@media(max-width:950px) {
+  html[lang="zh-Hans"] header nav,html[lang="zh-Hans"] header>.button { display:none; }
+  html[lang="zh-Hans"] header #menu { display:block; border:0; }
+  html[lang="zh-Hans"] header #menu[open]>div {
+    position:absolute; right:4%; top:96%; min-width:190px; padding:12px 18px;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  }
+  html[lang="zh-Hans"] header #menu a { display:flex; }
+}
+
+:lang(zh-Hans) .flight-cards h3 { font:inherit;margin:0 }
+html[lang="zh-Hans"] .flight-copy h1 {line-height:1.18;text-wrap:balance}
+html[lang="zh-Hans"] :is(.flight,.dream-topic,.dictionary-home,.home-content) p {line-height:1.8}
+html[lang="zh-Hans"] .flight-scenes > div > article {display:contents}

@@ -1,5 +1,7 @@
+import {symbolNames} from './chinese-symbols.js';
 import {element,link} from './dom.js';
-import {lookup,dictionaryPath,pageSize} from './symbol-search.js';
+import {lookup,lookupChinese,dictionaryPath,pageSize} from './symbol-search.js';
+import {pageLocale,translatedPath} from './locale.js';
 
 let catalog;
 export function loadDictionary(){
@@ -24,6 +26,7 @@ function icon(name){
 export function setupDictionary(select){
   const form=select('#lookup');
   if(!form)return;
+  const zh=pageLocale()==='zh';
   const input=select('#symbol');
   const output=select('#matches');
   const explore=select('[data-dictionary-explore]');
@@ -60,27 +63,32 @@ export function setupDictionary(select){
     }
     const current=++revision;
     if(explore)explore.hidden=true;
-    output.replaceChildren(element('p','Searching the dictionary…'));
+    output.replaceChildren(element('p',zh?'正在搜索词典…':'Searching the dictionary…'));
     let items;
     try{
       items=await loadDictionary();
     }catch{
       if(current!==revision)return;
-      output.replaceChildren(element('p','We couldn’t load the dictionary.'),
+      output.replaceChildren(element('p',zh?'词典暂时无法加载。':'We couldn’t load the dictionary.'),
         button('Try again',()=>search(page,true)),link(dictionaryPath+'?page=1#matches','Browse all symbols','button'),
         button('Clear search',reset,'clear-symbol'));
       return;
     }
     if(current!==revision)return;
-    const matches=lookup(items,query);
+    const matches=(zh?lookupChinese:lookup)(items,query);
     const note=element('div','','note');
-    const message=element('div',matches.length?(query?'Results for “'+query+'”':'All symbols')+' · '+matches.length
-      :'No symbols match “'+query+'”. Try a shorter word, like “water” or “house”.');
+    const message=element('div',zh
+      ? (matches.length?'找到 '+matches.length+' 个词条':'没有找到「'+query+'」。试试更短的词，比如「水」或「房子」。')
+      : matches.length?(query?'Results for “'+query+'”':'All symbols')+' · '+matches.length
+        :'No symbols match “'+query+'”. Try a shorter word, like “water” or “house”.');
     message.append(' ',button('Clear search',reset,'clear-symbol'));
     note.append(icon('moon'),message);
     const list=element('div','','listing');
-    for(const {slug,title} of matches.slice((page-1)*pageSize,page*pageSize)){
-      const item=link(dictionaryPath+'/'+slug,title+' Dream Meaning');
+    for(const {slug,title,path:topicPath} of matches.slice((page-1)*pageSize,page*pageSize)){
+      const path=topicPath||dictionaryPath+'/'+slug;
+      const english=translatedPath(path)===path;
+      const label=zh ? '梦见'+(symbolNames[slug]||title)+(english?' · 英文版':'') : title+' Dream Meaning';
+      const item=link(path,label);
       item.append(icon('arrow-up-right'));
       list.append(item);
     }
@@ -88,9 +96,9 @@ export function setupDictionary(select){
     const pages=Math.ceil(matches.length/pageSize);
     if(pages>1){
       const actions=element('div','','row symbol-pages');
-      if(page>1)actions.append(button('Previous',()=>search(page-1,true)));
-      actions.append(element('span','Page '+page+' of '+pages));
-      if(page<pages)actions.append(button('Next',()=>search(page+1,true)));
+      if(page>1)actions.append(button(zh?'上一页':'Previous',()=>search(page-1,true)));
+      actions.append(element('span',zh?'第 '+page+' / '+pages+' 页':'Page '+page+' of '+pages));
+      if(page<pages)actions.append(button(zh?'下一页':'Next',()=>search(page+1,true)));
       output.append(actions);
     }
     if(focus){
@@ -104,5 +112,6 @@ export function setupDictionary(select){
     if(!event.persisted && input.value.trim())search();
     else if(!input.value.trim() && explore?.hidden)restore();
   });
+  if(zh && !input.value) input.value=(new URLSearchParams(location.search).get('q')||'').slice(0,100);
   if(input.value.trim())search();
 }

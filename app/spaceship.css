@@ -41,6 +41,14 @@
 .flight-scenes>div+div {border-left:1px solid var(--line);padding-left:28px}
 .flight-scenes h3 {font-size:23px;color:var(--moon);margin:0 0 12px}
 .flight-scenes p {font-size:16px;margin:0;color:var(--soft)}
+.flight .scene-question {
+  margin:clamp(24px,3vw,38px) 0 0;padding:4px 0 4px 18px;border-left:2px solid var(--moon);
+  font-size:clamp(16px,1.5vw,18px);line-height:1.8;text-wrap:pretty
+}
+.flight .scene-question a {
+  color:var(--moon);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px
+}
+.flight .scene-question a:focus-visible {outline:2px solid var(--moon);outline-offset:3px}
 .flight #dreams {padding:42px 0}
 .flight-cards {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .flight-cards a {text-decoration:none;color:var(--ink);min-width:0}

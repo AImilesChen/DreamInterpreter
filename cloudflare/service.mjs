@@ -139,13 +139,16 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const used = quota.unlimited ? 0 : (await db.one('SELECT count(*) AS n FROM interpretations WHERE '+filter.sql,...filter.args)).n;
     const images=art ? await art.balance(identity) : null;
     const previewEnabled=production && Boolean(stripe) && Boolean(identity.account) && quota.limit===1 && used>0;
-    const preview=(previewEnabled||quota.unlimited) && await db.one(`SELECT id,expires_at,status FROM interpretations WHERE quota_key LIKE 'preview:%'
-      AND account_id=? AND status IN ('processing','ready') ORDER BY created_at DESC LIMIT 1`,identity.account.id);
+    // An expired quota marker can block a new generation, but must never displace a readable preview.
+    const preview=identity.account && await db.one(`SELECT id,status,
+      (status='ready' AND output IS NOT NULL AND (expires_at IS NULL OR expires_at>?)) AS readable
+      FROM interpretations WHERE quota_key LIKE 'preview:%' AND account_id=? AND status IN ('processing','ready')
+      ORDER BY readable DESC,created_at DESC LIMIT 1`,time,identity.account.id);
     const previewAvailable=previewEnabled&&!preview;
     const trialAvailable=stripe && (!identity.account || await eligibleForAnnualTrial(db,identity.account.id));
     const offers=trialAvailable ? {...plans,annual:{...plans.annual,trialDays:annualTrialDays}} : plans;
     return {mode:local?'local':production?'production':'preview',account:identity.account,characterLimit,
-      previewAvailable,previewPending:preview?.status==='processing',previewId:preview?.status==='ready'&&preview.expires_at>time?preview.id:null,imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
+      previewAvailable,previewPending:preview?.status==='processing',previewId:preview?.readable?preview.id:null,imageAllowance:images,canReviewArt:gallery?.canReview(identity)===true,portalAvailable:Boolean(stripe?.portalAvailable),
       galleryQueue:gallery?.canReview(identity)?await gallery.counts(identity):undefined,
       agreementVersion,currency:'USD',plans:offers,membership:membershipView(plan),
       allowance:quota.unlimited ? {unlimited:true,remaining:null,limit:null,resetsAt:null}
@@ -185,7 +188,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const account = identity.account?.id || null;
     assert(model,503,'ai_unavailable','Dream interpretation is currently unavailable.');
     if (production) {
-      assert(payload.consent===true,400,'consent_required','Confirm your age and agree to AI processing before submitting.');
+      assert(payload.consent===true,400,'consent_required','Review AI processing before submitting your dream.');
       // An older open tab can outlive the signed-in session that supplied its consent.
       if (payload.consentAccount !== undefined) {
         assert(payload.consentAccount===account,409,'consent_account_changed',
@@ -204,6 +207,9 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       assert(stripe && quota.limit===1,409,'preview_changed','Your reading options have changed. Refresh before submitting again.');
     }
     const preview=production && payload.preview===true;
+    // A per-reading choice is separate from AI consent and the journal-wide preference.
+    const retention=production && account && !entry && payload.consentAccount===account
+      && typeof payload.keepReading==='boolean' ? payload.keepReading : undefined;
     const filter = quotaFilter(identity);
     if(preview){
       accountId(identity);
@@ -258,26 +264,28 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     await db.batch([
       expireProcessing(now()),
-      [`UPDATE interpretations SET status='ready',output=?,model=?,usage=? WHERE id=? AND status='processing'`,
-        JSON.stringify(output.result),output.model,output.usage?JSON.stringify(output.usage):null,id],
+      [`UPDATE interpretations SET status='ready',output=?,model=?,usage=?,
+        expires_at=CASE WHEN ?=1 THEN NULL ELSE expires_at END WHERE id=? AND status='processing'`,
+        JSON.stringify(output.result),output.model,output.usage?JSON.stringify(output.usage):null,Number(preview && retention===true),id],
       [`UPDATE interpretations SET saved_entry_id=?,expires_at=NULL WHERE id=? AND status='ready'
         AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,entry,id,entry,account],
-      ...(!entry && !preview && account ? autoSaveStatements(id,account) : []),
+      ...(!entry && !preview && account && retention!==false ? autoSaveStatements(id,account,false,retention===true) : []),
     ]);
     const result = await db.one('SELECT * FROM interpretations WHERE id=?',id);
     return resultView(result,identity);
   }
 
   // Save alongside the final reading, only for users who opted in before submission or unlock.
-  function autoSaveStatements(id,owner,unlock=false) {
+  function autoSaveStatements(id,owner,unlock=false,keep=false) {
     return [
       [`INSERT OR IGNORE INTO journal(id,account_id,title,description,updated_at)
         SELECT i.id,i.account_id,substr(coalesce(json_extract(i.output,'$.title'),''),1,120),i.dream,i.created_at
-        FROM interpretations i JOIN journal_preferences p ON p.account_id=i.account_id
+        FROM interpretations i LEFT JOIN journal_preferences p ON p.account_id=i.account_id
         WHERE i.id=? AND i.account_id=? AND i.status='ready' AND i.output IS NOT NULL
         AND i.source_entry_id IS NULL AND i.saved_entry_id IS NULL AND i.dream<>''
         AND (i.quota_key LIKE 'free:%' OR i.quota_key LIKE 'member:%')
-        AND (?=1 OR p.enabled_at<=i.created_at)`,id,owner,Number(unlock)],
+        AND (?=1 OR (?=1 AND i.expires_at IS NULL)
+          OR (p.account_id IS NOT NULL AND (?=1 OR p.enabled_at<=i.created_at)))`,id,owner,Number(keep),Number(unlock),Number(unlock)],
       [`UPDATE interpretations SET saved_entry_id=id,expires_at=NULL
         WHERE id=? AND account_id=? AND saved_entry_id IS NULL AND status='ready' AND quota_key NOT LIKE 'preview:%'
         AND EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=?)`,id,owner,id,owner],
@@ -410,6 +418,14 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     });
     return {owner,items,next:rows.length>size?items.at(-1).id:null};
   }
+  async function keepPreview(identity,id) {
+    const owner=accountId(identity);
+    const changed=await db.exec(`UPDATE interpretations SET expires_at=NULL
+      WHERE id=? AND account_id=? AND quota_key LIKE 'preview:%' AND status='ready'
+      AND output IS NOT NULL AND dream<>'' AND (expires_at IS NULL OR expires_at>?)`,key(id),owner,now());
+    assert(changed,404,'result_unavailable','This preview is unavailable.');
+    return {kept:true};
+  }
   async function deleteReading(identity,id) {
     const owner=accountId(identity);
     const row=await find(identity,id);
@@ -418,7 +434,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const time=now();
     const cleared=await db.batch([
       [`UPDATE interpretations SET dream='',output=NULL,expires_at=? WHERE id=? AND account_id=? AND saved_entry_id IS NULL
-        AND status='ready' AND expires_at>? AND NOT EXISTS (SELECT 1 FROM interpretations WHERE client_key LIKE ? AND status='processing')`,
+        AND status='ready' AND (expires_at IS NULL OR expires_at>?) AND NOT EXISTS (SELECT 1 FROM interpretations WHERE client_key LIKE ? AND status='processing')`,
         time,id,owner,time,'finish:'+id+':%'],
       [`DELETE FROM guest_art WHERE reading_id=? AND EXISTS (SELECT 1 FROM interpretations WHERE id=? AND account_id=? AND output IS NULL)`,id,id,owner],
     ]);
@@ -444,7 +460,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const ticket=newId(),prefix='finish:'+id+':',today=Math.floor(time/day)*day;
     const reserved=await db.exec(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
       SELECT ?,?,?,?,?,'processing','',?,? WHERE EXISTS(SELECT 1 FROM interpretations WHERE id=? AND account_id=?
-      AND quota_key LIKE 'preview:%' AND status='ready' AND expires_at>?)
+      AND quota_key LIKE 'preview:%' AND status='ready' AND (expires_at IS NULL OR expires_at>?))
       AND NOT EXISTS(SELECT 1 FROM interpretations WHERE account_id=? AND client_key LIKE ? AND status='processing')
       AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)
       AND (?=0 OR ((SELECT count(*) FROM interpretations WHERE created_at>=?)<? AND
@@ -464,7 +480,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       // content-free preview marker, even if the membership subsequently ends.
       const updates=await db.batch([
         [`UPDATE interpretations SET quota_key=?,output=?,model=?,usage=? WHERE id=? AND account_id=? AND status='ready'
-          AND expires_at>? AND quota_key LIKE 'preview:%'
+          AND (expires_at IS NULL OR expires_at>?) AND quota_key LIKE 'preview:%'
           AND EXISTS(SELECT 1 FROM interpretations WHERE id=? AND status='processing')
           AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)`,
           quota.key,full?JSON.stringify(full.result):row.output,full?.model??row.model,
@@ -549,6 +565,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
   }
 
   return {journalTools:journalTools(db,accountId,now),art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,recentReadings,accountReadings,deleteReading,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
+    keepPreview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);

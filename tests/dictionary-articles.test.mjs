@@ -64,7 +64,9 @@ test('landscapes have individual readings and questions even without a gallery s
       prompts.add(prompt);
     }
     const $=render(slug,{});
-    assert.equal($('.flight-hero.text-only a[href="#scenes"]').length,1);
+    assert.equal($('.flight-hero a[href="#scenes"]').length,1,slug);
+    assert.equal($('.flight-hero.text-only').length,article.coverAlt?0:1,slug);
+    if(article.coverAlt)assert.equal($('.flight-cover img').attr('src'),'/dictionary-symbols/hero/'+slug+'.webp');
     assert.equal($('#dreams,.flight-art,[href="#dreams"]').length,0);
     assert.equal($('#details tbody tr').length,6);
   }
@@ -202,7 +204,9 @@ test('each new story links back to its symbol with a distinct reading and a prac
   const readings=new Set();
   for(const id of ids){
     const $=render(id);
-    assert.equal($('.flight-art').attr('href'),'/dream-art/'+id);
+    if(id==='jungle')assert.equal($('.flight-cover img').attr('src'),'/dictionary-symbols/hero/jungle.webp');
+    else assert.equal($('.flight-art').attr('href'),'/dream-art/'+id);
+    assert.equal($('#dreams .flight-cards a').attr('href'),'/dream-art/'+id);
     assert.equal($('#dreams .flight-cards a').length,1);
     const report=reports[id];
     assert.equal(report.reading.length,5);

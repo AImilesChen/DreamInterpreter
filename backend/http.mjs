@@ -3,6 +3,7 @@ import {ApiError, assert} from './policy.mjs';
 const visitorCookie = 'dream_visitor';
 const sessionCookie = 'dream_session';
 const googleCookie = '__Host-dream_google';
+const googleLocaleCookie = '__Host-dream_google_locale';
 const methods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
 function cookieValue(headers, name) {
   return headers.get('cookie')?.split(';').map(entry => entry.trim())
@@ -125,6 +126,11 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           const login=await google.start(identity.visitor);
           const response=reply({url:login.url});
           response.headers.append('Set-Cookie',cookie(googleCookie,login.flow,google.lifetimeSeconds,true));
+          if(request.headers.get('X-Dream-Locale')==='zh'){
+            response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'zh',google.lifetimeSeconds,true));
+          }else if(cookieValue(request.headers,googleLocaleCookie)){
+            response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'',0,true));
+          }
           return response;
         }
         case 'GET auth/google/callback': {
@@ -151,8 +157,10 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           // A stale callback must not erase a newer flow started in another tab.
           if (['success','cancelled','expired','exchange'].includes(outcome)) {
             response.headers.append('Set-Cookie',cookie(googleCookie,'',0,true));
+            if(cookieValue(request.headers,googleLocaleCookie))response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'',0,true));
           }
-          response.headers.set('Location','/account?google='+outcome);
+          const prefix=cookieValue(request.headers,googleLocaleCookie)==='zh'?'/zh':'';
+          response.headers.set('Location',prefix+'/account?google='+outcome);
           return response;
         }
         case 'GET session': return reply(await service.status(identity));
@@ -187,7 +195,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         case 'POST billing/cancel': return reply(await billing.cancel(identity,body.expectedSubscription));
         case 'POST billing/portal': {
           assert(billing?.portal,404,'portal_unavailable','Billing management is unavailable.');
-          return reply(await billing.portal(identity));
+          return reply(await billing.portal(identity,request.headers.get('X-Dream-Locale')==='zh'?'zh':'en'));
         }
         case 'POST support': return reply(await service.support(identity, body), 201);
         case 'GET staff/summary': return reply(await service.workspace.summary(identity));
@@ -202,6 +210,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         if (method === 'GET' && id === 'by-key' && operation) return reply(await service.getRequestResult(identity, operation));
         if (method === 'GET' && !operation) return reply(await service.getResult(identity, id));
         if(method==='POST' && operation==='unlock' && service.unlock)return reply(await service.unlock(identity,id,body));
+        if(method==='POST' && operation==='keep-preview' && service.keepPreview)return reply(await service.keepPreview(identity,id));
         if(method==='DELETE' && !operation && service.deleteReading){await service.deleteReading(identity,id);return reply({deleted:true});}
         if (method === 'POST' && operation === 'save') return reply(await service.saveResult(identity, id));
       }

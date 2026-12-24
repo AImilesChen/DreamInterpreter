@@ -237,6 +237,11 @@ test('Dream Map publishes a country-level snapshot, protects the journal and ret
   assert.deepEqual(Object.keys(row).sort(),['country','hasArt','id','likes','publishedAt','title']);
   assert.equal(row.hasArt,0);
   assert.equal((await m.summary(mapQuery())).countries[0].id,id);
+  const feed=await m.dreams(mapQuery('country=CA'));
+  assert.equal(feed.items[0].storyExcerpt,p.story);
+  assert.equal(feed.items[0].readingExcerpt,null);
+  assert.doesNotMatch(JSON.stringify(feed),/Unpublished|Never public|latitude|Hidden/);
+  assert.equal((await m.dreams(mapQuery('country=US'))).items.length,0);
   assert.equal((await g.browse(mapQuery())).items.length,0);
   const detail=await g.detail(anon,id);
   assert.equal(detail.story,p.story);
@@ -245,11 +250,19 @@ test('Dream Map publishes a country-level snapshot, protects the journal and ret
   await assert.rejects(g.extend(a,id,{destination:'gallery',consent:true}),{status:400});
   await assert.rejects(g.withdraw(b,id,'map'),{status:404});
   await g.withdraw(a,id,'map');
+  assert.equal((await m.dreams(mapQuery())).items.length,0);
+  assert.equal((await m.summary(mapQuery())).recentCount,0);
   await assert.rejects(m.preview(id),{status:404});
   await assert.rejects(g.detail(anon,id),{status:404});
   clock+=90000000;
   const again=await g.submit(a,p);
   assert.equal((await m.preview(again.id)).publishedAt,first);
+  assert.equal((await m.summary(mapQuery())).recentCount,1);
+  clock=first+48*3600000;
+  const older=await m.summary(mapQuery());
+  assert.equal(older.recentCount,0);
+  assert.equal(older.countries[0].recentCount,0);
+  assert.equal(older.total,1);
   await s.deleteEntry(a,e.id);
   assert.equal((await m.summary(mapQuery())).total,0);
 });
@@ -313,11 +326,13 @@ test('Map counts reflect visible dreams only and anonymous listing never needs a
   const q=mapQuery('country=CA');
   for(let n=0;n<13;n++){
     const e=await s.writeEntry(a,null,{description:'A hidden memory.'});
-    await s.gallery.submit(a,{...storyPost(e),themes:n<2?['Freedom']:['Discovery']});
+    await s.gallery.submit(a,{...storyPost(e),story:'A quiet garden. '.repeat(12),themes:n<2?['Freedom']:['Discovery']});
     if(n===8)assert.equal((await s.map.dreams(q)).symbols,undefined);
   }
   const r=await s.map.dreams(q);
   assert.equal(r.more,true);assert.equal(r.items.length,12);
+  assert.ok(r.items.every(item=>item.storyExcerpt.length===160&&item.readingExcerpt===null));
+  assert.doesNotMatch(JSON.stringify(r),/hidden memory/);
   assert.equal((await s.map.dreams(mapQuery('country=CA&offset=12'))).items.length,1);
   assert.deepEqual(r.themes.map(t=>t.label),['Discovery']);
   assert.equal(r.symbols[0].n,13);
@@ -326,6 +341,7 @@ test('Map counts reflect visible dreams only and anonymous listing never needs a
   assert.equal(res.headers.get('set-cookie'),null);
   const summary=await res.json();
   assert.equal(summary.total,13);assert.equal(summary.countries[0].id,null);
+  assert.equal(summary.recentCount,13);
   assert.equal((await db.one('SELECT sum(loads) AS n FROM map_usage_daily')).n,1);
 });
 
@@ -823,14 +839,14 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   },()=>now);
   const {service,db,guest}=setup(t,{google,production:true,local:false,model:sampleInterpretation,now:()=>now});
   const handle=makeHandler({service,google,production:true,origin,secure:true});
-  const call=(path,cookie,post=false)=>handle(new Request(origin+'/api/'+path,{method:post?'POST':'GET',
-    headers:{cookie,origin,'Content-Type':'application/json'},body:post?'{}':undefined}),path.split('?')[0].split('/'));
+  const call=(path,cookie,post=false,locale)=>handle(new Request(origin+'/api/'+path,{method:post?'POST':'GET',
+    headers:{cookie,origin,'Content-Type':'application/json',...(locale?{'X-Dream-Locale':locale}:{})},body:post?'{}':undefined}),path.split('?')[0].split('/'));
   const person=await guest();
   const guestReading=await service.interpret(person,{...dream(),consent:true});
   const guestCookie='dream_visitor='+person.visitor;
   let cookies,callback;
-  async function start(visitor=guestCookie) {
-    const response=await call('auth/google/start',visitor,true);
+  async function start(visitor=guestCookie,locale) {
+    const response=await call('auth/google/start',visitor,true,locale);
     const {url}=await response.json();
     params=new URL(url).searchParams;
     assert.equal(new URL(url).origin,'https://accounts.google.com');
@@ -839,13 +855,13 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
     assert.ok(!url.includes(env.GOOGLE_CLIENT_SECRET));
     const cookie=response.headers.get('set-cookie');
     assert.match(cookie,/HttpOnly; SameSite=Lax; Max-Age=1800; Secure/);
-    cookies=visitor+'; '+cookie.split(';')[0];
+    cookies=visitor+'; '+response.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ');
     callback='auth/google/callback?state='+params.get('state')+'&code=mock';
   }
-  async function finish(expected='failed',path=callback,browser=cookies) {
+  async function finish(expected='failed',path=callback,browser=cookies,prefix='') {
     const response=await call(path,browser);
     assert.equal(response.status,303);
-    assert.equal(response.headers.get('location'),'/account?google='+expected);
+    assert.equal(response.headers.get('location'),prefix+'/account?google='+expected);
     const session=response.headers.getSetCookie().find(v=>v.startsWith('dream_session='));
     assert.equal(Boolean(session),expected==='success');
     return session?.split(';')[0];
@@ -855,6 +871,8 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   await finish('failed',callback+'&state=duplicate');
   await finish('failed',callback,cookies.replace(person.visitor,(await guest()).visitor));
   await finish('cancelled',callback.replace('code=mock','error=access_denied'));
+  await start(guestCookie,'zh');
+  await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'/zh');
   await start();
   now+=1801000;
   await finish('expired');
@@ -1299,6 +1317,94 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   assert.equal(requests.length,4);
 });
 
+test('A new session can reread a retained full report and locked preview without inference or new credits',async t=>{
+  let time=Date.now(),calls=0;
+  const model=async(text,{preview})=>{
+    calls++;
+    const output=sampleInterpretation(text);
+    output.result.title=preview?'Second dream':'First dream';
+    if(preview)output.result.stage='opening';
+    return output;
+  };
+  const {service,guest,login,db}=setup(t,{production:true,stripe:{},now:()=>time,model});
+  const owner=(await login(await guest())).identity;
+  const choice={consent:true,consentAccount:owner.account.id,keepReading:true};
+  const first=await service.interpret(owner,{...dream(),...choice});
+  time+=5000;
+  const payload={...dream(),dream:'A fictional lighthouse.',preview:true,...choice};
+  const preview=await service.interpret(owner,payload);
+  assert.equal(first.savedId,first.id);
+  assert.equal(first.expiresAt,null);
+  assert.equal(preview.savedId,null);
+  assert.equal(preview.expiresAt,null);
+  assert.equal((await service.interpret(owner,payload)).id,preview.id);
+  assert.equal((await service.journalTools.preferences(owner)).autoSave,false);
+  time+=100*86400000;
+  const back=(await login(await guest())).identity;
+  const other=(await login(await guest(),'other@example.test')).identity;
+  const offline=createD1Service(db,{production:true,now:()=>time});
+  assert.equal((await offline.status(back)).previewId,preview.id);
+  assert.equal((await offline.getResult(back,preview.id)).originalDream,payload.dream);
+  for(let i=0;i<3;i++){
+    assert.equal((await service.status(back)).previewId,preview.id);
+    assert.deepEqual((await service.recentReadings(back)).map(r=>r.id),[preview.id,first.id]);
+    const full=await service.getResult(back,first.id);
+    assert.equal(full.originalDream,dream().dream);
+    assert.deepEqual(full.result,first.result);
+    const saved=await service.getResult(back,preview.id);
+    assert.equal(saved.originalDream,payload.dream);
+    assert.equal(saved.locked,true);
+    assert.deepEqual(Object.keys(saved.result),['summary','symbols']);
+    assert.deepEqual(saved.result,preview.result);
+  }
+  await assert.rejects(service.getResult(other,preview.id),{status:404});
+  await assert.rejects(service.keepPreview(other,preview.id),{status:404});
+  await assert.rejects(service.saveResult(back,preview.id),{status:402});
+  await assert.rejects(service.unlock(back,preview.id,choice),{status:402});
+  await service.deleteReading(back,preview.id);
+  await assert.rejects(service.keepPreview(back,preview.id),{status:404});
+  assert.equal((await service.status(back)).previewId,null);
+  assert.deepEqual((await service.recentReadings(back)).map(r=>r.id),[first.id]);
+  await service.deleteEntry(back,first.id);
+  assert.deepEqual(await service.recentReadings(back),[]);
+  assert.equal((await service.status(back)).previewAvailable,false);
+  for(const preview of [false,true])await assert.rejects(service.interpret(back,{...dream(),...choice,preview}),{code:'free_used'});
+  assert.equal(calls,2);
+});
+
+test('A still-valid temporary preview can be retained, then completed once after subscribing',async t=>{
+  let time=Date.now(),calls=0;
+  const model=async(text,{preview,opening})=>{
+    calls++;
+    const fixture=sampleInterpretation(text);
+    if(preview)fixture.result.stage='opening';
+    if(opening)Object.assign(fixture.result,{version:2,chapters:[{heading:'The lake'}]});
+    return fixture;
+  };
+  const {db,guest,login,service}=setup(t,{production:true,stripe:{},now:()=>time,model});
+  const {identity,token}=await login(await guest());
+  const owner=identity.account.id,choice={consent:true,consentAccount:owner,keepReading:false};
+  const first=await service.interpret(identity,{...dream(),...choice});
+  const {id,expiresAt}=await service.interpret(identity,{...dream(),...choice,preview:true});
+  assert.equal(expiresAt,time+86400000);
+  const origin='https://example.test',handle=makeHandler({service,origin,production:true});
+  const keep=()=>handle(new Request(origin+'/api/interpretations/'+id+'/keep-preview',{method:'POST',body:'{}',
+    headers:{origin,'content-type':'application/json',cookie:'dream_visitor='+identity.visitor+'; dream_session='+token}}),['interpretations',id,'keep-preview']);
+  assert.equal((await keep()).status,200);
+  assert.equal((await keep()).status,200);
+  time=expiresAt+1000;
+  await assert.rejects(service.getResult(identity,first.id),{status:404});
+  assert.equal((await service.getResult(identity,id)).expiresAt,null);
+  assert.equal(calls,2);
+  await db.exec("INSERT INTO subscriptions VALUES (?,'local','sub_demo',NULL,'annual','active',1,?,?,?)",owner,time,time+90*86400000,time);
+  const opened=await service.unlock(identity,id,choice);
+  assert.equal(opened.savedId,id);
+  assert.equal(opened.locked,false);
+  assert.equal((await service.unlock(identity,id,choice)).savedId,id);
+  assert.equal((await service.status(identity)).previewId,null);
+  assert.equal(calls,3);
+});
+
 test('Deleted or expired dreams leave no readable content or additional free previews',async t=>{
   let time=Date.now();
   const {db,guest,login,service}=setup(t,{production:true,stripe:{},now:()=>time});
@@ -1335,6 +1441,7 @@ test('Signed-in history and deletion APIs respect retention, journal ownership a
   assert.ok(items.every(row=>!('originalDream' in row)&&!('result' in row)));
   assert.equal((await call(first.id,'DELETE')).status,409);
   time=second.expiresAt;
+  await assert.rejects(service.keepPreview(identity,second.id),{status:404});
   assert.equal((await call(second.id)).status,404);
   assert.equal((await service.status(identity)).previewAvailable,false);
   assert.equal((await service.status(identity)).previewId,null);

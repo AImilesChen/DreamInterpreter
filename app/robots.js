@@ -3,6 +3,6 @@ import {origin} from '../lib/routes.mjs';
 
 export default function robots() {
   return indexingEnabled
-    ? {rules: {userAgent: '*', allow: '/'}, sitemap: [origin + '/sitemap.xml', origin + '/dream-dictionary/sitemap.xml']}
+    ? {rules: {userAgent: '*', allow: '/'}, sitemap: ['/sitemap.xml','/dream-dictionary/sitemap.xml','/zh/sitemap.xml','/zh/dream-dictionary/sitemap.xml'].map(path=>origin+path)}
     : {rules: {userAgent: '*', disallow: '/'}};
 }

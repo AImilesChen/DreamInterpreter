@@ -1,20 +1,23 @@
+import {pageLocale} from './locale.js';
+import {translate} from './zh.js';
+
 export async function api(path, method = 'GET', data) {
   let response;
   try {
     response = await fetch('/api/' + path, {
       method, credentials: 'same-origin', cache: 'no-store',
       body: data === undefined ? undefined : JSON.stringify(data),
-      headers: data === undefined ? undefined : {'Content-Type': 'application/json'},
+      headers: data === undefined ? undefined : {'Content-Type': 'application/json', ...(pageLocale()==='zh'?{'X-Dream-Locale':'zh'}:{})},
       signal: AbortSignal.timeout(method === 'POST' && (path === 'interpretations'||path.endsWith('/unlock')) ? 95_000 : 15_000),
     });
   } catch {
-    const error = new Error('We could not reach the server. Check the status before trying again.');
+    const error = new Error(pageLocale()==='zh'?'暂时无法连接服务器，请先查看进度。':'We could not reach the server. Check the status before trying again.');
     error.code = 'network';
     throw error;
   }
   const output = await response.json();
   if (!response.ok) {
-    const error = new Error(output.message || 'This action is temporarily unavailable.');
+    const error = new Error(translate(output.message || 'This action is temporarily unavailable.'));
     error.code = output.code;
     error.status = response.status;
     throw error;

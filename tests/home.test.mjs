@@ -5,7 +5,111 @@ import {load} from 'cheerio';
 import {prepareHome} from '../scripts/home.mjs';
 import {preparePublicScreen} from '../scripts/public-screens.mjs';
 import {bySlug} from '../backend/dictionary.mjs';
+import {homeMetadata,homeSchema} from '../lib/home-seo.mjs';
+import {themes} from '../content/dictionary-themes.mjs';
+import {scenarios} from '../content/dream-scenarios.mjs';
+import {reports} from '../content/dream-reports.mjs';
 import {readingConsent} from '../public/frontend/reading-consent.js';
+import {connectEditor,connectResult,resolveReading} from '../public/frontend/integration-reading.js';
+import {readHistory,showPreviousReadings} from '../public/frontend/reading-offer.js';
+
+test('Returning home reads only GET resources and keeps a report when the other request fails',async t=>{
+  const previous=globalThis.fetch,calls=[];
+  t.after(()=>{globalThis.fetch=previous;});
+  const items=[{id:'preview',locked:true},{id:'first',locked:false}];
+  let failing='',status=503;
+  globalThis.fetch=async(path,options)=>{
+    calls.push([options.method,options.cache,path]);
+    const id=path.split('/').at(-1);
+    if(id===failing)return Response.json({message:'Not available'},{status});
+    return Response.json(id==='recent'?{items}:items.find(item=>item.id===id));
+  };
+  const both=await readHistory('preview');
+  assert.equal(both.full.id,'first');
+  assert.equal(both.current.id,'preview');
+  assert.equal((await readHistory(null)).current.id,'preview');
+  failing='recent';
+  assert.equal((await readHistory('preview')).current.id,'preview');
+  failing='preview';
+  const partial=await readHistory('preview');
+  assert.equal(partial.incomplete,true);
+  assert.equal(partial.full.id,'first');
+  status=404;
+  const expired=await readHistory('preview');
+  assert.equal(expired.incomplete,false);
+  assert.equal(expired.full.id,'first');
+  failing='obsolete';
+  assert.equal((await readHistory('obsolete')).current.id,'preview');
+  assert.ok(calls.every(([method,cache,path])=>method==='GET' && cache==='no-store' &&
+    ['/api/interpretations/recent','/api/interpretations/first','/api/interpretations/preview','/api/interpretations/obsolete'].includes(path)));
+});
+
+test('Returning readers see the entire second dream and both preview sections before the offer, even without a status pointer',async t=>{
+  const node=()=>({
+    children:[],classList:{add(){}},setAttribute(){},addEventListener(){},
+    append(...items){this.children.push(...items);},
+    replaceChildren(...items){this.children=items;},
+    get firstChild(){return this.children[0]??{textContent:this.textContent};},
+    get childElementCount(){return this.children.length;},
+    flatten(){return [this,...this.children.flatMap(n=>typeof n==='string'?[]:n.flatten())];},
+  });
+  const dream=Array.from({length:30},(_,i)=>'Dream paragraph '+i).join('\n\n');
+  const item={id:'second',locked:true,status:'ready',originalDream:dream,title:'My second dream',
+    result:{summary:'My summary',symbols:'My symbols'}};
+  let items=[item];
+  const calls=[];
+  const fetch=async(path,{method})=>{
+    calls.push([method,path]);
+    return Response.json(path.endsWith('/recent')?{items}:item);
+  };
+  for(const [key,value] of Object.entries({document:{createElement:node},sessionStorage:{getItem:()=>null},localStorage:{getItem:()=>null},fetch})){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
+  }
+  const state={account:{id:'reader'},allowance:{remaining:0,limit:1},services:{stripe:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
+  async function render(){
+    const container=node();
+    await showPreviousReadings(container,{state,url:id=>'/'+id},node(),true);
+    return container.flatten();
+  }
+  const first=await render();
+  assert.equal(first.find(n=>n.textContent===dream).className,'source-words expanded');
+  const lines=first.map(n=>n.textContent);
+  assert.equal(lines.includes('Show full dream'),false);
+  const positions=[dream,'My summary','My symbols','Read the rest of your dream'].map(s=>lines.indexOf(s));
+  assert.ok(positions.every((p,i)=>p>=0 && (!i||p>positions[i-1])));
+  // A map preference must not open a modal over the newly generated preview.
+  const report=node(),dialogs=[];
+  document.querySelector=s=>s==='main'?report:null;
+  document.createElement=tag=>{
+    if(tag==='dialog')dialogs.push(tag);
+    return node();
+  };
+  sessionStorage.getItem=key=>['dreamintegration.result','dreamintegration.mapShareReading'].includes(key)?item.id:null;
+  const previousLocation=Object.getOwnPropertyDescriptor(globalThis,'location');
+  Object.defineProperty(globalThis,'location',{value:{hash:''},configurable:true});
+  t.after(()=>{if(previousLocation)Object.defineProperty(globalThis,'location',previousLocation);else delete globalThis.location;});
+  await connectResult({id:'result',state:{...state,services:{stripe:true,map:true}},query:new URLSearchParams(),url:id=>'/'+id});
+  assert.deepEqual(dialogs,[]);
+  const reportText=report.flatten().map(n=>n.textContent);
+  assert.ok(reportText.includes('My summary'));
+  assert.ok(reportText.includes('Share dream text on Dream Map'));
+  sessionStorage.getItem=()=>null;
+  state.services.stripe=false;
+  assert.ok((await render()).some(n=>n.textContent==='My symbols'));
+  state.services.stripe=true;
+  state.allowance={unlimited:true,limit:null,remaining:null};
+  const member=await render();
+  assert.ok(member.some(n=>n.textContent==='Finish reading'));
+  assert.ok(!member.some(n=>n.className==='reading-offer'));
+  state.allowance={remaining:0,limit:1};
+  items=[];
+  const empty=await render();
+  assert.ok(empty.some(n=>n.className==='empty-readings'));
+  assert.ok(!empty.some(n=>n.className==='reading-offer'));
+  assert.ok(calls.every(([method])=>method==='GET'));
+});
 
 
 function home(enabled=true){
@@ -15,23 +119,43 @@ function home(enabled=true){
   preparePublicScreen($,'home',routes,{
     DREAM_AI_ENABLED:'1',DREAM_GOOGLE_ENABLED:'1',DREAM_ART_ENABLED:'1',DREAM_CHECKOUT_ENABLED:enabled?'1':'0'
   });
-  prepareHome($,routes,{map:enabled,checkout:enabled});
+  const images=Object.fromEntries(['window','teeth','maze','reef'].map(id=>[id,{src:'/'+id+'.webp',thumb:'/'+id+'-small.webp'}]));
+  prepareHome($,routes,{map:enabled,checkout:enabled,images});
   return $;
 }
 
-test('Home explains the free preview before the form and keeps affirmative consent',()=>{
+test('Home keeps the original heading, introduction and editor with a simplified toolbar',()=>{
   const $=home();
-  assert.equal($('#interpret').prev().find('.notice').length,1);
-  assert.match($('.notice').text(),/Google sign-in/);
-  assert.match($('.dream-privacy').text(),/unless you share/);
-  assert.equal($('#interpret input[type=checkbox]').length,0);
+  assert.match($('.home-hero .center .notice').text(),/Free dictionary preview/);
+  assert.equal($('.home-hero h1').text(),'AI Dream Interpreter');
+  assert.equal($('.home-hero h1 i').text(),'Dream');
+  assert.equal($('.home-hero .subtitle').text(),'Explore what your dream might mean, from its symbols to how it felt.');
+  assert.equal($('#dream').attr('placeholder'),'I dreamed I was waiting for a train, but the platform kept changing…');
+  assert.equal($('#interpret').next().text(),'Try it free. Only you can see your dream unless you share it.');
+  assert.equal($('.home-hero #example').length,0);
+  assert.equal($('#interpret label[for=dream]:not([hidden])').text(),'Your dream');
+  assert.equal($('#interpret .tools').children().length,2);
+  assert.equal($('#interpret #share-on-map[type=checkbox]:not([checked])').length,1);
+  assert.equal(home(false)('#share-on-map').length,0);
   assert.equal($('dialog#deepseek-consent').length,0);
-  assert.equal($('#deepseek-consent[hidden]').next('[type=submit]:not([aria-describedby])').length,1);
-  assert.match($('.ai-consent').text(),/18\+.*agree/);
-  assert.match($('.ai-consent').text(),/DeepSeek in China/);
-  assert.equal($('.ai-consent a').attr('href'),'/privacy-policy');
+  assert.equal($('#hint #deepseek-consent[hidden]').length,1);
+  assert.doesNotMatch($('#interpret').text(),/18\+|18 or older|Agree &/);
+  assert.equal($('.ai-consent').text(),'AI processing & privacy');
+  assert.doesNotMatch($('#interpret').text(),/DeepSeek|By submitting/);
+  assert.equal($('#hint a[href="/privacy-policy#s1"]').length,1);
+  assert.equal($('footer a[data-target="privacy"]').length,1);
+  assert.equal($('#hint .dream-tip').text(),'Skip names and sensitive details.');
   assert.equal($('#interpret [type=submit]').text(),'Preview dream');
   assert.equal($('.home-sample a').attr('href'),'/dream-interpretation?view=result&example=train');
+});
+
+test('Privacy policy explains age, AI processing and withdrawal without a second submit',()=>{
+  const $=load(readFileSync(new URL('../docs/design/screens/privacy.html',import.meta.url),'utf8'));
+  preparePublicScreen($,'privacy',{privacy:{path:'/privacy-policy'}},{DREAM_AI_ENABLED:'1',DREAM_GOOGLE_ENABLED:'1'});
+  assert.match($('#s1').next().text(),/DeepSeek in China/);
+  assert.match($('article').text(),/18 or older/);
+  assert.match($('article').text(),/Account → Privacy & AI consent/);
+  assert.doesNotMatch($('article').text(),/use the Agree button/);
 });
 
 test('Public lookup is separate from interpretation and leads to published articles',()=>{
@@ -39,7 +163,10 @@ test('Public lookup is separate from interpretation and leads to published artic
   assert.equal($('#interpret #symbol, #lookup #dream, #lookup input[name]').length,0);
   assert.equal($('#lookup #symbol').length,1);
   assert.equal($('#matches .symbol-links a').length,12);
-  for(const a of $('.symbol-links a')) assert.ok(bySlug.has($(a).attr('href').split('/').at(-1)));
+  for(const a of $('.symbol-links a')){
+    const path=$(a).attr('href');
+    assert.ok(bySlug.has(path.split('/').at(-1))||scenarios.some(s=>s.path===path)||themes.some(t=>'/dream-themes/'+t.slug===path));
+  }
   assert.equal($('.home-content > section img.home-painting[loading=lazy]').length,3);
   assert.equal($('.home-map a[href="/dream-map"]').length,1);
   assert.equal($('.home-content details a[href="/subscription"]').length,1);
@@ -47,55 +174,210 @@ test('Public lookup is separate from interpretation and leads to published artic
   assert.equal(limited('.home-map,.home-content a[href="/subscription"]').length,0);
 });
 
-test('Consent follows an explicit submission, isolates accounts and persists only for signed-in readers',t=>{
+test('Public home includes linked stories, all topics, useful questions and a canonical, anonymous schema',()=>{
+  const $=home();
+  assert.equal($('h1').length,1);
+  assert.equal($('.case-grid article').length,3);
+  for(const link of $('.case-grid .home-link'))assert.ok(reports[$(link).attr('href').split('/').at(-1)]);
+  for(const s of scenarios)assert.equal($('.scene-grid a[href="'+s.path+'"]').length,1);
+  for(const t of themes)assert.equal($('.theme-grid a[href="/dream-themes/'+t.slug+'"]').length,1);
+  assert.equal($('.home-faq details').length,15);
+  assert.equal($('.home-finish a').attr('href'),'#interpret');
+  assert.equal($('#interpret').length,1);
+  assert.equal($('.home-content img:not([loading=lazy]):not(.ico)').length,0);
+  assert.doesNotMatch($('.home-content').text(),/undefined|letting it expire/);
+  const [site,page,app]=JSON.parse(homeSchema())['@graph'];
+  assert.equal(page.name,homeMetadata.title);
+  assert.equal(page.isPartOf['@id'],site['@id']);
+  assert.equal(page.mainEntity['@id'],app['@id']);
+  assert.equal(app.offers.price,0);
+  assert.ok(!app.aggregateRating);
+});
+
+test('One click sends a reading or preview, preserving consent isolation and withdrawal',t=>{
   const storage=()=>{
     const values=new Map();
     return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
   };
   globalThis.localStorage=storage();
   globalThis.sessionStorage=storage();
-  globalThis.document={createElement:()=>({})};
+  globalThis.document={createElement:()=>({append(child){this.firstChild??=child;this.lastChild=child;}})};
   const listeners=[];
   globalThis.window={addEventListener(type,fn){if(type==='storage')listeners.push(fn);}};
   t.after(()=>{delete globalThis.document;delete globalThis.sessionStorage;delete globalThis.localStorage;delete globalThis.window;});
-  function mount(id,preview=true){
-    let withdraw;
+  function mount(id,preview=true,offerSave=false){
+    let withdraw,retention;
     const submit={lastChild:{},setAttribute(){},removeAttribute(){}};
-    const notice={id:'deepseek-consent',querySelector:()=>({})};
-    const controls={'#status':{},'[type=submit]':submit,'.dream-privacy':{append:b=>{withdraw=b;}}};
-    const consent=readingConsent(notice,{querySelector:s=>controls[s],hasAttribute:()=>false},id?{id}:null,preview);
+    const notice={id:'deepseek-consent',querySelector:()=>({}),focus(){this.focused=true;}};
+    const controls={'#status':{before:r=>{retention=r;}},'#hint':{append:b=>{withdraw=b;}},'[type=submit]':submit};
+    const consent=readingConsent(notice,{querySelector:s=>controls[s],hasAttribute:()=>false},id?{id}:null,preview,offerSave);
     consent.render();
-    return {consent,notice,submit,withdraw};
+    return {consent,notice,submit,withdraw,retention};
   }
   const first=mount('a');
-  assert.equal(first.submit.lastChild.textContent,'Agree & preview');
+  assert.equal(first.submit.lastChild.textContent,'Interpret dream');
   assert.equal(first.notice.hidden,false);
   assert.equal(first.consent.confirm(null),false);
+  first.submit.disabled=true;
+  assert.equal(first.consent.confirm(first.submit),false);
+  first.submit.disabled=false;
+  assert.equal(globalThis.localStorage.getItem('dreamintegration.aiConsent.v2.a'),null);
   assert.equal(first.consent.confirm(first.submit),true);
   globalThis.sessionStorage=storage();
   const back=mount('a');
   assert.equal(back.notice.hidden,true);
-  assert.equal(back.submit.lastChild.textContent,'Preview dream');
-  assert.equal(mount('b',false).submit.lastChild.textContent,'Agree & interpret');
+  assert.equal(back.submit.lastChild.textContent,'Interpret dream');
+  assert.equal(mount('b',false).submit.lastChild.textContent,'Interpret dream');
   const otherTab=mount('a');
   const syncedTab=mount('a');
-  back.withdraw.onclick();
+  assert.equal(back.withdraw,undefined);
+  globalThis.localStorage.removeItem('dreamintegration.aiConsent.v2.a');
+  for(const onStorage of listeners.slice(0,2))onStorage({key:'dreamintegration.aiConsent.v2.a'});
   assert.equal(back.notice.hidden,false);
+  // If a different tab revoked consent before the storage event reached us,
+  // the stale submit must redisplay the disclosure without sending anything.
   assert.equal(otherTab.consent.confirm(otherTab.submit),false);
   assert.equal(otherTab.notice.hidden,false);
   for(const onStorage of listeners)onStorage({key:'dreamintegration.aiConsent.v2.a'});
   assert.equal(syncedTab.notice.hidden,false);
-  assert.equal(syncedTab.submit.lastChild.textContent,'Agree & preview');
-  assert.equal(mount('a').notice.hidden,false);
+  assert.equal(syncedTab.submit.lastChild.textContent,'Interpret dream');
+  assert.equal(syncedTab.consent.confirm(syncedTab.submit),true);
+  assert.equal(mount('a').notice.hidden,true);
   const guest=mount();
   assert.equal(guest.consent.confirm(guest.submit),true);
   assert.equal(mount().notice.hidden,true);
-  assert.equal(mount('a').notice.hidden,false);
+  assert.equal(mount('a').submit.lastChild.textContent,'Interpret dream');
   globalThis.sessionStorage=storage();
-  assert.equal(mount().notice.hidden,false);
+  assert.equal(mount().submit.lastChild.textContent,'Preview dream');
   const checking=mount('b');
   checking.consent.render('Check status');
   assert.equal(checking.notice.hidden,true);
   assert.equal(checking.submit.lastChild.textContent,'Check status');
   assert.equal(checking.consent.confirm(checking.submit),false);
+  const choice=mount('c',false,true);
+  assert.equal(choice.submit.lastChild.textContent,'Interpret dream');
+  assert.equal(choice.consent.confirm(null),false);
+  choice.retention.lastChild.onclick();
+  assert.equal(choice.consent.keepReading,false);
+  assert.equal(choice.submit.lastChild.textContent,'Interpret dream');
+  assert.equal(choice.consent.confirm(choice.submit),true);
+  const second=mount('c',true,true);
+  assert.equal(second.retention,undefined);
+  assert.equal(second.submit.lastChild.textContent,'Interpret dream');
+  assert.equal(second.consent.keepReading,true);
+  assert.equal(second.consent.confirm(second.submit),true);
+  const fresh=mount('new',true,true);
+  assert.equal(fresh.consent.confirm(fresh.submit),true);
+  assert.equal(fresh.consent.keepReading,true);
+  const member=mount('paid',false);
+  assert.equal(member.consent.confirm(member.submit),true);
+  assert.equal(member.consent.keepReading,undefined);
+});
+
+for(const mode of ['first','preview','member']){
+test('One click sends exactly one request for '+mode+' and never publishes a dream',async t=>{
+  const preview=mode==='preview',member=mode==='member';
+  const node=()=>({
+    hidden:false,children:[],classList:{add(){},remove(){}},focus(){},remove(){},
+    append(...nodes){this.children.push(...nodes);},after(){},before(){},replaceChildren(){this.children=[];},
+    addEventListener(name,fn){this[name]=fn;},setAttribute(){},removeAttribute(){},hasAttribute(){return false;},
+    get firstChild(){return this.children[0];},get lastChild(){return this.children.at(-1);},
+  });
+  const controls=Object.fromEntries(['#dream','#hint','#status','#deepseek-consent','.home-hero',
+    '.home-hero .composer-links','.notice','.dream-privacy','#share-on-map','[type=submit]','dialog'].map(key=>[key,node()]));
+  const querySelector=s=>controls[s]??null;
+  const submit=controls['[type=submit]'],field=controls['#dream'],map=controls['#share-on-map'];
+  submit.append(node());
+  field.form={...node(),querySelector};field.value='';
+  controls.dialog.querySelector=node;
+  map.closest=node;
+  const storage=()=>{
+    const m=new Map();
+    return {getItem:key=>m.get(key)??null,setItem:(key,v)=>m.set(key,v),removeItem:key=>m.delete(key)};
+  };
+  const posts=[],destinations=[];
+  const fetch=async(path,{method,body})=>{
+    if(method==='GET'&&path==='/api/interpretations/recent')return Response.json({items:[]});
+    posts.push({path,method,body:JSON.parse(body)});
+    return Response.json({status:'ready',locked:preview,id:'local-reading'});
+  };
+  for(const [key,value] of Object.entries({document:{createElement:node,querySelector},window:node(),
+    location:{hash:''},sessionStorage:storage(),localStorage:storage(),fetch})){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
+  }
+  await connectEditor({id:'home',query:new URLSearchParams(),url:id=>'/'+id,go:id=>destinations.push(id),
+    state:{mode:'production',account:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
+      characterLimit:2000,previewAvailable:preview}});
+  assert.equal(submit.lastChild.textContent,'Interpret dream');
+  assert.equal(controls['#deepseek-consent'].hidden,false);
+  const click=()=>field.form.submit({preventDefault(){},submitter:submit});
+  await click();
+  assert.equal(posts.length,0);
+  assert.equal(localStorage.getItem('dreamintegration.aiConsent.v2.reader'),null);
+  field.value='A train crossing a bridge.';field.input();
+  assert.equal(map.checked,false);
+  if(preview){map.checked=true;map.change();}
+  assert.equal(posts.length,0);
+  const first=click();
+  assert.equal(posts.length,1);
+  assert.equal(submit.disabled,true);
+  await Promise.all([first,click()]);
+  // The new document may still be loading even though the POST finished.
+  assert.equal(submit.disabled,true);
+  assert.equal(submit.lastChild.textContent,'Opening reading…');
+  assert.equal(field.readOnly,true);
+  assert.equal(map.disabled,true);
+  await click();
+  assert.equal(posts.length,1);
+  assert.equal(posts[0].path,'/api/interpretations');
+  assert.equal(posts[0].method,'POST');
+  assert.equal(posts[0].body.preview,preview);
+  assert.equal(posts[0].body.keepReading,member?undefined:true);
+  assert.equal(posts[0].body.consentAccount,'reader');
+  assert.equal(posts[0].body.consent,true);
+  assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading'),preview?'local-reading':null);
+  assert.deepEqual(destinations,['result']);
+});
+}
+
+test('Interrupted generation recovers the same request with GET only, including on reload',async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;});
+  const actions=[],delays=[];
+  const ready={id:'finished',status:'ready'};
+  globalThis.fetch=async (path,{method,body})=>{
+    actions.push(method);
+    if(method==='POST')throw new TypeError('lost response');
+    assert.equal(path,'/api/interpretations/by-key/pending-key');
+    assert.equal(body,undefined);
+    if(actions.length===2)return Response.json({code:'result_unavailable'},{status:404});
+    if(actions.length===3)return Response.json({status:'processing'});
+    return Response.json(ready);
+  };
+  const wait=async ms=>delays.push(ms);
+  assert.deepEqual(await resolveReading('pending-key',{requestKey:'pending-key'},wait),ready);
+  assert.deepEqual(actions,['POST','GET','GET','GET']);
+  assert.deepEqual(delays,[1000,2000,4000]);
+  assert.deepEqual(await resolveReading('pending-key',null,wait),ready);
+  assert.deepEqual(actions,['POST','GET','GET','GET','GET']);
+});
+
+test('Recovery is bounded and stops immediately on a definitive failure or authorization error',async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;});
+  let posts=0,checks=0;
+  const wait=async()=>{};
+  globalThis.fetch=async(path,{method})=>{
+    if(method==='POST')posts++;else checks++;
+    return Response.json({status:'processing'});
+  };
+  assert.equal((await resolveReading('key',{},wait)).status,'processing');
+  assert.equal(posts,1);
+  assert.ok(checks>0 && checks<=23);
+  globalThis.fetch=async()=>Response.json({status:'failed'});
+  assert.equal((await resolveReading('key',{},assert.fail)).status,'failed');
+  globalThis.fetch=async()=>Response.json({code:'free_used'},{status:409});
+  await assert.rejects(resolveReading('key',{},assert.fail),{code:'free_used'});
 });

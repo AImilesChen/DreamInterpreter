@@ -66,7 +66,7 @@ dialog.share-dialog .row{margin-top:14px}
 
 .inside .read.reading-preview{max-width:1010px}
 .preview-text{max-width:730px}
-.preview-text>p:last-child{padding-bottom:12px;mask-image:linear-gradient(#000 68%,#0006 100%)}
+.preview-text>p:last-child{padding-bottom:12px}
 .read .reading-offer{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,1.05fr);gap:clamp(24px,4vw,52px);padding:clamp(20px,3vw,36px);margin:26px 0;border:1px solid #657994;border-radius:24px;background:linear-gradient(125deg,#192e4b,#0d1b31 80%);text-align:left;line-height:1.45;font-size:16px;color:#faf8f1}
 .read .reading-offer h2{font-size:clamp(27px,3vw,35px);margin:12px 0 22px;line-height:1.15}
 .reading-offer ul{padding:0;list-style:none;margin:0 0 16px}

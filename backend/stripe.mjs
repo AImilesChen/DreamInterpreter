@@ -121,9 +121,10 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
       const invoice=await stripe.invoices.retrieve(idOf(payments.data[0].invoice));
       return idOf(invoice.parent?.subscription_details?.subscription);
     },
-    async portal(customer) {
+    async portal(customer,locale) {
       assert(portal && customer,503,'portal_unavailable','Billing management is unavailable.');
-      const session=await stripe.billingPortal.sessions.create({customer,configuration:portal,return_url:origin+'/account?view=billing'});
+      const session=await stripe.billingPortal.sessions.create({customer,configuration:portal,
+        ...(locale==='zh'?{locale:'zh'}:{}),return_url:origin+(locale==='zh'?'/zh':'')+'/account?view=billing'});
       return {url:validateUrl(session.url,'billing.stripe.com')};
     },
     async pendingCheckout(id,orderId,close=false) {

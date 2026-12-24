@@ -19,11 +19,20 @@ test('a previous opt-in does not accept new vendors, refusal and GPC are respect
   mock('navigator',{globalPrivacyControl:false});
   mock('window',{addEventListener(){}});
   mock('location',new URL('https://dreaminterpretation.online/dream-dictionary/lion'));
-  mock('document',{cookie:'',head:{append:script=>tags.push(script)},addEventListener(){},createElement:()=>({dataset:{},append(){},setAttribute(){}})});
+  mock('document',{cookie:'',head:{append:script=>tags.push(script)},addEventListener(){},createElement:()=>({dataset:{},children:[],append(node){this.children.push(node)},setAttribute(){}})});
   const app={dataset:{ga:'G-GJXQEL24W3',dictionaryEntry:'lion'},querySelector:()=>null,append(){}};
   assert.equal(getAnalyticsChoice(),null);
   startAnalytics(app);
   assert.equal(tags.length,0);
+  for(const [prefix,labels] of [['/zh',['拒绝','允许']],['',['Reject','Allow']]]){
+    location.pathname=prefix+'/dream-dictionary/lion';
+    let panel;
+    startAnalytics({...app,querySelector:selector=>selector==='.screen-content'?{append:node=>{panel=node}}:null});
+    const [text,...buttons]=panel.children;
+    assert.equal(text.children[0].href,prefix+'/privacy-policy');
+    assert.deepEqual(buttons.map(button=>button.textContent),labels);
+    assert.equal(tags.length,0);
+  }
   store.set(key,'reject');
   assert.equal(getAnalyticsChoice(),'reject');
   startAnalytics(app);

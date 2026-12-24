@@ -1,3 +1,5 @@
+import {basePath,localeForPath,localePath} from './locale.js';
+
 const legacy='dreaminterpretation.analyticsPreference';
 const preference=legacy+'.v2';
 const clarityId='zttxtk5y53';
@@ -8,9 +10,10 @@ const paths=new Set(['/dream-dictionary/snake','/dream-dictionary/water','/dream
   '/dream-emotions/feeling-afraid','/dream-guides/how-to-interpret-dreams']);
 
 export function canMeasure(id,choice,location,entry) {
-  const symbol=entry&&/^[a-z0-9-]+$/.test(entry)&&location.pathname==='/dream-dictionary/'+entry;
+  const path=basePath(location.pathname);
+  const symbol=entry&&/^[a-z0-9-]+$/.test(entry)&&path==='/dream-dictionary/'+entry;
   return /^G-[A-Z0-9]{6,18}$/.test(id||'') && choice==='allow' && location.origin===site &&
-    (paths.has(location.pathname) || !!symbol) && !location.search && !location.hash;
+    (paths.has(path) || !!symbol) && !location.search && !location.hash;
 }
 
 export function getAnalyticsChoice(){
@@ -58,17 +61,21 @@ export function startAnalytics(app) {
   const choice=getAnalyticsChoice();
   if(choice==='reject')return;
   if(choice==='allow')return enable(id);
+  const locale=localeForPath(location.pathname);
+  const zh=locale==='zh';
   const panel=document.createElement('section');
   panel.className='analytics-choice';
-  panel.setAttribute('aria-label','Optional analytics');
+  panel.setAttribute('aria-label',zh?'可选访问统计':'Optional analytics');
   const text=document.createElement('p');
-  text.textContent='Allow analytics on public articles? Google Analytics and Ahrefs measure visits. Microsoft Clarity records clicks and scrolling for session replay. ';
+  text.textContent=zh
+    ? '允许统计公开文章的访问情况吗？Google Analytics 和 Ahrefs 会统计访问量，Microsoft Clarity 会记录点击和滚动，用于回放浏览过程。'
+    : 'Allow analytics on public articles? Google Analytics and Ahrefs measure visits. Microsoft Clarity records clicks and scrolling for session replay. ';
   const policy=document.createElement('a');
-  policy.href='/privacy-policy';
-  policy.textContent='Privacy Policy';
+  policy.href=localePath('/privacy-policy',locale);
+  policy.textContent=zh?'隐私政策':'Privacy Policy';
   text.append(policy);
   panel.append(text);
-  for(const [label,value] of [['Reject','reject'],['Allow','allow']]){
+  for(const [label,value] of [[zh?'拒绝':'Reject','reject'],[zh?'允许':'Allow','allow']]){
     const button=document.createElement('button');
     button.className='button';
     button.textContent=label;

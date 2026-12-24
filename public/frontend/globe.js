@@ -5,7 +5,7 @@ import {countries} from './gallery-options.js';
 const byId=id=>document.getElementById('dm-'+id);
 const loadEngine=()=>new Promise((resolve,reject)=>{
   const script=el('script');
-  script.src='/ui/assets/maplibre-gl.js';
+  script.src=typeof MAP_ENGINE_URL==='string'?MAP_ENGINE_URL:'/ui/assets/maplibre-gl.js';
   script.onload=()=>resolve(window.maplibregl);
   script.onerror=reject;
   document.head.append(script);
@@ -168,7 +168,7 @@ export async function globe({select,preview,fallback}){
         };
       }
       b.group=g;
-      const recent=Date.now()-g.latest<86400000;
+      const recent=g.recentCount>0;
       const title=multiple?'Zoom in to see '+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?'Preview recently shared dream':'Preview dream'))+' · '+names.of(key);
       if(b.title!==title||b.dataset.active!==String(g.codes.includes(active||selected))){
         b.title=title;b.setAttribute('aria-label',title);

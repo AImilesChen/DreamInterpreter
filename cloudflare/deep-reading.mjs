@@ -1,6 +1,6 @@
 import {ApiError} from '../backend/policy.mjs';
 import {readingSymbols,readingContext} from './reading-context.mjs';
-import {chineseTerms} from './reading-zh.mjs';
+import {symbolNames} from '../public/frontend/chinese-symbols.js';
 import {readingText} from '../public/frontend/reading-text.js';
 
 const levels = [
@@ -101,7 +101,7 @@ export function parseReading(text,dream,matches,opening){
     chapters:chapters.map(c=>({heading:line(c.heading??c.title,'heading',240),reading:prose(c.reading??c.interpretation,'reading'),connection:prose(c.connection,'connection',2000)})),
     symbols:prose(input.symbols,'symbols'),emotion:prose(input.emotion,'emotion'),perspectives:prose(input.perspectives,'perspectives'),
     life:prose(input.life,'life'),takeaway:prose(input.takeaway,'takeaway',2000),questions:questions.map(q=>line(q,'questions',600)),
-    related:matches.map(({slug,title})=>({slug,title,zh:chineseTerms[slug]?.split(' ')[0]||title})),
+    related:matches.map(({slug,title})=>({slug,title,zh:symbolNames[slug]||title})),
   };
   // A complete private reading can exceed the gallery's public text limit.
   valid(readingText(result).length<=16000,'total');

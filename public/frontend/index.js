@@ -5,10 +5,54 @@ import {setupEditor, setupResult} from './interpret.js';
 import {setupAccount} from './account.js';
 import {setupBilling} from './billing.js';
 import {setupIntegration} from './integration.js';
+import {basePath, localePath, pageLocale, translatedPath} from './locale.js';
+import {setupChineseControls} from './zh.js';
 
+const positionSelector='#interpret,.home-content > section,#membership-options,.source-words,.report-body';
 async function initialize() {
   const app = select('.app-screen');
   if (!app) return;
+  if(app.dataset.screen==='home'&&app.dataset.integration==='true')app.dataset.initializing='true';
+  setupChineseControls(app);
+  // An ordinary click on the current home logo must not restart the session or reset a draft.
+  const brand=app.querySelector('header a.brand');
+  if(app.dataset.screen==='home' && brand)brand.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+    const target=new URL(brand.href);
+    if(target.origin!==location.origin||target.pathname!==location.pathname||location.search!==target.search)return;
+    event.preventDefault();
+    if(location.hash)history.replaceState(history.state,'',target.pathname+target.search);
+    window.scrollTo(0,0);
+  });
+  const language = select('.language-picker');
+  if(language){
+    const choices=[...language.querySelectorAll('a[lang]')];
+    try {
+      const preferred=localStorage.getItem('dreaminterpretation.locale');
+      const suggested=preferred==='zh'||(!preferred&&navigator.languages?.[0]?.startsWith('zh'));
+      if(pageLocale()==='en'&&suggested)language.querySelector('summary').title='简体中文可用';
+    }catch{/* The selector works without browser storage. */}
+    for(const choice of choices)choice.addEventListener('click',event=>{
+      if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      if(choice.hasAttribute('aria-current')){event.preventDefault();language.open=false;return;}
+      if(app.dataset.screen==='home' && !location.hash){
+        const nodes=[...app.querySelectorAll(positionSelector)];
+        const section=nodes.findLast(node=>node.getBoundingClientRect().top<=0 && node.getBoundingClientRect().bottom>0);
+        if(section)try{
+          const rect=section.getBoundingClientRect();
+          sessionStorage.setItem('dream.locale.position',JSON.stringify([Date.now(),choice.pathname,nodes.indexOf(section),-rect.top/rect.height]));
+        }catch{}
+      }
+      try{localStorage.setItem('dreaminterpretation.locale',choice.lang==='zh-Hans'?'zh':'en');}catch{}
+      if(location.hash&&/^#[\w-]+$/.test(location.hash)){
+        const target=new URL(choice.href,location.origin);
+        if(basePath(target.pathname)===basePath(location.pathname)){
+          target.hash=location.hash;
+          choice.href=target.pathname+target.search+target.hash;
+        }
+      }
+    });
+  }
   if (app.dataset.ga) import('./analytics.js').then(module=>module.startAnalytics(app)).catch(()=>{});
   const id = app.dataset.screen;
   const demo = app.dataset.demo === 'true';
@@ -16,6 +60,14 @@ async function initialize() {
   const store = createDemoStore(sessionStorage);
   const current = demo ? store.read() : {profile: null};
   const query = new URLSearchParams(location.search);
+  const order=query.get('order');
+  if(basePath(location.pathname)==='/subscription' && /^[\da-f-]{36}$/i.test(order||'') &&
+      ['left','pending-monthly','pending-annual'].includes(query.get('view')) && pageLocale()==='en' &&
+      sessionStorage.getItem('dreamintegration.order-locale-'+order)==='zh'){
+    sessionStorage.removeItem('dreamintegration.order-locale-'+order);
+    location.replace(localePath(location.pathname+location.search+location.hash,'zh'));
+    return;
+  }
   if(id==='home' && app.dataset.symbolHint && location.hash==='#interpret'){
     const dream=select('#dream');
     if(dream)dream.placeholder=app.dataset.symbolHint;
@@ -25,7 +77,7 @@ async function initialize() {
     return response.json();
   });
   function url(view, options = {}, hash = '') {
-    const result = new URL(routes[view].url, location.origin);
+    const result = new URL(translatedPath(routes[view].url), location.origin);
     for (const [key, value] of Object.entries(options)) result.searchParams.set(key, value);
     return result.pathname + result.search + hash;
   }
@@ -42,7 +94,7 @@ async function initialize() {
     bindMenu();
     if(id==='map'){
       const script=document.createElement('script');
-      script.type='module';script.src='/ui/dream-map.js';
+      script.type='module';script.src=typeof MAP_MODULE_URL==='string'?MAP_MODULE_URL:'/ui/dream-map.js';
       script.onerror=()=>{select('#map-status').textContent='We couldn’t load the map. Reload this page to try again.';};
       document.head.append(script);
     }
@@ -85,7 +137,7 @@ async function initialize() {
   setupDictionary(select, all);
   setupEditor(context);
   setupResult(context);
-  if (location.pathname === '/account' && !['billing','manage','cancel','canceled','payment-method','refund','requested','refunded'].includes(id)) {
+  if (basePath(location.pathname) === '/account' && !['billing','manage','cancel','canceled','payment-method','refund','requested','refunded'].includes(id)) {
     setupAccount(context);
   }
   if (routes[id]?.group === '账单' || routes[id]?.group === '会员') setupBilling(context);
@@ -183,7 +235,7 @@ function setupSupport({demo, fixture, store, id, url, go}) {
     return;
   }
   for (const anchor of all('[data-target=cookies]')) anchor.href = url('cookies');
-  if (location.pathname !== '/contact') return;
+  if (basePath(location.pathname) !== '/contact') return;
   if (id === 'received' && !fixture) {
     if (!demo || !store.read().contactAccepted) return go('contact', {}, true);
     main.querySelector('h1').textContent = 'Demo message reviewed.';
@@ -206,7 +258,19 @@ function setupSupport({demo, fixture, store, id, url, go}) {
   });
 }
 
-initialize().catch(() => {
+initialize().then(()=>{
+  try {
+    const key='dream.locale.position';
+    const saved=sessionStorage.getItem(key);
+    if(!saved)return;
+    sessionStorage.removeItem(key);
+    const [time,path,index,ratio]=JSON.parse(saved);
+    if(location.hash||location.pathname!==path||Date.now()-time>15000||ratio<0||ratio>1)return;
+    const node=document.querySelectorAll(positionSelector)[index];
+    if(node && !scrollY)scrollTo(0,node.getBoundingClientRect().top+ratio*node.offsetHeight);
+  }catch{}
+}).catch(() => {
+  select('.app-screen')?.setAttribute('data-ready','true');
   const main = select('main');
   if (main) note(main, "The interactive controls couldn't start. Reload this page to try again.", 'bad');
 });

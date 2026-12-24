@@ -2,8 +2,9 @@ import {element as el,link,note,formatDate} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {rememberReading} from './reading-history.js';
 import {consentChoice} from './reading-consent.js';
+import {pageLocale} from './locale.js';
 
-const when=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+const when=new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':'en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
 function icon(name){
   const img=el('img',null,'account-icon');
   img.src='/ui/assets/icons/'+name+'.svg';img.alt='';img.width=img.height=22;
@@ -34,17 +35,18 @@ function cover(item){
 }
 
 export function accountPlan(state){
+  const zh=pageLocale()==='zh';
   const m=state.membership,active=m?.status==='active',overdue=m?.status==='past_due';
   const name=m?.trialing?'Annual trial':active?(m.plan==='annual'?'Annual plan':'Monthly plan'):overdue?'Payment overdue':'Free plan';
   const dates=[];
   if(m?.trialing){
-    dates.push((m.renews?'First charge · US$39.99 on ':'Trial ends ')+when.format(m.periodEnd));
+    dates.push((zh?(m.renews?'首次扣款 US$39.99 · ':'试用结束于 '):m.renews?'First charge · US$39.99 on ':'Trial ends ')+when.format(m.periodEnd));
   }else if(active){
     const reset=state.imageAllowance?.resetsAt;
-    if(reset&&reset===m.periodEnd&&m.renews)dates.push('Renews and image credits reset '+formatDate.format(reset));
+    if(reset&&reset===m.periodEnd&&m.renews)dates.push((zh?'续订并重置画作额度 · ':'Renews and image credits reset ')+formatDate.format(reset));
     else {
-      if(reset&&reset<m.periodEnd)dates.push('Image credits reset '+formatDate.format(reset));
-      dates.push((m.renews?'Renews ':'Access until ')+formatDate.format(m.periodEnd));
+      if(reset&&reset<m.periodEnd)dates.push((zh?'画作额度重置 · ':'Image credits reset ')+formatDate.format(reset));
+      dates.push((zh?(m.renews?'续订日期 · ':'有效期至 '):m.renews?'Renews ':'Access until ')+formatDate.format(m.periodEnd));
     }
   }
   return {active,overdue,name,dates};
@@ -59,10 +61,10 @@ function quota(title,kind,balance){
     value.append(el('strong','Unlimited'));
     box.append(label,value);
   }else if(balance){
-    value.append(el('strong',String(balance.remaining)),' / '+balance.limit+' left');
+    value.append(el('strong',String(balance.remaining)),' / '+balance.limit+(pageLocale()==='zh'?' 可用':' left'));
     const bar=el('meter');
     bar.min=0;bar.max=balance.limit;bar.value=balance.remaining;
-    bar.setAttribute('aria-label',title+' remaining');
+    bar.setAttribute('aria-label',pageLocale()==='zh'?(kind==='images'?'剩余画作额度':'剩余解梦额度'):title+' remaining');
     box.append(label,value,bar);
   }else{
     value.textContent='Unavailable';
@@ -104,7 +106,7 @@ function settings(state,url){
   function refresh(){
     const allowed=consent.allowed();
     status.textContent=allowed?'You’ve agreed to send dreams to DeepSeek in China for interpretation. You can withdraw consent before your next submission.':
-      'No AI consent is stored for this account in this browser. We’ll ask before sending another dream.';
+      'No AI consent is stored for this account in this browser. You can review how AI processing works before submitting a dream.';
     withdraw.hidden=!allowed;
   }
   withdraw.onclick=()=>{consent.withdraw();refresh();toggle.focus();};
@@ -147,7 +149,7 @@ function spotlight(state,url,item){
       until.dataset.expires=String(item.expiresAt);
       meta.append(until);
     }
-    copy.append(meta,el('h2',item.title||'Your dream reading'),el('p',item.excerpt,'dream-snippet'));
+    copy.append(meta,el('h2',item.title||(pageLocale()==='zh'?'你的梦境解读':'Your dream reading'),'dream-title'),el('p',item.excerpt,'dream-snippet'));
     if(locked){
       if(mode==='resume')buttons.append(resultLink(url,item,'Finish reading','button gold'));
       else if(mode==='locked'&&state.services.stripe){
@@ -221,7 +223,7 @@ function populateHistory(state,url,focus,list,planLink,startLink){
     list.hidden=!other.length&&!next;
     more.hidden=!next&&count>=other.length;
     more.disabled=false;more.textContent='Show more dreams';
-    message.textContent='Unsaved readings are available for 24 hours.';
+    message.textContent='Only temporary readings expire after 24 hours.';
     refreshTime();
   }
   async function load(initial){

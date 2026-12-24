@@ -1,0 +1,101 @@
+.app-screen:has(.dream-topic) {
+  background:radial-gradient(ellipse at 66% 0,#132943,transparent 750px),#081425
+}
+.topic-directory {margin-top:clamp(36px,5vw,62px);scroll-margin-top:24px}
+.topic-directory>p {margin:10px 0 22px;color:#c7d7ee}
+.topic-tiles {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.topic-tiles a {display:block;overflow:hidden;border:1px solid #526d90;background:#102139;
+  border-radius:14px;color:var(--ink);text-decoration:none}
+.topic-tiles img {display:block;width:100%;height:auto;aspect-ratio:1.6;object-fit:cover}
+.topic-tiles a>span {display:flex;align-items:center;justify-content:space-between;
+  gap:6px;padding:13px 14px;font:500 19px/1.24 var(--display);letter-spacing:-.02em}
+.topic-tiles span span {color:var(--moon);font:16px var(--ui)}
+.topic-tiles a:hover {color:var(--moon);border-color:var(--moon)}
+.app-screen .dream-topic {padding:0 0 86px;--section:clamp(36px,4.2vw,60px);--edge:1px solid #354e6c}
+.dream-topic :is(h2,h3,p) {margin:0}
+.dream-topic p {color:#d2e0f1;font-size:17px;line-height:1.72;text-wrap:pretty}
+.dream-topic h2 {font-size:clamp(28px,2.8vw,39px);line-height:1.16}
+.dream-topic h3 {font-size:clamp(23px,2vw,28px);line-height:1.2;color:var(--moon)}
+.dream-topic [id] {scroll-margin-top:24px}
+.topic-hero {position:relative;isolation:isolate;display:grid;align-items:center;min-height:444px;padding:44px 0 58px}
+.topic-hero .topic-cover {position:absolute;z-index:-1;right:0;top:0;width:55%;height:100%;
+  object-fit:cover;object-position:50% 44%;mask-image:radial-gradient(ellipse 56% 65% at 56% 46%,#000 55%,transparent 100%)}
+.topic-copy {width:49%}
+.topic-copy nav {margin:0 0 22px;flex-wrap:wrap;gap:8px 13px}
+.topic-copy nav a {text-decoration:none}
+.topic-copy nav a:hover {text-decoration:underline}
+.topic-copy nav span {opacity:.65}
+.topic-copy h1 {font-size:clamp(46px,5.1vw,70px);line-height:1.06;letter-spacing:-.038em}
+.topic-copy p {margin-top:19px;max-width:43ch;font-size:clamp(18px,1.5vw,20px);line-height:1.6;color:#eef4ff}
+.topic-actions {display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;margin-top:25px}
+.topic-actions a+a {display:inline-flex;align-items:center;gap:5px;min-height:44px;text-decoration:none;font-size:16px}
+.topic-actions a+a:hover {text-decoration:underline}
+.topic-picks,.topic-scenes,.topic-life,.topic-end {border-top:var(--edge);padding-block:var(--section)}
+.topic-picks {padding-top:32px}
+.topic-picks h2 {font-size:clamp(25px,2.3vw,32px);margin-bottom:20px}
+.topic-picks .topic-tiles {grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.topic-picks .topic-tiles img {aspect-ratio:1.28}
+.topic-picks .topic-tiles a>span {font:550 16px/1.35 var(--ui);padding:12px;letter-spacing:0}
+.topic-scenes>p {margin:16px 0 34px;max-width:78ch;font-size:18px}
+.topic-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(24px,4vw,56px)}
+.topic-index {display:flex;align-items:center;gap:13px;color:#a8c1de;
+  font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.1em;margin-bottom:12px}
+.topic-index::after {content:'';height:1px;background:#354e6c;flex:1}
+.topic-grid h3 {margin-bottom:12px}
+.topic-example {display:grid;grid-template-columns:minmax(210px,30%) 1fr;align-items:center;overflow:hidden;
+  background:linear-gradient(120deg,#172e4d,#0e2039);border:1px solid #526d90;border-radius:18px;margin:0 0 var(--section)}
+.topic-example img {width:100%;height:100%;min-height:260px;max-height:350px;object-fit:cover}
+.topic-example>div {padding:clamp(24px,3.3vw,46px)}
+.topic-example h2 {margin:11px 0 12px}
+.topic-example p {max-width:59ch;margin-bottom:18px}
+.topic-example a {font-weight:550}
+.topic-life,.topic-end {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:24px 6%}
+.topic-life p+p {margin-top:18px}
+.topic-end {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);padding-bottom:0}
+.topic-end h2 {margin-bottom:18px;font-size:clamp(27px,2.4vw,34px)}
+.topic-end details,.topic-end a {border-bottom:var(--edge)}
+.topic-end summary,.topic-end a {display:flex;align-items:center;justify-content:space-between;gap:15px;font-weight:550;
+  font-size:17px;line-height:1.5;padding:17px 0;cursor:pointer;text-decoration:none}
+.topic-end summary {list-style:none}
+.topic-end summary::-webkit-details-marker {display:none}
+.topic-end summary span {width:9px;height:9px;flex:none;border:solid var(--moon);border-width:0 1px 1px 0;
+  margin:0 4px 4px;transform:rotate(45deg)}
+.topic-end details[open] summary span {transform:rotate(225deg);margin:4px}
+.topic-end details p {padding-bottom:18px}
+.dream-topic .dictionary-cta {margin-top:var(--section)}
+.dream-topic .dictionary-cta p {margin-top:10px}
+@media(max-width:1050px) {
+  .topic-directory .topic-tiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .topic-directory .topic-tiles a {display:flex;align-items:center}
+  .topic-directory .topic-tiles img {width:28%;height:100%;aspect-ratio:1.16}
+  .topic-directory .topic-tiles a>span {flex:1}
+  .topic-picks .topic-tiles {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .topic-picks .topic-tiles img {aspect-ratio:1.8}
+  .topic-copy {width:53%}
+  .topic-actions {gap:6px 18px}
+  .topic-actions .button {padding-inline:16px}
+  .topic-end {gap:30px}
+}
+@media(max-width:740px) {
+  .app-screen .dream-topic {padding-bottom:50px}
+  .topic-hero {display:flex;flex-direction:column;padding:0 0 24px}
+  .topic-hero .topic-cover {position:relative;width:100%;height:clamp(208px,62vw,300px);margin-bottom:-18px;
+    mask-image:radial-gradient(ellipse 66% 56% at 50% 48%,#000 52%,transparent 100%)}
+  .topic-copy {width:100%}
+  .topic-copy nav {margin:4px 0 12px;font-size:11px}
+  .topic-copy h1 {font-size:clamp(37px,9vw,48px)}
+  .topic-copy p {font-size:18px;margin-top:14px}
+  .topic-actions {margin-top:18px}
+  .topic-actions .button,.topic-actions a+a {font-size:15px}
+  .topic-actions .button {gap:6px;padding-inline:14px}
+  .topic-grid,.topic-life,.topic-end,.topic-example {grid-template-columns:1fr}
+  .topic-grid {gap:26px}
+  .topic-example img {height:auto;aspect-ratio:1.45;min-height:0;max-height:310px}
+  .topic-example>div {padding:22px}
+  .topic-picks .topic-tiles,.topic-directory .topic-tiles {gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topic-directory .topic-tiles a {display:block}
+  .topic-directory .topic-tiles img,.topic-picks .topic-tiles img {width:100%;height:auto;aspect-ratio:1.45}
+  .topic-tiles a>span,.topic-picks .topic-tiles a>span {padding:11px;font-size:16px}
+  .topic-tiles span span {font-size:14px}
+  .topic-end h2 {margin-bottom:6px}
+}

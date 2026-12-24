@@ -9,8 +9,11 @@ import {buildHomeArt} from './home-art.mjs';
 import {defaults, viewUrl} from '../lib/routes.mjs';
 import {preparePublicScreen} from './public-screens.mjs';
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 
 const live=process.env.NEXT_PUBLIC_DREAM_LIVE==='1';
+const require=createRequire(import.meta.url);
+const sharp=require('sharp');
 const settings=live ? JSON.parse(await readFile(new URL('../wrangler.production.jsonc',import.meta.url),'utf8')).vars : {};
 const liveViews=[...Object.values(defaults).filter(id=>id!=='admin-denied'),'result','contact-privacy','received','cookies','cookie-confirm'];
 if (settings.DREAM_GOOGLE_ENABLED==='1') liveViews.push('journal','journal-empty','new','entry','edit-entry','delete-entry','saved');
@@ -26,9 +29,22 @@ const design = new URL('../docs/design/', import.meta.url);
 const source = file => new URL(file, design);
 const root = new URL('../', import.meta.url);
 const target = file => new URL(file, root);
+const assets = {};
+// Keep CSS at the same depth as /ui/system/ so relative asset URLs still resolve.
+async function fingerprint(path, bytes) {
+  const content = bytes ?? await readFile(target('public'+path));
+  const hash = createHash('sha256').update(content).digest('hex').slice(0,16);
+  const url = '/ui/build/'+path.split('/').pop().replace(/\.[^.]+$/, '.'+hash+'$&');
+  await writeFile(target('public'+url),content);
+  return url;
+}
 const routes = JSON.parse(await readFile(source('system/routes.json'), 'utf8'));
 const screens = {};
 const visibility = {};
+if(live){
+  await mkdir(target('public/ui/build/'),{recursive:true});
+  assets.logo=await fingerprint('/moonwave.webp');
+}
 for (const route of Object.values(routes)) {
   route.path = route.route === '全站弹层' ? '/' : route.route;
   if (!Object.hasOwn(defaults, route.path)) throw new Error('Missing route: ' + route.path);
@@ -56,7 +72,7 @@ for (const route of Object.values(routes)) {
   if (route.group !== '后台') {
     $('header a.brand, footer a.brand').attr('aria-label', 'Dream Interpreter home').each((_, anchor) => {
       $(anchor).contents().filter((_, node) => node.type === 'text').remove();
-      $(anchor).find('img').attr({src:'/moonwave.webp',width:'36',height:'36',alt:''});
+      $(anchor).find('img').attr({src:assets.logo||'/moonwave.webp',width:'36',height:'36',alt:''});
       $(anchor).append($(anchor).closest('footer').length ? '<span>Dream<br>Interpreter</span>' : 'Dream Interpreter');
     });
   }
@@ -68,9 +84,6 @@ for (const route of Object.values(routes)) {
   if(live && settings.DREAM_ART_ENABLED==='1' && route.group!=='后台') {
     $('header [data-target=dictionary]').before('<a href="/dream-art" data-target="art">Art</a>');
     $('footer [data-target=plans]').before('<a href="/dream-art">Dream Art</a>');
-    if(route.id==='home' && settings.DREAM_AI_ENABLED==='1')prepareHome($,visibility,{
-      map:settings.DREAM_MAP_ENABLED==='1',checkout:settings.DREAM_CHECKOUT_ENABLED==='1'
-    });
     if(settings.DREAM_MAP_ENABLED==='1'){
       $('header [data-target=dictionary]').before('<a href="/dream-map" data-target="map">Map</a>');
       $('footer [data-target=plans]').before('<a href="/dream-map">Dream Map</a>');
@@ -118,8 +131,6 @@ await mkdir(target('public/ui/system/'), {recursive: true});
 await copyFile(source('tokens.css'), target('public/ui/tokens.css'));
 await copyFile(source('system/site.css'), target('public/ui/system/site.css'));
 if (live) {
-  const require=createRequire(import.meta.url);
-  const sharp=require('sharp');
   if(screens.art){
     await buildHomeArt(sharp,target,Boolean(visibility.map));
     await renderCollection(sharp,target);
@@ -127,19 +138,29 @@ if (live) {
     $('main').html(artPage());
     screens.art.html=$('body').html();
   }
-  const {build}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
+  const {build,transform}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
+  const compactCss=async css=>(await transform(css,{loader:'css',minifyWhitespace:true})).code;
+  const define={};
   if(visibility.map){
-    const $=load(screens.map.html);
-    $('main').html(mapPage(await readFile(target('scripts/dream-map.html'),'utf8')));
-    screens.map.html=$('body').html();
-    await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',outfile:'public/ui/dream-map.js'});
     for(const ext of ['js','css'])await copyFile(target('node_modules/maplibre-gl/dist/maplibre-gl.'+ext),target('public/ui/assets/maplibre-gl.'+ext));
     await copyFile(target('node_modules/maplibre-gl/LICENSE.txt'),target('public/ui/assets/maplibre-license.txt'));
-    await copyFile(target('app/dream-map.css'),target('public/ui/dream-map.css'));
+    await writeFile(target('public/ui/dream-map.css'),await compactCss(await readFile(target('app/dream-map.css'),'utf8')));
+    assets.engine=await fingerprint('/ui/assets/maplibre-gl.js');
+    const $=load(screens.map.html);
+    $('main').html(mapPage(await readFile(target('scripts/dream-map.html'),'utf8')));
+    for(const link of $('main link[rel=stylesheet]').toArray()){
+      $(link).attr('href',await fingerprint($(link).attr('href')));
+    }
+    screens.map.html=$('body').html();
+    await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',
+      define:{MAP_ENGINE_URL:JSON.stringify(assets.engine)},outfile:'public/ui/dream-map.js'});
+    assets.map=await fingerprint('/ui/dream-map.js');
+    define.MAP_MODULE_URL=JSON.stringify(assets.map);
   }
   const visibleRoutes=Object.fromEntries(liveViews.map(key=>[key,{url:visibility[key].url}]));
   await build({entryPoints:['public/frontend/index.js'],bundle:true,minify:true,format:'esm',target:'es2022',
-    define:{PUBLIC_ROUTES:JSON.stringify(visibleRoutes)},outfile:'public/ui/content.js'});
+    define:{...define,PUBLIC_ROUTES:JSON.stringify(visibleRoutes)},outfile:'public/ui/content.js'});
+  assets.script=await fingerprint('/ui/content.js');
   for (const name of ['moon-mark','lake-desktop','lake-mobile']) {
     const input=sharp(await readFile(source('assets/'+name+'.png')));
     if (name==='moon-mark') input.resize({width:160,withoutEnlargement:true});
@@ -150,19 +171,45 @@ if (live) {
     .replace(/lake-(desktop|mobile)\.png/g,'lake-$1.webp')
     .replaceAll('@font-face{','@font-face{font-display:swap;')
     .replace('@import url("../tokens.css");',await readFile(source('tokens.css'),'utf8'));
-  await writeFile(target('public/ui/system/site.css'),css);
+  const compact=await compactCss(css);
+  await writeFile(target('public/ui/system/site.css'),compact);
+  assets.style=await fingerprint('/ui/system/site.css',compact);
 }
 // Dictionary stories must also be available in local previews.
 const extra=['stranded','orbit-town'].map(id=>({id,asset:id,height:410,symbol:'spaceship'}));
 const works=[...collection,...extra];
 const missing=works.filter(w=>!w.src);
-await renderCollection(createRequire(import.meta.url)('sharp'),target,missing);
+await renderCollection(sharp,target,missing);
 screens.story={
   theme:'inside',html:screens.art?.tabHtml||screens.snake.html,
   images:Object.fromEntries(works.filter(w=>w.src).map(({id,src,thumb,height,symbol})=>[id,{src,thumb,height,symbol}]))
 };
+// Build the homepage after rendering the gallery so it uses the same versioned story covers.
+if(live && screens.art && settings.DREAM_AI_ENABLED==='1'){
+  const $=load(screens.home.html);
+  prepareHome($,visibility,{map:Boolean(visibility.map),checkout:settings.DREAM_CHECKOUT_ENABLED==='1',images:screens.story.images});
+  $('.home-content img').attr({loading:'lazy',decoding:'async',fetchpriority:'low'});
+  // The lookup tiles are at most 88 CSS pixels wide. Keep the original for high DPI and fallback.
+  for(const img of $('.symbol-links img').toArray()){
+    const src=$(img).attr('src');
+    const original=await readFile(target('public'+src));
+    const sourceImage=sharp(original);
+    const {width}=await sourceImage.metadata();
+    if(width<=224)continue;
+    const small=await sourceImage.resize(224).webp({quality:90}).toBuffer();
+    if(small.length<original.length){
+      const url=await fingerprint(src,small);
+      $(img).attr({srcset:url+' 224w, '+src+' '+width+'w',sizes:'88px'});
+    }
+  }
+  screens.home.html=$('body').html();
+}
 await copyFile(source('assets/og-image.png'), target('public/og-image.png'));
 await writeFile(target('public/ui/routes.json'), JSON.stringify(live?Object.fromEntries(Object.entries(visibility).map(([key,r])=>[key,{url:r.url,path:r.path}])):visibility));
 await mkdir(target('generated/'), {recursive: true});
-await writeFile(target('generated/design.json'), JSON.stringify({screens, routes: visibility,liveViews}));
+await writeFile(target('generated/design.json'), JSON.stringify({screens, routes: visibility,liveViews,assets}));
+// Resolve the page list after design.json exists. Sitemap routes only need paths,
+// so they can avoid bundling the full bilingual renderer a second time.
+const {chineseIndexPages}=await import('../lib/chinese-site.mjs');
+await writeFile(target('generated/zh-index.json'), JSON.stringify(chineseIndexPages));
 console.log('Imported', Object.keys(screens).length, 'reviewed UI states');

@@ -1,6 +1,7 @@
 import {dictionaryAPI} from '../backend/dictionary.mjs';
 import next from '../.open-next/worker.js';
 import {handleApi,loopback,purge} from './api.mjs';
+import {publicAssetCache} from './static-cache.mjs';
 
 function knownToken(request,secret) {
   if (!secret || !/^[A-Za-z0-9_-]{24,}$/.test(secret)) return false;
@@ -43,7 +44,8 @@ export default {
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('X-Content-Type-Options','nosniff');
     response.headers.set('X-Frame-Options','DENY');
-    if (live && (url.pathname.startsWith('/ui/assets/')||url.pathname.startsWith('/map/'))) response.headers.set('Cache-Control','public, max-age=86400');
+    const assetCache=live && publicAssetCache(request,url,response);
+    if (assetCache) response.headers.set('Cache-Control',assetCache);
     else if (!local && (!live || !url.pathname.startsWith('/_next/static/'))) response.headers.set('Cache-Control','private, no-store, no-transform');
     return response;
   },

@@ -26,11 +26,11 @@ export function monthlyReview(rows,month,previous=[]){
       remember(names[i]+'/'+other,row.id);
     }
   }
-  function compare(key,names,id){
+  function compare(key,names,id,slugs=[]){
     if(!prior.has(key)||seen.has(id))return;
     if(!groups.has(key)){
       if(recurring.length>=3)return;
-      const group={names,ids:[...prior.get(key)]};
+      const group={names,slugs,ids:[...prior.get(key)]};
       groups.set(key,group);
       recurring.push(group);
     }
@@ -47,8 +47,8 @@ export function monthlyReview(rows,month,previous=[]){
       symbols.get(slug).ids.push(row.id);
       for(const other of matches.slice(i+1)){
         const key=slug+'/'+other.slug;
-        compare(key,[title,other.title],row.id);
-        if(!pairs.has(key))pairs.set(key,{names:[title,other.title],ids:[]});
+        compare(key,[title,other.title],row.id,[slug,other.slug]);
+        if(!pairs.has(key))pairs.set(key,{names:[title,other.title],slugs:[slug,other.slug],ids:[]});
         pairs.get(key).ids.push(row.id);
       }
     }

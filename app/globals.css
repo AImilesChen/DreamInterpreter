@@ -74,7 +74,7 @@
   .google-account .account-legal {gap:0 12px; font-size:13px}
 }
 .app-screen .home-hero .composer .hint {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; text-align:left}
-.home-hero .composer .hint span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
+.home-hero .composer .hint > span {white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums}
 .ai-consent a,.composer #status a,.reading-topics a {color:#ffdfa3; text-decoration:underline; text-underline-offset:3px}
 .reading-topics {display:flex; flex-wrap:wrap; gap:8px 20px; margin:16px 0}
 .app-screen[data-screen=result] main {overflow-wrap:anywhere}

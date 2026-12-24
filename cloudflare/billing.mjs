@@ -211,10 +211,10 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     assert(await db.one('SELECT event_id FROM provider_events WHERE event_id=?',event.id),503,'update_pending','Retry subscription update.');
   }
 
-  async function portal(identity) {
+  async function portal(identity,locale) {
     const member=await db.one('SELECT customer_ref FROM subscriptions WHERE account_id=? AND provider=?',owner(identity),provider);
     assert(enabled && stripe && member?.customer_ref,404,'portal_unavailable','No Stripe billing account was found.');
-    return stripe.portal(member.customer_ref);
+    return stripe.portal(member.customer_ref,locale);
   }
   return {enabled,start,cancel,webhook,expire,settleLocal,portal,
     async pending(identity) {return view(await db.one("SELECT * FROM orders WHERE account_id=? AND provider=? AND status='pending'",owner(identity),provider));},

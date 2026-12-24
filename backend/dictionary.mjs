@@ -1,3 +1,4 @@
+import {symbolNames} from '../public/frontend/chinese-symbols.js';
 import {chineseTerms} from '../cloudflare/reading-zh.mjs';
 import data from '../content/dictionary.json' with {type:'json'};
 import {dictionaryPath,normalize,makeMatcher,pageSize} from '../public/frontend/symbol-search.js';
@@ -21,13 +22,22 @@ for(const record of entries){
 }
 
 // Return only validated labels. URL input never becomes HTML.
-export function browse(query){
+const pinyin=new Intl.Collator('zh-Hans-u-co-pinyin');
+const initials=Array.from('阿八擦搭蛾发噶哈击喀垃妈拿哦啪期然撒塌挖昔压匝');
+const alphabet='ABCDEFGHJKLMNOPQRSTWXYZ';
+function initial(slug){
+  const text=symbolNames[slug];
+  const exceptions={'重逢':'C','长颈鹿':'C','咖啡':'K'};
+  return exceptions[text]||({'鹅':'E','咖':'K','吸':'X','西':'X'})[text[0]]||alphabet[Math.max(0,initials.findLastIndex(start=>pinyin.compare(text,start)>=0))];
+}
+export function browse(query,locale='en'){
   const {letter,category,group,page='1'}=query;
   if([letter,category,group].every(x=>x===undefined) && query.page===undefined)return null;
   if((letter!==undefined&&!letters.has(letter)) || (category!==undefined&&!categories.has(category))
     || (group!==undefined&&!groups.has(group)) || !/^[1-9]\d{0,3}$/.test(String(page)) || typeof page!=='string'
     || (letter && (category||group)))return false;
-  const matches=directory.filter(r=>(!letter||r.title.startsWith(letter))&&(!category||category===r.category));
+  const matches=directory.filter(r=>(!letter||(locale==='zh'?initial(r.slug)===letter:r.title.startsWith(letter)))&&(!category||category===r.category));
+  if(locale==='zh')matches.sort((a,b)=>pinyin.compare(symbolNames[a.slug],symbolNames[b.slug]));
   const subgroups=[...new Set(matches.map(r=>r.group))].filter(s=>s!=='Featured');
   if(group&&!subgroups.includes(group))return false;
   const filtered=matches.filter(r=>!group||group===r.group);

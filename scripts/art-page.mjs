@@ -42,7 +42,7 @@ export function artPage(){
       <a href="#gallery-body" hidden>Community gallery ↓</a></div>
     <p>Choose an illustration to read the dream, explore its meaning and find a question to take into your day.</p>
     <div class="studio-themes" role="group" aria-label="Filter illustrations by theme">
-      ${['All',...themes].map(theme=>`<button type="button" aria-pressed="${theme==='All'}">${theme}</button>`).join('')}
+      ${['All',...themes].map(theme=>`<button type="button" data-theme="${escape(theme)}" aria-pressed="${theme==='All'}">${theme}</button>`).join('')}
     </div>
     <div class="studio-grid">${collection.map(card).join('')}</div>
     <div class="studio-more"><button type="button" class="button" hidden>Show more illustrations</button>

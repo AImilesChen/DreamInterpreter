@@ -14,6 +14,25 @@ import {animalArticles} from './dictionary-articles-17-18.mjs';
 import {birdAndAquaticArticles} from './dictionary-articles-19-20.mjs';
 import {smallCreaturesAndFantasyArticles} from './dictionary-articles-21-22.mjs';
 
+export const dedicatedCovers = {
+  "garage": "A raised garage door reveals a vintage car, bicycle and warmly lit workbench.",
+  "hallway": "Rows of wooden doors line a long hallway with an arched window and red runner.",
+  "waterfall": "A waterfall spills over mossy rock into a deep green pool.",
+  "jungle": "Sunlight filters through hanging vines and tangled roots in a tropical jungle.",
+  "apartment": "Individual rooms glow through the windows of a brick apartment building at dusk.",
+  "balcony": "A chair and red geraniums stand on a curved iron balcony overlooking the town at dawn.",
+  "basement": "Wooden stairs lead into a stone basement where a high window lights an old trunk.",
+  "beach": "Footprints follow the curve of a sandy beach beside breaking waves.",
+  "bedroom": "Morning light falls on an unmade bed beside a billowing bedroom curtain.",
+  "ceiling": "Blue reflections surround a brass pendant on an ornate plaster ceiling.",
+  "chimney": "A wisp of smoke rises from a brick chimney above snow-dusted tiles.",
+  "garden": "A gravel path winds through clipped hedges and flowers to a wooden garden gate.",
+  "hill": "A winding path climbs a grassy hill to a lone tree at the summit.",
+  "pond": "Willow branches hang over a quiet pond dotted with white water lilies.",
+  "roof": "Warm light falls across a terracotta tiled roof and a small skylight.",
+  "wall": "Branches cast dappled shadows on an old brick wall at the end of a garden path."
+};
+
 // Page-only editorial material. The compact dictionary API owns the core reading.
 export const articles = new Map(Object.entries({
   ...batchTwo,
@@ -526,3 +545,7 @@ export const articles = new Map(Object.entries({
     hint: 'Where was the spaceship going? Who was with you, and how did you feel?'
   }
 }));
+
+for (const [slug,coverAlt] of Object.entries(dedicatedCovers)) {
+  articles.set(slug,{...articles.get(slug),coverAlt});
+}
