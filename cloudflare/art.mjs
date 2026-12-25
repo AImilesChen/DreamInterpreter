@@ -45,13 +45,13 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
       SELECT ?,id,?,?,?,'processing' FROM interpretations
       WHERE id=? AND visitor_id=? AND account_id IS NULL AND expires_at>?
       AND (SELECT count(*) FROM guest_art WHERE reading_id=? AND created_at>?)<3
-      AND (SELECT count(*) FROM art_usage_all WHERE created_at>=?)<?
+      AND (SELECT count(*) FROM art_usage_all WHERE quota_key<>'editorial' AND created_at>=?)<?
       AND (SELECT coalesce(sum(stored_bytes),0) FROM art_usage_all)<?`,
       id,request,artModels.free,time,reading,identity.visitor,now(),reading,time-minute,today,artDailyLimit,capacity-1250000);
     if(!inserted){
       const current=await temporary(identity,reading);
       if(current&&current.status!=='failed')return current;
-      const daily=await db.one('SELECT count(*) AS n FROM art_usage_all WHERE created_at>=?',today);
+      const daily=await db.one("SELECT count(*) AS n FROM art_usage_all WHERE quota_key<>'editorial' AND created_at>=?",today);
       assert(daily.n<artDailyLimit,429,'daily_limit','All image slots are filled today. Try after midnight UTC.');
       assert(false,429,'art_unavailable','Please wait a minute and try again.');
     }
@@ -60,12 +60,13 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     else await pending;
     return temporary(identity,reading);
   }
+  // Approved replacement artwork takes storage but never uses a generation slot.
   async function quota(account,time) {
     const plan=await db.one("SELECT anchor_at FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?",account,time);
     const window=plan && allowanceWindow(plan.anchor_at,time);
     const period=window?'month:'+window.start:'free';
     const limit=window?monthlyImageAllowance:1;
-    const row=await db.one(`SELECT count(*) AS n FROM art_usage_all WHERE account_id=?
+    const row=await db.one(`SELECT count(*) AS n FROM art_usage_all WHERE quota_key<>'editorial' AND account_id=?
       AND (?='free' OR quota_key=?) AND status IN ('processing','ready')`,account,period,period);
     const tier=window?'member':'free';
     return {tier,period,limit,remaining:Math.max(0,limit-row.n),resetsAt:window?.end||null};
@@ -137,9 +138,9 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
       SELECT ?,?,?,?,?,?,?,?,?,'private-art-v1','processing'
       WHERE EXISTS (SELECT 1 FROM journal WHERE id=? AND account_id=? AND updated_at=?)
       AND (?='free' OR EXISTS (SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?))
-      AND (SELECT count(*) FROM art_usage_all WHERE account_id=? AND (?='free' OR quota_key=?) AND status IN ('ready','processing'))<?
-      AND (SELECT count(*) FROM art_usage_all WHERE created_at>=?)<?
-      AND (SELECT count(*) FROM art_usage_all WHERE account_id=? AND created_at>?)<3
+      AND (SELECT count(*) FROM art_usage_all WHERE quota_key<>'editorial' AND account_id=? AND (?='free' OR quota_key=?) AND status IN ('ready','processing'))<?
+      AND (SELECT count(*) FROM art_usage_all WHERE quota_key<>'editorial' AND created_at>=?)<?
+      AND (SELECT count(*) FROM art_usage_all WHERE quota_key<>'editorial' AND account_id=? AND created_at>?)<3
       AND (SELECT coalesce(sum(stored_bytes),0) FROM art_usage_all)<?`,
       id,account,entryId,body.version,request,q.period,body.style,artModels[q.tier],time,
       entryId,account,body.version,q.tier,account,time,account,q.period,q.period,q.limit,today,artDailyLimit,account,time-minute,capacity-1250000);
@@ -152,9 +153,9 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
       const busy=await db.one("SELECT id FROM dream_art WHERE account_id=? AND status='processing'",account);
       assert(!busy,409,'art_busy','You already have an image in progress. Check your journal.');
       assert(q.remaining>0,409,'art_used','No image credits are available.');
-      const daily=await db.one('SELECT count(*) AS n FROM art_usage_all WHERE created_at>=?',today);
+      const daily=await db.one("SELECT count(*) AS n FROM art_usage_all WHERE quota_key<>'editorial' AND created_at>=?",today);
       assert(daily.n<artDailyLimit,429,'daily_limit','All image slots are filled today. Try after midnight UTC.');
-      const recent=await db.one('SELECT count(*) AS n FROM art_usage_all WHERE account_id=? AND created_at>?',account,time-minute);
+      const recent=await db.one("SELECT count(*) AS n FROM art_usage_all WHERE quota_key<>'editorial' AND account_id=? AND created_at>?",account,time-minute);
       assert(recent.n<3,429,'rate_limited','Wait a minute before trying again.');
       assert(false,409,'art_unavailable','Reopen the dream or try again later.');
     }

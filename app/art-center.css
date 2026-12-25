@@ -61,6 +61,8 @@ dialog.share-dialog .map-preview textarea{height:clamp(96px,18vh,154px)}
 dialog.share-dialog .map-preview p{font-size:14px;line-height:1.45;margin:2px 0}
 dialog.share-dialog .map-preview .row{justify-content:flex-end}
 dialog.share-dialog .map-preview .art-check{margin:2px 0}
+dialog.share-dialog .art-check[hidden]{display:none}
+dialog.share-dialog .map-preview img{max-height:156px;width:auto;max-width:100%;margin:6px auto;object-fit:contain}
 .shared-reading-preview{max-height:30dvh;overflow:auto;overflow-wrap:anywhere;background:#091727;border:1px solid #49637d;border-radius:12px;padding:14px;margin:4px 0 14px;font-size:16px}
 .gallery-main .owner-reading:not(:empty){margin-top:32px;overflow-wrap:anywhere}
 .gallery-main .owner-label{font-size:15px;color:var(--moon);font-weight:700}

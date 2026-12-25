@@ -4,7 +4,7 @@ import {element,link,formatDate} from './dom.js';
 import {api,resource} from './integration-api.js';
 
 const styles={auto:'Dream art',moonlight:'Moonlight',watercolor:'Watercolor',surreal:'Surreal'};
-const labelFor=model=>model.startsWith('@cf/')?'FLUX.1 Schnell':'FLUX.2 Pro';
+const labelFor=model=>model==='openai-imagegen'?'OpenAI':model.startsWith('@cf/')?'FLUX.1 Schnell':'FLUX.2 Pro';
 
 export function connectArt(entry,mount) {
   const zh=pageLocale()==='zh';

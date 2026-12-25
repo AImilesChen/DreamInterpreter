@@ -8,7 +8,7 @@ import {artModels} from './fal.mjs';
 // This is a local publication screen, not an image classifier. We accept
 // only our own generated JPEGs. Never fetch a private prompt for screening.
 function screen(text,model){
-  if(model!==null&&!Object.values(artModels).includes(model))return 'Check image source';
+  if(model!==null&&model!=='openai-imagegen'&&!Object.values(artModels).includes(model))return 'Check image source';
   const normalized=text.normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/gu,'');
   if(/@|https?:|www\.|\b\w+\.(com|org|net|io|xyz|online)\b|(?:\d[\s()+.\-]*){6}|\b(?:my (?:name|address|phone)|named|call me|contact me|street|avenue|road|passport|social security)\b|地址|姓名|电话|微信|邮箱/i.test(normalized))return 'Possible personal or contact details';
   if(/\b(nud\w*|porn\w*|sex\w*|nsfw|erotic\w*|rape|incest|gore|kill\w*|blood\w*|violent|abuse|torture|suicid\w*|self.harm|hate|slur|child\w*|minor|schoolgirl|schoolboy|teen\w*|kid[s]?|celebrity|copyright)\b|裸|色情|性侵|未成年|暴力|血腥|自杀|杀人|儿童/iu.test(normalized))return 'Check sensitive content';

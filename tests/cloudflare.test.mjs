@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
+import {publishApprovedArt} from '../scripts/approved-art.mjs';
 import {connectD1} from '../cloudflare/d1.mjs';
 import {createD1Service} from '../cloudflare/service.mjs';
 import {createD1Billing} from '../cloudflare/billing.mjs';
@@ -216,6 +217,55 @@ const fakeJpeg=Buffer.from([255,216,255,...Array(1500).fill(17),255,217]).toStri
 const draw=(entry,tier='free')=>({entryId:entry.id,version:entry.updatedAt,consent:true,style:'moonlight',tier,requestKey:crypto.randomUUID()});
 
 const mapQuery=(params='')=>new URLSearchParams(params);
+test('Reviewed illustrations update only approved public snapshots atomically and cost no credits',async t=>{
+  const {service:s,guest,login,db,sqlite}=setup(t,{artists:{free:async()=>fakeJpeg}});
+  const account='reader@example.test',a=(await login(await guest(),account)).identity;
+  const other=(await login(await guest(),'another@example.test')).identity;
+  const g=s.gallery;
+  const first=await s.writeEntry(a,null,{description:'Private lake.'});
+  const second=await s.writeEntry(a,null,{description:'Private sky.'});
+  const untouched=await s.writeEntry(a,null,{description:'Private stone.'});
+  const old=await s.art.start(a,draw(first));
+  const one=await g.submit(a,{...storyPost(first),artwork:true,artId:old.id,gallery:true});
+  const two=await g.submit(a,{...storyPost(second),title:'Sky'});
+  const three=await g.submit(a,{...storyPost(untouched),title:'Stone'});
+  const before=await g.detail(other,two.id);
+  const hash=image=>createHash('sha256').update(Buffer.from(image,'base64')).digest('hex');
+  const manifest=await Promise.all([one,two].map(async (post,i)=>{
+    const {id,title,publishedAt}=await g.detail(other,post.id);
+    const image=Buffer.from([255,216,255,...Array(1500).fill(i+21),255,217]).toString('base64');
+    return {id,title,publishedAt,art:crypto.randomUUID(),image,hash:hash(image),oldHash:i?null:hash(fakeJpeg)};
+  }));
+  const usage=()=>s.art.balance(a).then(q=>q.remaining);
+  await assert.rejects(publishApprovedArt(db,'another@example.test',manifest));
+  await assert.rejects(publishApprovedArt(db,account,[manifest[0],{...manifest[1],title:'Different'}]));
+  await assert.rejects(publishApprovedArt(db,account,[manifest[0],{...manifest[1],art:manifest[0].art}]));
+  assert.equal((await g.image(other,one.id)).toString('base64'),fakeJpeg);
+  assert.equal((await s.art.list(a,first.id)).items.length,1);
+  const remaining=await usage();
+  assert.equal(await publishApprovedArt(db,account,manifest),2);
+  assert.equal(await publishApprovedArt(db,account,manifest),0);
+  assert.equal(await usage(),remaining);
+  assert.equal((await s.art.image(a,old.id)).toString('base64'),fakeJpeg);
+  assert.equal((await g.browse(mapQuery())).items.length,2);
+  assert.equal((await s.map.summary(mapQuery())).total,3);
+  for(const row of manifest)assert.equal((await g.image(other,row.id)).toString('base64'),row.image);
+  assert.deepEqual(await g.detail(other,two.id),{...before,hasArt:1,gallery:1});
+  assert.equal((await g.detail(other,three.id)).hasArt,0);
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM dream_art WHERE quota_key='editorial'").get().n,2);
+  await g.withdraw(a,two.id,'gallery');
+  await assert.rejects(publishApprovedArt(db,account,manifest));
+  assert.equal((await g.detail(other,two.id)).gallery,0);
+  // Even a first-time reader with no previous image keeps their free slot.
+  const e=await s.writeEntry(other,null,{description:'A hill.'});
+  const p=await g.submit(other,storyPost(e));
+  const {id,title,publishedAt}=await g.detail(a,p.id);
+  const replacement={...manifest[1],art:crypto.randomUUID(),id,title,publishedAt};
+  assert.equal(await publishApprovedArt(db,'another@example.test',[replacement]),1);
+  assert.equal((await s.art.balance(other)).remaining,1);
+  assert.equal((await s.art.start(other,draw(e))).status,'ready');
+});
+
 const storyPost=e=>({entryId:e.id,version:e.updatedAt,map:true,consent:true,title:'Silver lake',country:'CA',
   shareText:true,story:'A small boat.',symbols:['water'],themes:['Discovery']});
 

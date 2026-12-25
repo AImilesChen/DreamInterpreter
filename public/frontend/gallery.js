@@ -211,7 +211,8 @@ async function detail(state,url){
   const published=el('div');
   published.append(...textParts(item));
   if(own){
-    actions.append(action('Manage sharing',b=>showEntrySharing(own.entryId,b,undefined,section==='map'?'map':undefined)));
+    const manage=action('Manage sharing',b=>showEntrySharing(own.entryId,b,undefined,section==='map'?'map':undefined));
+    actions.append(manage,el('span',translate(shareReceipt(item)),'art-meta'));
   }else actions.append(report);
   article.append(el('h1',item.title),meta,...(item.hasArt?[photo(imageURL(id),item.title)]:[]),actions,published,session);
   root.replaceChildren(back(),article);
@@ -282,6 +283,11 @@ export async function showSharing(id,control,onItems){
 }
 export function sharingButton(resolve,label='Sharing settings'){
   return action(label,async b=>showEntrySharing(await resolve(),b),'button');
+}
+export function shareReceipt(post){
+  if(post.status && post.status!=='published')return 'Submitted for review.';
+  if(post.gallery)return post.map?'Shared on Dream Map and Dream Art':'Shared in Dream Art';
+  return 'Shared on Dream Map only';
 }
 const destinations=p=>translate(p.map&&p.gallery?'Dream Art and Dream Map':p.map?'Dream Map':'Dream Art');
 const notice='Remove names, addresses and identifying details. Anyone who can see a public dream may save or share a copy.';
@@ -362,14 +368,14 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
           panel.append(details,el('p',translate(notice)),consent.l,box(action('Confirm sharing',async()=>{
             if(!next.country||!consent.c.checked)return note(panel,translate('Choose a country and confirm the preview.'),'bad');
             await api(path,'PATCH',{destination:dest,country:next.country,consent:true});
-            changed=true;await render('Sharing settings updated.');
+            changed=true;await render(shareReceipt(next));
           },'button gold'),action('Cancel',()=>render())));
           target.replaceChildren(panel);dialog.scrollTop=0;
         }));
       }
       if(p.map && p.story && p.status==='published'){
         const replaceArt=artId && !existing && artId!==p.artId;
-        controls.prepend(action(replaceArt?'Use this artwork on the map':'Edit public dream',
+        controls.prepend(action(replaceArt?'Use this artwork on the map':!p.artId?'Edit dream or add artwork':'Edit public dream',
           ()=>create(p,source,items,replaceArt?artId:null),'button gold'));
       }
       card.append(controls);target.append(card);
@@ -388,7 +394,7 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
       const reading=saved && !saved.locked && saved.result?readingText(saved.result).trim():'';
       mapPreview(target,entry,close,async result=>{
         changed=true;
-        await render(result.status==='published'?'Your dream is public.':'Submitted for review.');
+        await render(shareReceipt(result));
       },{post,reading,images,requestedArt,locked:!!source?.locked});
       dialog.scrollTop=0;
       return;
@@ -398,7 +404,7 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
     await sharing(target,entry,ready,artId,close,async p=>{
       changed=true;
       if(control&&artId)control.textContent=translate('Manage sharing');
-      await render(p.status==='published'?'Your dream is public.':'Submitted for review.');
+      await render(shareReceipt(p));
     });
     dialog.scrollTop=0;
   }
@@ -415,7 +421,7 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
   story.value=post?.story||entry.description;
   if(post)country.value=post.country;
   title.required=story.required=country.required=true;
-  const publish=el('button',translate(post?'Update public dream':'Confirm public sharing'),'button gold');
+  const publish=el('button',null,'button gold');
   publish.type='submit';
   form.append(el('h2',translate(post?'Edit public dream':'Share on Dream Map')),
     field('Public title (required)',title),field('Dream text',story),
@@ -444,20 +450,33 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
     showCountry.c.checked=!!post?.galleryCountry;
     function reflectArt(){
       const selected=picture.value;
-      const src=privateURL(selected)+(temporaryId?'?reading='+resource(temporaryId):'');
+      const src=selected && privateURL(selected)+(temporaryId?'?reading='+resource(temporaryId):'');
       thumb.replaceChildren(...(selected?[photo(src,translate('Selected artwork'))]:[]));
       if(!selected)gallery.c.checked=false;
-      gallery.l.hidden=!selected;
       showCountry.l.hidden=!gallery.c.checked;
+      if(!gallery.c.checked)showCountry.c.checked=false;
     }
-    picture.onchange=gallery.c.onchange=reflectArt;
+    let suggested=false;
+    picture.onchange=()=>{suggested=false;reflectArt();};
+    gallery.c.onchange=()=>{
+      if(gallery.c.checked && !picture.value){picture.value=images[0].id;suggested=true;}
+      else if(!gallery.c.checked && suggested){picture.value='';suggested=false;}
+      reflectArt();
+    };
     reflectArt();
-    form.append(field('Artwork',picture),thumb,gallery.l,showCountry.l);
+    form.append(field('Artwork',picture),gallery.l,thumb,showCountry.l);
     if(post?.artId && images.length>1 && !requestedArt)form.append(el('p',translate('Choose a different illustration to replace the public one.'),'art-meta'));
-  }else if(locked)form.append(el('p',translate('Your interpretation preview stays private.'),'art-meta'));
-  else form.append(el('p',translate('Dream Art requires an illustration.'),'art-meta'));
+  }else{
+    const helper=el('p',translate('Without artwork, this dream will appear only on Dream Map.'),'art-meta');
+    if(entry.id && !locked)helper.append(' ',link('/dream-art?tab=create&entry='+resource(entry.id),translate('Create dream art →')));
+    form.append(helper);
+  }
+  if(locked)form.append(el('p',translate('Your interpretation preview stays private.'),'art-meta'));
   const disclosure=el('p',null,'art-meta');
   function describe(){
+    publish.textContent=translate(gallery.c.checked
+      ?post?'Update map and gallery':'Share on map and in gallery'
+      :post?.gallery?'Update map and remove from gallery':post?'Update map only':'Share on map only');
     disclosure.textContent=translate(gallery.c.checked
       ?'Both places will show the same public dream. Remove personal details first.'
       :'Only the content shown here will be public on Dream Map. Remove personal details first.');
@@ -484,7 +503,7 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
       if(!form.isConnected)return;
       const result=await api(post?'gallery/'+resource(post.id):'gallery',post?'PATCH':'POST',
         {...payload,entryId:saved.id,version:saved.updatedAt});
-      await onShared({...result,gallery:payload.gallery});
+      await onShared({...result,map:true,gallery:payload.gallery});
     }catch(error){note(form,error.message,'bad');}
     finally{for(const input of fields)input.disabled=false;}
   });
@@ -503,9 +522,9 @@ export function showMapDraftSharing(reading,control,accountId,onItems,save){
   dialog.showModal();
   mapPreview(target,draft,close,post=>{
     onItems([{...post,map:true}]);
-    const success=post.gallery?'Shared on Dream Map and Dream Art':'Your dream is on Dream Map';
-    target.replaceChildren(el('h2',translate(post.status==='published'?success:'Submitted for review.')),
-      link(post.status==='published'?dreamURL(post.id)+'?from=map':'/dream-map',translate('Open Dream Map')));
+    target.replaceChildren(el('h2',translate(shareReceipt(post))),
+      link('/dream-map',translate('Open Dream Map')));
+    if(post.gallery && post.status==='published')target.append(' · ',link('/dream-art#gallery-body',translate('Community gallery')));
   },{
     reading:!reading.locked && reading.result?readingText(reading.result).trim():'',
     images:reading.temporaryArt?.status==='ready'?[reading.temporaryArt]:[],
@@ -618,7 +637,7 @@ async function sharing(target,entry,images,artId,close,onShared){
       box(action('Confirm sharing',async()=>{
         if(!consent.c.checked)return note(confirm,translate('Confirm your preview before sharing.'),'bad');
         const r=await api('gallery','POST',{...payload,consent:true});
-        await onShared(r);
+        await onShared({...r,map:payload.map,gallery:payload.gallery});
       },'button gold'),action('Edit selection',()=>{confirm.hidden=true;form.hidden=false;title.focus();})));
     form.hidden=true;confirm.hidden=false;target.closest('dialog').scrollTop=0;
   });

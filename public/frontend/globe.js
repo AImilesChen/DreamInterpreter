@@ -29,6 +29,12 @@ export async function globe({select,preview,fallback}){
   const home=()=>Math.log2(Math.min(container.clientWidth,container.clientHeight)*.95*Math.PI/512);
   const center=[26,25];
   const map=new lib.Map({container,center,zoom:home(),minZoom:-.2,maxZoom:4.8,
+    ...(zh && {locale:{
+      'Map.Title':'梦境地图','Marker.Title':'梦境标记','Popup.Close':'关闭',
+      'CooperativeGesturesHandler.WindowsHelpText':'按住 Ctrl 键并滚动鼠标滚轮缩放地图',
+      'CooperativeGesturesHandler.MacHelpText':'按住 ⌘ 键并滚动以缩放地图',
+      'CooperativeGesturesHandler.MobileHelpText':'用双指移动地图',
+    }}),
     attributionControl:false,dragRotate:false,touchPitch:false,pitchWithRotate:false,maxPitch:0,cooperativeGestures:true,
     canvasContextAttributes:{antialias:true},style:{
       version:8,projection:{type:'globe'},

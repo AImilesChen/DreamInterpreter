@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectGallery} from '../public/frontend/gallery.js';
+import {connectGallery,shareReceipt} from '../public/frontend/gallery.js';
 import {translate} from '../public/frontend/zh.js';
 import {themes,reasons} from '../public/frontend/gallery-options.js';
 
@@ -8,6 +8,21 @@ test('All public theme and report options have Chinese display names and stable 
   for(const option of [...themes,...reasons,'← Choose another dream','Search my journal','Private dream art','View dream →','Download JPG','Review artwork','Reports']){
     assert.match(translate(option,'zh'),/\p{Script=Han}/u,option);
     assert.equal(translate(option,'en'),option);
+  }
+});
+
+test('Only confirmed destinations appear in bilingual publication receipts',()=>{
+  for(const [status,map,gallery,label] of [
+    ['published',true,false,'Shared on Dream Map only'],
+    ['published',false,true,'Shared in Dream Art'],
+    ['published',true,true,'Shared on Dream Map and Dream Art'],
+    ['pending',true,true,'Submitted for review.']
+  ]){
+    assert.equal(shareReceipt({status,map,gallery}),label);
+    assert.match(translate(label,'zh'),/\p{Script=Han}/u);
+  }
+  for(const label of ['Share on map only','Share on map and in gallery','Update map and gallery','Update map and remove from gallery','Update map only']){
+    assert.match(translate(label,'zh'),/\p{Script=Han}/u);
   }
 });
 
