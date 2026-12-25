@@ -35,9 +35,6 @@ export function readingSharing(result,save,accountId,url){
     private:'',
     pending:t('正在审核，暂未公开','Under review · Not public yet'),
     hidden:t('分享已隐藏','Sharing hidden'),
-    map:t('仅公开到梦境地图','Public on Dream Map only'),
-    gallery:t('已公开到梦境艺术','Public in Dream Art'),
-    both:t('已公开到梦境地图和梦境艺术','Public on Dream Map and Dream Art'),
     loading:t('正在确认分享状态…','Checking sharing status…'),
     error:t('暂时无法确认分享状态','Sharing status unavailable'),
   };
@@ -47,8 +44,8 @@ export function readingSharing(result,save,accountId,url){
     control.setAttribute('aria-label',title.textContent);
     control.setAttribute('aria-checked',String(active));
     control.hidden=state==='loading'||state==='error';
-    status.hidden=state==='private';
-    status.textContent=messages[state];
+    status.hidden=active||state==='private';
+    status.textContent=messages[state]||'';
     retry.hidden=state!=='error';
   }
   const retry=el('button',t('重试','Retry'),'text-action');

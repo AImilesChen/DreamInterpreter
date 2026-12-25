@@ -276,7 +276,7 @@ const labels = new Map(Object.entries({
   'Sharing settings':'分享设置','Save privately & open sharing':'私密保存并打开分享设置',
   'Sharing is off by default. Your private reflections are never included.':'默认不公开。你的私人感想不会随梦境分享。',
   'Choose a country or region':'选择国家或地区','Choose a country to show with your dream.':'选择公开显示的国家或地区',
-  'Everyone sees the country you choose. All dreams in a country use the same point. We don’t ask for your GPS location.':'所有人都能看到你选的国家或地区。同一国家或地区的梦境显示在同一个点，不会获取你的 GPS 定位。',
+  'The map shows only the country or region you choose. We don’t collect your precise location.':'地图只显示你选择的国家或地区，不会获取你的精确位置。',
   'Dream text':'梦境原文','AI interpretation':'AI 解读','Share in the art gallery':'分享到梦境艺术',
   'Show country in the gallery list':'在画廊列表显示国家或地区','Public title (required)':'公开标题（必填）','A public title':'填写公开标题',
   'No artwork':'不附画作','Artwork':'梦境画作','Selected artwork':'已选画作',

@@ -85,6 +85,12 @@ for(const zh of [true,false]){
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(toggle.attrs['aria-checked'],'true');
     assert.equal(toggle.attrs['aria-label'],zh?'公开分享':'Public sharing');
+    for(const destinations of [{map:true},{gallery:true},{map:true,gallery:true}]){
+      update([{status:'published',...destinations}]);
+      assert.equal(toggle.attrs['aria-checked'],'true');
+      assert.equal(status.hidden,true);
+      assert.equal(status.textContent,'');
+    }
     update([{status:'pending',map:true}]);
     assert.equal(toggle.attrs['aria-checked'],'false');
     assert.match(status.textContent,zh?/审核/:/review/);

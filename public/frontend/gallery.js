@@ -43,6 +43,9 @@ function toggle(label){
   const l=el('label',null,'art-check'),c=el('input');c.type='checkbox';l.append(c,translate(label));
   return {l,c};
 }
+function mapLocationNote(){
+  return el('p',translate('The map shows only the country or region you choose. We don’t collect your precise location.'),'art-meta');
+}
 function countryList(all=false){
   const select=el('select');select.add(new Option(translate(all?'All countries':'Choose a country or region'),''));
   const names=countries.map(code=>[regionNames.of(code),code]).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -397,7 +400,7 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
             details.replaceChildren(destinationNote(next),...previewParts(next));
           }
           panel.append(el('h2',translate('Public preview')));
-          if(!p.country){panel.append(field('Choose a country to show with your dream.',country));country.onchange=update;}
+          if(!p.country){panel.append(field('Choose a country to show with your dream.',country),mapLocationNote());country.onchange=update;}
           update();
           panel.append(details,el('p',translate(notice)),consent.l,box(action('Confirm sharing',async()=>{
             if(!next.country||!consent.c.checked)return note(panel,translate('Choose a country and confirm the preview.'),'bad');
@@ -459,7 +462,7 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
   publish.type='submit';
   form.append(el('h2',translate(post?'Edit public dream':'Share on Dream Map')),
     field('Public title (required)',title),field('Dream text',story),
-    field('Choose a country to show with your dream.',country));
+    field('Choose a country to show with your dream.',country),mapLocationNote());
   const include=toggle('Include my interpretation');
   const copy=el('div',null,'shared-reading-preview art-text');
   copy.hidden=true;
@@ -615,7 +618,7 @@ async function sharing(target,entry,images,artId,close,onShared){
   form.append(el('h2',translate('Sharing settings')),el('p',translate('Sharing is off by default. Your private reflections are never included.')),map.l);
   if(images.length)form.append(gallery.l);
   const place=field('Choose a country to show with your dream.',region);
-  const locationNote=el('p',translate('Everyone sees the country you choose. All dreams in a country use the same point. We don’t ask for your GPS location.'),'art-meta');
+  const locationNote=mapLocationNote();
   form.append(country.l,place,locationNote,field('Public title (required)',title));
   function destinationsChanged(){
     country.l.hidden=!gallery.c.checked;

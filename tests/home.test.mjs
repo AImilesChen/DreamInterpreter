@@ -15,6 +15,7 @@ import {reports} from '../content/dream-reports.mjs';
 import {readingConsent} from '../public/frontend/reading-consent.js';
 import {connectEditor,connectResult,resolveReading} from '../public/frontend/integration-reading.js';
 import {connectGoogle} from '../public/frontend/integration-account.js';
+import {readingTools} from '../public/frontend/reading-tools.js';
 import {readHistory,showPreviousReadings,previewReading} from '../public/frontend/reading-offer.js';
 
 test('A language switch can paint the current preview before the other reports arrive',async t=>{
@@ -68,6 +69,7 @@ test('Returning home reads only GET resources and keeps a report when the other 
 test('Returning readers see the entire second dream and both preview sections before the offer, even without a status pointer',async t=>{
   const node=()=>({
     children:[],classList:{add(){}},setAttribute(){},addEventListener(){},
+    prepend(...items){this.children.unshift(...items);},
     append(...items){this.children.push(...items);},
     replaceChildren(...items){this.children=items;},
     get firstChild(){return this.children[0]??{textContent:this.textContent};},
@@ -88,7 +90,7 @@ test('Returning readers see the entire second dream and both preview sections be
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
   }
-  const state={account:{id:'reader'},allowance:{remaining:0,limit:1},services:{stripe:true,map:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
+  const state={account:{id:'reader'},allowance:{remaining:0,limit:1},services:{stripe:true,map:true,art:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
   async function render(){
     const container=node();
     await showPreviousReadings(container,{state,url:id=>'/'+id},node(),true);
@@ -111,7 +113,7 @@ test('Returning readers see the entire second dream and both preview sections be
   const previousLocation=Object.getOwnPropertyDescriptor(globalThis,'location');
   Object.defineProperty(globalThis,'location',{value:{hash:''},configurable:true});
   t.after(()=>{if(previousLocation)Object.defineProperty(globalThis,'location',previousLocation);else delete globalThis.location;});
-  await connectResult({id:'result',state:{...state,services:{stripe:true,map:true}},query:new URLSearchParams(),url:id=>'/'+id});
+  await connectResult({id:'result',state,query:new URLSearchParams(),url:id=>'/'+id});
   assert.deepEqual(dialogs,[]);
   const reportText=report.flatten().map(n=>n.textContent);
   assert.ok(reportText.includes('My summary'));
@@ -119,6 +121,7 @@ test('Returning readers see the entire second dream and both preview sections be
   assert.ok(!reportText.includes('Review map sharing'));
   assert.ok(!reportText.includes('Public sharing'));
   assert.ok(![...first,...report.flatten()].some(n=>n.className==='reading-sharing'));
+  assert.ok(![...first,...report.flatten()].some(n=>n.className==='reading-tools'));
   assert.ok(!reportText.includes('Confirm to share on Dream Map'));
   sessionStorage.getItem=()=>null;
   state.services.stripe=false;
@@ -137,7 +140,13 @@ test('Returning readers see the entire second dream and both preview sections be
     const shares=history.filter(n=>n.className==='reading-sharing');
     assert.equal(shares.length,1);
     const details=history.find(n=>n.children.some(child=>child.textContent==='Full interpretation'));
-    assert.equal(details.children.at(-1),shares[0]);
+    const tools=details.children.at(-1);
+    assert.equal(tools.className,'reading-tools');
+    assert.equal(tools.children[0].className,'reflections');
+    assert.ok(tools.flatten().some(n=>n.textContent==='+ Add reflection'));
+    const actions=tools.children[1];
+    assert.equal(actions.children[0].textContent,'Create dream image');
+    assert.equal(actions.children[1],shares[0]);
     assert.equal(details.children.at(-2).textContent,'Last part');
   }
   items=[];
@@ -316,6 +325,8 @@ test('One click sends a reading or preview, preserving consent isolation and wit
 function editorFixture(t,zh=false,reading=null){
   const node=tag=>({
     tag,showModal(){this.open=true;},close(){this.open=false;this.onclose?.();},
+    prepend(...nodes){this.children.unshift(...nodes);},
+    contains(n){return this.flatten().includes(n);},
     hidden:false,children:[],classList:{add(){},remove(){}},focus(){this.focused=true;},remove(){},scrollIntoView(){},
     replaceWith(n){this.replacement=n;},
     get childElementCount(){return this.children.length;},
@@ -361,6 +372,70 @@ function editorFixture(t,zh=false,reading=null){
 }
 
 for(const zh of [false,true]){
+  for(const action of ['reflect','illustrate']){
+    test('Free guest returns to the same report for '+action+' without spending credits '+zh,async t=>{
+      const {node,posts,destinations}=editorFixture(t,zh);
+      const mount=node('div'),state={services:{map:true,art:true}};
+      const item={id:'first',status:'ready',result:{summary:'Full reading'}};
+      readingTools(mount,item,{state,url:(route,{next})=>route+'?next='+next});
+      const controls=mount.next.flatten();
+      const add=controls.find(n=>n.textContent===(zh?'＋ 添加反思':'+ Add reflection'));
+      const art=controls.find(n=>n.textContent===(zh?'生成梦境图片':'Create dream image'));
+      assert.ok(add && art);
+      assert.deepEqual(destinations,[]);
+      (action==='reflect'?add:art).click();
+      assert.deepEqual(destinations,['signin?next='+action]);
+      sessionStorage.setItem('dreamintegration.afterLogin',action);
+      state.account={id:'reader'};
+      const returns=[];
+      await connectGoogle({state,query:new URLSearchParams('google=success'),go:(...args)=>returns.push(args)});
+      assert.deepEqual(returns,[['result',{action},true]]);
+      assert.equal(sessionStorage.getItem('dreamintegration.result'),'first');
+      assert.equal(sessionStorage.getItem('dreamintegration.returnReading'),null);
+      assert.deepEqual(posts,[]);
+    });
+  }
+  test('Only explicit image confirmation saves the dream and submits a single job '+zh,async t=>{
+    const {node}=editorFixture(t,zh);
+    const mount=node('details'),state={account:{id:'owner'},services:{art:true,map:true},imageAllowance:{remaining:1,tier:'free'}};
+    const requests=[];
+    globalThis.fetch=async(path,{method,body})=>{
+      requests.push([path,method,body&&JSON.parse(body)]);
+      return Response.json(path.endsWith('/save')?{id:'entry',description:'Rain',updatedAt:7}:{id:'new',status:'ready'});
+    };
+    let saved;
+    readingTools(mount,{id:'reading',status:'ready',result:{summary:'Full'},originalDream:'Rain'},{state,home:true,markSaved:id=>{saved=id;}});
+    await mount.toggle();
+    const nodes=mount.flatten(),area=nodes.find(n=>n.id==='dream-art');
+    area.parentElement=nodes.find(n=>n.className==='reading-tools');
+    assert.equal(area.hidden,true);
+    nodes.find(n=>n.className==='button reading-art-trigger').click();
+    assert.equal(area.hidden,false);
+    assert.deepEqual(requests,[]);
+    const generate=nodes.find(n=>n.textContent===(zh?'确认生成':'Generate image'));
+    await Promise.all([generate.click(),generate.click()]);
+    assert.equal(saved,'entry');
+    assert.deepEqual(requests.map(r=>r.slice(0,2)),[['/api/interpretations/reading/save','POST'],['/api/art','POST']]);
+    assert.equal(requests[1][2].entryId,'entry');
+    assert.equal(requests[1][2].version,7);
+    assert.ok(area.flatten().some(n=>n.src==='/api/art/new/image'));
+  });
+  test('Home artwork loads once on expansion and is available even with no credits '+zh,async t=>{
+    const {node}=editorFixture(t,zh);
+    const mount=node('details'),state={account:{id:'owner'},services:{art:true,map:true},imageAllowance:{remaining:0,tier:'free'}};
+    const requests=[];
+    globalThis.fetch=async(path,{method})=>{
+      requests.push([path,method]);
+      return Response.json({items:path.startsWith('/api/art?')?[{id:'image',status:'ready'}]:[]});
+    };
+    readingTools(mount,{id:'first',savedId:'entry',status:'ready',result:{summary:'Full'}},{state,home:true});
+    assert.deepEqual(requests,[['/api/journal/entry/reflections','GET'],['/api/gallery/sharing?entry=entry','GET']]);
+    await mount.toggle();
+    const nodes=mount.flatten();
+    assert.ok(nodes.some(n=>n.textContent===(zh?'查看梦境图片':'View dream image')));
+    assert.ok(nodes.some(n=>n.src==='/api/art/image/image'));
+    assert.deepEqual(requests.slice(2),[['/api/art?entry=entry','GET']]);
+  });
   for(const scenario of ['authorized','no-consent','failed','new','other-account']){
     test('Older previews only expand automatically with current consent '+scenario+' '+zh,async t=>{
       const {node}=editorFixture(t,zh);

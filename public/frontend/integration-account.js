@@ -27,7 +27,8 @@ export async function connectGoogle({state,go,query,url}) {
   if (outcome) history.replaceState({},'',location.pathname);
   const pending=tab.get('journalSave');
   const intent=outcome?tab.get('afterLogin'):query.get('next');
-  const returning=['reading','checkout'].includes(intent)&&tab.get('returnReading')&&tab.get('returnReading')===tab.get('result');
+  const action=['reflect','illustrate'].includes(intent)?intent:null;
+  const returning=(action||['reading','checkout'].includes(intent))&&tab.get('returnReading')&&tab.get('returnReading')===tab.get('result');
   const checkout=returning&&intent==='checkout'?tab.get('offerCheckout'):null;
   const artTab=state.services.art && ['create','mine','review'].includes(intent)?intent:null;
   const billingNext=state.services.stripe && ['monthly','annual','billing'].includes(intent)?intent:null;
@@ -42,6 +43,7 @@ export async function connectGoogle({state,go,query,url}) {
     if(returning){
       const token=tab.get('returnReading');
       tab.drop('returnReading');tab.drop('offerCheckout');
+      if(action)return go('result',{action},true);
       if(state.allowance.limit===1&&['monthly','annual'].includes(checkout)&&outcome==='success'&&state.services.stripe){
         if(checkout==='annual' && !state.plans.annual.trialDays)return go('result',{},true);
         try{return await openCheckout(state,checkout,go,token);}
@@ -92,6 +94,12 @@ export async function connectGoogle({state,go,query,url}) {
     main.querySelector('.lead').textContent=returning?(checkout?(pageLocale()==='zh'?'已选择'+(checkout==='annual'?'年付':'月付')+'方案，登录后可在 Stripe 确认付款。':'Your '+checkout+' plan is selected. Confirm payment on Stripe after sign-in.'):translate('Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.')):
       translate('Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.');
     const back=main.querySelector('.guest-link');
+    if(returning && action){
+      const zh=pageLocale()==='zh';
+      main.querySelector('.lead').textContent=action==='reflect'
+        ? (zh?'登录后即可为这个梦添加私人反思。':'Sign in to add a private reflection to this dream.')
+        : (zh?'登录后可查看配图或为这个梦生成图片。':'Sign in to view or create an image for this dream.');
+    }
     back.href=url('result');
     back.textContent=translate('Back to my reading');
   }

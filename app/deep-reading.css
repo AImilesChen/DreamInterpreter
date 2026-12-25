@@ -6,6 +6,7 @@
 .deep-reading .reading-layout{margin-top:32px}
 .deep-reading .reading-layout.with-art{grid-template-columns:minmax(260px,29%) minmax(0,1fr)}
 .deep-reading .report-body{width:100%;max-width:72ch;overflow-wrap:anywhere}
+.deep-reading .report-body+.reading-tools{max-width:72ch}
 .deep-reading .report-body>section+section{border-top:1px solid var(--rule);padding-top:32px;margin-top:34px}
 .deep-reading .report-body h2{font-size:clamp(25px,2.3vw,32px);margin:0 0 16px}
 .deep-reading .report-body p{font-size:18px;line-height:1.82;margin:12px 0 0;color:#dee9f7;max-width:none}

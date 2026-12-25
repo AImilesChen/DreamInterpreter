@@ -3,7 +3,7 @@ import {element as el,link,note} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {openCheckout,trialNotice} from './stripe-billing.js';
 import {originalCard,recentHistory,rememberReading} from './reading-history.js';
-import {readingSharing} from './reading-sharing.js';
+import {readingTools} from './reading-tools.js';
 import {consentChoice} from './reading-consent.js';
 import {pageLocale} from './locale.js';
 import {translate} from './zh.js';
@@ -301,7 +301,8 @@ export async function previewReading(main,context,token,item){
   if(!context.home)main.append(link(url('home'),translate('Back to the interpreter'),'back'));
 }
 
-function previousFull(item,url,state){
+function previousFull(item,context){
+  const {url,state}=context;
   const data=item.result,zh=pageLocale()==='zh'||isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
   const card=el('article',null,'previous-full deep-reading');
@@ -326,16 +327,16 @@ function previousFull(item,url,state){
       if(data[key])more.append(el('h3',title),el('p',data[key]));
     }
   }
-  if(state.services.map){
-    const sharing=readingSharing(item,async()=>{
-      const saved=await api('interpretations/'+resource(item.id)+'/save','POST',{});
-      item.savedId=saved.id;
+  const sharing=readingTools(more,item,{
+    state,url,home:true,makeOffer:()=>readingOffer(context,item.id,true),
+    markSaved(id){
+      if(item.savedId===id)return;
+      item.savedId=id;
       bar.firstChild.textContent=t('已存入私人日记','Saved in your journal');
       card.querySelector('.dream-source')?.replaceWith(originalCard(item,{zh,heading:true,url}));
-      return saved;
-    },state.account?.id,url);
-    more.append(sharing.panel);
-  }
+      void sharing?.refresh();
+    }
+  });
   card.append(more);
   return card;
 }
@@ -389,7 +390,7 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
     report.setAttribute('aria-busy','false');
     const locked=current?.locked && current.status==='ready';
     if(full?.status==='ready' && !full.locked && full.originalDream && full.result){
-      container.append(previousFull(full,url,state));
+      container.append(previousFull(full,context));
       if(!exhausted || locked)info.append(info.textContent?' · ':'',link('#previous-reading',translate('View my last full reading')));
     }
     if(incomplete)note(container,'Some readings couldn’t load. Refresh to try again.','bad',[link(url('signin'),'My account')]);
