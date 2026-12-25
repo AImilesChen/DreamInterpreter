@@ -78,14 +78,14 @@ test('Returning readers see the entire second dream and both preview sections be
   const calls=[];
   const fetch=async(path,{method})=>{
     calls.push([method,path]);
-    return Response.json(path.endsWith('/recent')?{items}:item);
+    return Response.json(path.endsWith('/recent')?{items}:items.find(i=>path.endsWith('/'+i.id)));
   };
-  for(const [key,value] of Object.entries({document:{createElement:node},sessionStorage:{getItem:()=>null},localStorage:{getItem:()=>null},fetch})){
+  for(const [key,value] of Object.entries({requestAnimationFrame:()=>{},document:{createElement:node},sessionStorage:{getItem:()=>null},localStorage:{getItem:()=>null},fetch})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
   }
-  const state={account:{id:'reader'},allowance:{remaining:0,limit:1},services:{stripe:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
+  const state={account:{id:'reader'},allowance:{remaining:0,limit:1},services:{stripe:true,map:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
   async function render(){
     const container=node();
     await showPreviousReadings(container,{state,url:id=>'/'+id},node(),true);
@@ -97,7 +97,7 @@ test('Returning readers see the entire second dream and both preview sections be
   assert.equal(lines.includes('Show full dream'),false);
   const positions=[dream,'My summary','My symbols','Read the rest of your dream'].map(s=>lines.indexOf(s));
   assert.ok(positions.every((p,i)=>p>=0 && (!i||p>positions[i-1])));
-  // A map preference must not open a modal over the newly generated preview.
+  // Legacy share preferences must not surface a switch or dialog on a preview.
   const report=node(),dialogs=[];
   document.querySelector=s=>s==='main'?report:null;
   document.createElement=tag=>{
@@ -113,7 +113,9 @@ test('Returning readers see the entire second dream and both preview sections be
   const reportText=report.flatten().map(n=>n.textContent);
   assert.ok(reportText.includes('My summary'));
   assert.ok(!reportText.includes('Share dream text on Dream Map'));
-  assert.ok(reportText.includes('Review map sharing'));
+  assert.ok(!reportText.includes('Review map sharing'));
+  assert.ok(!reportText.includes('Public sharing'));
+  assert.ok(![...first,...report.flatten()].some(n=>n.className==='reading-sharing'));
   assert.ok(!reportText.includes('Confirm to share on Dream Map'));
   sessionStorage.getItem=()=>null;
   state.services.stripe=false;
@@ -122,8 +124,19 @@ test('Returning readers see the entire second dream and both preview sections be
   state.allowance={unlimited:true,limit:null,remaining:null};
   const member=await render();
   assert.ok(member.some(n=>n.textContent==='Finish reading'));
+  assert.ok(!member.some(n=>n.className==='reading-sharing'));
   assert.ok(!member.some(n=>n.className==='reading-offer'));
   state.allowance={remaining:0,limit:1};
+  items.push({...item,id:'first',title:'First',locked:false,result:{summary:'First part',symbols:'Last part'}});
+  for(const unlimited of [true,false]){
+    state.allowance.unlimited=unlimited;
+    const history=await render();
+    const shares=history.filter(n=>n.className==='reading-sharing');
+    assert.equal(shares.length,1);
+    const details=history.find(n=>n.children.some(child=>child.textContent==='Full interpretation'));
+    assert.equal(details.children.at(-1),shares[0]);
+    assert.equal(details.children.at(-2).textContent,'Last part');
+  }
   items=[];
   const empty=await render();
   assert.ok(empty.some(n=>n.className==='empty-readings'));
@@ -154,8 +167,9 @@ test('Home keeps the original heading, introduction and editor with a simplified
   assert.equal($('#interpret').next().text(),'Try it free. Only you can see your dream unless you share it.');
   assert.equal($('.home-hero #example').length,0);
   assert.equal($('#interpret label[for=dream]:not([hidden])').text(),'Your dream');
-  assert.equal($('#interpret .tools').children().length,2);
-  assert.equal($('#interpret #share-on-map[type=checkbox]:not([checked])').length,1);
+  assert.equal($('#interpret .tools').children().length,1);
+  assert.equal($('#interpret .tools > [type=submit]').length,1);
+  assert.equal($('#interpret #share-on-map').length,0);
   assert.equal(home(false)('#share-on-map').length,0);
   assert.equal($('dialog#deepseek-consent').length,0);
   assert.equal($('#hint #deepseek-consent[hidden]').length,1);
@@ -307,16 +321,15 @@ function editorFixture(t,zh=false,reading=null){
     get firstChild(){return this.children[0]??{textContent:this.textContent};},get lastChild(){return this.children.at(-1);},
   });
   const controls=Object.fromEntries(['#dream','#hint','#status','#deepseek-consent','.home-hero',
-    '.home-hero .composer-links','.center h1','.subtitle','.notice','.dream-privacy','#share-on-map','[type=submit]','dialog'].map(key=>[key,node()]));
+    '.home-hero .composer-links','.center h1','.subtitle','.notice','.dream-privacy','[type=submit]','dialog'].map(key=>[key,node()]));
   controls['.app-screen']={dataset:{localizedPaths:'/ /account /subscription /dream-interpretation'}};
   const querySelector=s=>controls[s]??null;
-  const submit=controls['[type=submit]'],field=controls['#dream'],map=controls['#share-on-map'];
+  const submit=controls['[type=submit]'],field=controls['#dream'];
   submit.append(node());
   field.form=node();field.form.querySelector=querySelector;field.value='';
   field.form.closest=querySelector;
   controls['.home-hero'].querySelector=querySelector;
   controls.dialog.querySelector=node;
-  map.closest=node;
   const storage=()=>{
     const m=new Map();
     return {getItem:key=>m.get(key)??null,setItem:(key,v)=>m.set(key,v),removeItem:key=>m.delete(key)};
@@ -339,7 +352,7 @@ function editorFixture(t,zh=false,reading=null){
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
   }
-  return {controls,field,submit,map,posts,destinations,gets,node};
+  return {controls,field,submit,posts,destinations,gets,node};
 }
 
 for(const zh of [false,true]){
@@ -386,7 +399,7 @@ for(const zh of [false,true]){
   }
   for(const mode of ['guest','recent']){
     test('Exhausted home keeps the draft and waits for submit: '+mode+(zh?' zh':' en'),async t=>{
-      const {controls,field,submit,posts,destinations,map}=editorFixture(t,zh);
+      const {controls,field,submit,posts,destinations}=editorFixture(t,zh);
       const state={mode:'production',account:null,allowance:{limit:1,remaining:0},
         services:{ai:true,map:true,stripe:true,google:true},characterLimit:100};
       const prefix=zh?'/zh':'';
@@ -424,7 +437,6 @@ for(const zh of [false,true]){
       assert.equal(modal.open,false);
       assert.equal(field.focused,true);
       field.value+='!';field.input();
-      map.checked=true;map.change();
       await click();
       assert.equal(field.form.next,modal);
       assert.equal(modal.open,true);
@@ -437,10 +449,8 @@ for(const zh of [false,true]){
       const draft=field.value;
       assert.equal(sessionStorage.getItem('dreamintegration.draft'),draft);
       field.value='';
-      map.checked=false;
       await connectEditor({id:'home',query:new URLSearchParams(),url,state:signedIn});
       assert.equal(field.value,draft);
-      assert.equal(map.checked,true);
       assert.equal(sessionStorage.getItem('dreamintegration.afterLogin'),null);
       assert.equal(posts.length,1);
     });
@@ -468,7 +478,7 @@ for(const zh of [false,true]){
         assert.equal(posts[0].body.preview,true);
         assert.deepEqual(destinations,['result']);
         assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.first'),'yes');
-        assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.local-reading'),'yes');
+        assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.local-reading'),null);
       }
     });
   }
@@ -519,7 +529,7 @@ for(const zh of [false,true]){
 for(const mode of ['guest','guest-zh','first','preview','member']){
 test('One click sends exactly one request for '+mode+' and never publishes a dream',async t=>{
   const preview=mode==='preview',member=mode==='member',guest=mode.startsWith('guest'),zh=mode==='guest-zh';
-  const {controls,field,submit,map,posts,destinations}=editorFixture(t,zh);
+  const {controls,field,submit,posts,destinations}=editorFixture(t,zh);
   await connectEditor({id:'home',query:new URLSearchParams(),url:id=>'/'+id,go:id=>destinations.push(id),
     state:{mode:'production',account:guest?null:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
       characterLimit:2000,previewAvailable:preview}});
@@ -531,8 +541,6 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   assert.equal(posts.length,0);
   assert.equal(localStorage.getItem('dreamintegration.aiConsent.v2.reader'),null);
   field.value=zh?'我梦见火车开过一座桥。':'A train crossing a bridge.';field.input();
-  assert.equal(map.checked,false);
-  if(preview){map.checked=true;map.change();}
   assert.equal(posts.length,0);
   const first=click();
   assert.equal(posts.length,1);
@@ -542,7 +550,6 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   assert.equal(submit.disabled,true);
   assert.equal(submit.lastChild.textContent,zh?'正在打开解读…':'Opening reading…');
   assert.equal(field.readOnly,true);
-  assert.equal(map.disabled,true);
   await click();
   assert.equal(posts.length,1);
   assert.equal(posts[0].path,'/api/interpretations');
@@ -551,7 +558,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   assert.equal(posts[0].body.keepReading,member||guest?undefined:true);
   assert.equal(posts[0].body.consentAccount,guest?null:'reader');
   assert.equal(posts[0].body.consent,true);
-  assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.local-reading'),preview?'yes':null);
+  assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.local-reading'),null);
   assert.deepEqual(destinations,['result']);
 });
 }

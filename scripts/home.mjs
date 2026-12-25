@@ -15,8 +15,6 @@ export function prepareHome($, routes, {map,checkout,images}) {
   $('.dream-label-row').append(`<span class="dream-privacy" hidden><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Private unless you share it</span>`);
   $('#interpret').after('<div class="composer-links">Try it free. Only you can see your dream unless you share it.</div>');
   $('#example').remove();
-  if (map) $('#interpret .tools').prepend(
-    '<label class="map-share-choice" hidden><input id="share-on-map" type="checkbox">Review map sharing after reading</label>');
   $('#interpret [type=submit]').attr('aria-describedby','deepseek-consent').contents().last().replaceWith('Interpret dream');
   $('#hint').html('<div class="dream-tip">Skip names and sensitive details.</div>');
   $('#deepseek-consent').attr('hidden','').prependTo('#hint');

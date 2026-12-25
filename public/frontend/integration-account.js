@@ -3,7 +3,7 @@ import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {attachReflections} from './reflections.js';
 import {api, resource, tab, startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
-import {sharingButton,showEntrySharing} from './gallery.js';
+import {sharingButton} from './gallery.js';
 import {connectArt} from './integration-art.js';
 import {showJournal,journalDetail,feelingPicker} from './journal.js';
 import {showAccount} from './account-dashboard.js';
@@ -55,7 +55,7 @@ export async function connectGoogle({state,go,query,url}) {
       try {
         const entry=await api('interpretations/'+resource(pending)+'/save','POST',{});
         tab.drop('resultUntil');
-        if(intent==='share'&&state.services.map)return go('entry',{entry:entry.id,share:'1'},true);
+        if(intent==='share'&&state.services.map)return go('saved',{reading:pending,share:'1'},true);
         if(intent==='share'){
           const data=await api('art?entry='+resource(entry.id));
           if(data.items[0])return location.replace(translatedPath('/dream-art?tab=mine&share=1&art='+resource(data.items[0].id)));
@@ -351,14 +351,12 @@ export async function connectJournal({id, state, go, url, query}) {
   const historyList=select('#reading-history');
   const enhanced=state.mode==='production'&&historyList&&Array.isArray(entry.history);
   if(enhanced)journalDetail(main,state,entry,url);
-  if(state.services.map&&historyList){
-    const share=sharingButton(()=>entry.id);
-    if(enhanced)main.querySelector('.row').insertBefore(share,main.querySelector('.row .danger'));
-    else historyList.before(share);
-    if(new URLSearchParams(location.search).get('share')==='1'){
-      history.replaceState({},'',url('entry',{entry:entry.id}));
-      showEntrySharing(entry.id,share,undefined,'map').catch(e=>note(main,e.message,'bad'));
-    }
+  // Older posts can outlive the report. Keep their removal controls available.
+  if(state.services.map && historyList && !entry.history?.length){
+    try{
+      const {items}=await api('gallery/sharing?entry='+resource(entry.id));
+      if(items.length)historyList.before(sharingButton(()=>entry.id,'Manage sharing'));
+    }catch(error){note(main,error.message,'bad');}
   }
   if (state.services.art && historyList) connectArt(entry,historyList);
   if(state.mode==='production'&&historyList){

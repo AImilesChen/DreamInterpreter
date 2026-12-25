@@ -165,7 +165,7 @@ function invitation(){
   const invite=el('div',null,'dm-empty');
   invite.append(
     el('h2',country?translate('No shared dreams here yet'):translate('Be the first to share a dream')),
-    el('p',country?translate('Choose this place when you share your dream, or explore the collection below.'):translate('Select “Share on Dream Map” when you enter a dream. Review it before you post.')),
+    el('p',country?translate('Choose this place when you share your dream, or explore the collection below.'):translate('Select “Public sharing” at the end of a full reading. Review it before you post.')),
     link('/#interpret',translate('Share a dream'),'button gold')
   );
   return invite;

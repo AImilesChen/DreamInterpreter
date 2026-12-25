@@ -1,5 +1,6 @@
 import {element as el,note} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
+import {rememberReading} from './reading-history.js';
 import {pageLocale} from './locale.js';
 import {showEntrySharing,showMapDraftSharing} from './gallery.js';
 
@@ -12,12 +13,8 @@ export function sharingState(items){
   return items.length?'hidden':'private';
 }
 
-export function wantsMap(id){
-  return Boolean(id && (tab.get('mapShareReading.'+id)==='yes'||tab.get('mapShareReading')===id));
-}
-
-export function readingSharing(result,save,accountId){
-  let preferMap=wantsMap(result.id);
+export function readingSharing(result,save,accountId,url){
+  if(result.locked || result.status!=='ready' || !result.result)return null;
   const entry=()=>result.mapEntryId||result.savedId;
   const zh=pageLocale()==='zh',t=(cn,en)=>zh?cn:en;
   const panel=el('section',null,'reading-sharing');
@@ -30,7 +27,7 @@ export function readingSharing(result,save,accountId){
   control.id='sharing-control-'+(result.id||entry());
   title.htmlFor=control.id;
   control.setAttribute('aria-describedby',status.id);
-  control.setAttribute('aria-haspopup','dialog');
+  if(accountId)control.setAttribute('aria-haspopup','dialog');
   copy.append(title,status);
   panel.append(copy,control);
   let busy=false,sequence=0;
@@ -46,9 +43,7 @@ export function readingSharing(result,save,accountId){
   };
   function display(state){
     const active=['map','gallery','both'].includes(state);
-    // A choice in the composer only requests a review. Never mark a draft as public.
-    title.textContent=preferMap && state==='private'
-      ?t('确认分享到地图','Review map sharing'):t('公开分享','Public sharing');
+    title.textContent=t('公开分享','Public sharing');
     control.setAttribute('aria-label',title.textContent);
     control.setAttribute('aria-checked',String(active));
     control.hidden=state==='loading'||state==='error';
@@ -61,15 +56,10 @@ export function readingSharing(result,save,accountId){
   copy.append(retry);
   function update(items){
     sequence++;
-    if(items?.some(p=>p.map) && preferMap){
-      preferMap=false;
-      tab.drop('mapShareReading.'+result.id);
-      if(tab.get('mapShareReading')===result.id)tab.drop('mapShareReading');
-    }
     display(items?sharingState(items):'error');
   }
   async function refresh(){
-    if(!entry())return update([]);
+    if(!accountId || !entry())return update([]);
     const request=++sequence;
     display('loading');
     try{
@@ -78,7 +68,13 @@ export function readingSharing(result,save,accountId){
     }catch{if(request===sequence)update(null);}
   }
   retry.addEventListener('click',refresh);
-  control.addEventListener('click',async()=>{
+  async function open(){
+    if(!accountId){
+      rememberReading(result);
+      tab.put('journalSave',result.id);
+      location.assign(url('signin',{next:'share'}));
+      return;
+    }
     if(busy)return;
     busy=true;
     control.disabled=true;
@@ -95,7 +91,8 @@ export function readingSharing(result,save,accountId){
       note(panel,error.message,'bad');
       void refresh();
     }finally{busy=false;control.disabled=false;}
-  });
+  }
+  control.addEventListener('click',open);
   void refresh();
-  return {panel,update,refresh};
+  return {panel,update,refresh,open};
 }

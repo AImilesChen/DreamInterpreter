@@ -217,9 +217,6 @@ export async function previewReading(main,context,token,item){
       el('h1',item.title||(zh?'你的梦境解读':'Your dream interpretation')));
   }
   if(item.originalDream)text.append(originalCard(item,{zh,url,heading:context.home}));
-  if(state.account && state.services.map && item.originalDream){
-    text.append(readingSharing(item,null,state.account.id).panel);
-  }
   let line;
   if(item.locked && state.account){
     const saved=zh?'私人预览 · 删除前可免费回看':'Private preview · Free to revisit until deleted';
@@ -315,16 +312,6 @@ function previousFull(item,url,state){
   const bar=el('div',null,'source-top');
   bar.append(el('span',item.savedId?t('已存入私人日记','Saved in your journal'):t('临时解读 · 保留 24 小时','Temporary reading · 24 hours'),'source-label'),open);
   card.append(bar,originalCard(item,{zh,heading:true,url}));
-  if(state.account && state.services.map){
-    const sharing=readingSharing(item,async()=>{
-      const saved=await api('interpretations/'+resource(item.id)+'/save','POST',{});
-      item.savedId=saved.id;
-      bar.firstChild.textContent=t('已存入私人日记','Saved in your journal');
-      card.querySelector('.dream-source')?.replaceWith(originalCard(item,{zh,heading:true,url}));
-      return saved;
-    },state.account.id);
-    card.append(sharing.panel);
-  }
   const more=el('details');
   more.append(el('summary',t('完整解读','Full interpretation')));
   if([2,3].includes(data.version)){
@@ -338,6 +325,16 @@ function previousFull(item,url,state){
       ['emotion',t('梦中的感受','How it felt')],['questions',t('留给自己的问题','A reflection for daily life')]]){
       if(data[key])more.append(el('h3',title),el('p',data[key]));
     }
+  }
+  if(state.services.map){
+    const sharing=readingSharing(item,async()=>{
+      const saved=await api('interpretations/'+resource(item.id)+'/save','POST',{});
+      item.savedId=saved.id;
+      bar.firstChild.textContent=t('已存入私人日记','Saved in your journal');
+      card.querySelector('.dream-source')?.replaceWith(originalCard(item,{zh,heading:true,url}));
+      return saved;
+    },state.account?.id,url);
+    more.append(sharing.panel);
   }
   card.append(more);
   return card;

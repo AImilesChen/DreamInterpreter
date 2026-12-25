@@ -5,7 +5,7 @@ import {loadDictionary} from './dictionary.js';
 import {makeMatcher,dictionaryPath,chineseMentions} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
 import {showSharing} from './gallery.js';
-import {readingSharing,wantsMap} from './reading-sharing.js';
+import {readingSharing} from './reading-sharing.js';
 import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
 import {api, resource, startGoogle, tab} from './integration-api.js';
@@ -193,15 +193,6 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     disclosure.textContent = translate('Your text stays in this tab. The example uses no credits. ');
   }
   const liveHome=select('.home-hero');
-  const mapChoice=liveHome && !entry && select('#share-on-map');
-  if(mapChoice && state.services.map){
-    mapChoice.closest('label').hidden=false;
-    mapChoice.checked=tab.get('draftMapShare')==='yes';
-    mapChoice.addEventListener('change',()=>{
-      if(mapChoice.checked)tab.put('draftMapShare','yes');
-      else tab.drop('draftMapShare');
-    });
-  }
   if(liveHome && state.account){
     if(state.allowance.unlimited && !entry)select('.notice').textContent=translate('Unlimited dream readings with your membership.');
   }
@@ -380,13 +371,8 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     if (!checking && authorized && !authorized.confirm(submitter)) return;
     const requestKey = checking || crypto.randomUUID();
     tab.put('request', requestKey);
-    if(!checking){
-      if(state.services.map && mapChoice?.checked)tab.put('mapShareRequest',requestKey);
-      else tab.drop('mapShareRequest');
-    }
     field.readOnly = true;
     button.disabled = true;
-    if(mapChoice)mapChoice.disabled=true;
     form.setAttribute('aria-busy', 'true');
     status.textContent = '';
     button.setAttribute('aria-live','polite');
@@ -401,11 +387,6 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
           ...(authorized ? {consent:true,consentAccount:state.account?.id ?? null,keepReading:authorized.keepReading} : {}),
         });
       if (result.status === 'ready') {
-        if(tab.get('mapShareRequest')===requestKey && state.services.map){
-          tab.put('mapShareReading.'+result.id,'yes');
-          tab.drop('draftMapShare');
-        }
-        tab.drop('mapShareRequest');
         if(result.locked&&tab.get('result')&&Number(tab.get('resultUntil'))>Date.now()){
           tab.put('firstReading',tab.get('result'));tab.put('firstUntil',tab.get('resultUntil'));
         }
@@ -466,7 +447,6 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
       if(!opening){
         field.readOnly = Boolean(entry) || Boolean(tab.get('request'));
         button.disabled = false;
-        if(mapChoice)mapChoice.disabled=Boolean(tab.get('request'));
         if (authorized) authorized.render(retry);
         else text.textContent = translate(retry);
         form.removeAttribute('aria-busy');
@@ -515,7 +495,6 @@ export async function connectResult({id, state, go, url, query}) {
   if (!result.result || result.status !== 'ready') return go('unavailable', {}, true);
   if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
-  const nextIsMap=state.services.map && wantsMap(token);
   if(result.locked){
     await previewReading(main,{state,url,go},token,result);
     if(location.hash==='#membership-options')main.querySelector('#membership-options')?.scrollIntoView();
@@ -604,16 +583,15 @@ export async function connectResult({id, state, go, url, query}) {
         markSaved(entry.id);
         return entry;
       },state.account.id);
-      if(nextIsMap)content.prepend(sharing.panel);
-      else notes.after(sharing.panel);
+      notes.after(sharing.panel);
+      if(id==='saved' && query.get('share')==='1'){
+        history.replaceState({},'',url('saved',{reading:token}));
+        void sharing.open();
+      }
     }
-  }
-  if(!state.account && nextIsMap){
-    const prompt=element('div',null,'reading-sharing');
-    const signIn=link(url('signin',{next:'share'}),t('登录后确认分享到梦境地图','Sign in to confirm sharing on Dream Map'));
-    signIn.addEventListener('click',()=>tab.put('journalSave',token));
-    prompt.append(element('span',t('尚未公开','Private')),signIn);
-    intro.after(prompt);
+  }else if(state.mode==='production' && !state.account && state.services.map){
+    const guest=readingSharing(result,null,null,url);
+    (main.querySelector('.report-body')||main.querySelector('blockquote')).after(guest.panel);
   }
   if (state.services.art && state.account) {
     const area=element('section',null,'dream-art result-art');
@@ -653,13 +631,16 @@ export async function connectResult({id, state, go, url, query}) {
       img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt=translate('AI illustration of your dream');
       const actions=element('div',null,'row');
       if(temporary){
-        for(const intent of ['save','share']){
+        for(const intent of state.services.map?['save']:['save','share']){
           const a=link(url('signin',{next:intent}),state.account?(intent==='save'?translate('Save privately'):translate('Share')):(intent==='save'?translate('Sign in to save privately'):translate('Sign in to share')),intent==='save'?'button gold':'button');
           a.addEventListener('click',()=>tab.put('journalSave',token));
           actions.append(a);
         }
-        status.textContent=translate('This image expires with your reading. Save it privately or preview what you’d like to share.');
+        status.textContent=translate('This image expires with your reading.');
         area.replaceChildren(img,status,actions);
+      }else if(state.services.map){
+        actions.append(link(img.src+'?download=1',translate('Download artwork')));
+        area.replaceChildren(img,actions);
       }else{
         const share=element('button',translate('Share artwork'),'button gold');
         share.type='button';

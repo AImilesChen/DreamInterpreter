@@ -1,6 +1,7 @@
 import {symbolNames} from './chinese-symbols.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource} from './integration-api.js';
+import {readingSharing} from './reading-sharing.js';
 import {readingParagraphs,reportBody} from './deep-reading.js';
 
 import {pageLocale} from './locale.js';
@@ -365,12 +366,16 @@ export function journalDetail(main,state,entry,url){
       readingParagraphs(content,data.summary,true);
       const more=el('details');
       more.append(el('summary',translate('Full interpretation')));
+      function finish(){
+        const sharing=state.services.map && readingSharing(item,null,state.account.id);
+        if(sharing)more.append(sharing.panel);
+        content.append(more,link(url('saved',{reading:id}),pageLocale()==='zh'?'打开解读 ↗':'Open reading ↗'));
+      }
       if(data.version===3){
         const report=reportBody(data,null,url);
         report.querySelector('.report-summary').remove();
         more.append(report);
-        content.append(more,link(url('saved',{reading:id}),pageLocale()==='zh'?'打开解读 ↗':'Open reading ↗'));
-        return;
+        return finish();
       }
       if(data.symbolHeading || data.followUps){
         more.append(el('h3',data.symbolHeading||translate('Key symbols')));
@@ -385,7 +390,7 @@ export function journalDetail(main,state,entry,url){
         if(field==='symbols' && (data.symbolHeading || data.followUps))continue;
         if(data[field])more.append(el('h3',translate(label)),el('p',Array.isArray(data[field])?data[field].join('\n'):data[field]));
       }
-      content.append(more,link(url('saved',{reading:id}),translate('Open reading ↗')));
+      finish();
     }catch(error){
       if(sequence===pending)content.replaceChildren(el('p',error.message),button('Retry',()=>show(id)));
     }

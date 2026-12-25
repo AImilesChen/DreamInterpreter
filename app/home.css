@@ -26,8 +26,6 @@
 .home-hero .composer .hint {padding:4px 1px;color:#b5c6dc}
 .home-hero .composer .hint span {color:#c7d5ea}
 .home-hero .tools {gap:8px 20px;justify-content:space-between;flex-wrap:wrap;font-size:16px;border-color:#475e7e;padding:12px 0}
-.home-hero .composer .map-share-choice:not([hidden]) {display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:500;cursor:pointer}
-.home-hero .map-share-choice input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--moon)}
 .home-hero .ai-consent:not([hidden]) + .dream-tip {display:none}
 .home-hero .ai-consent {flex:1;line-height:1.45;min-width:0}
 .home-hero .ai-consent a {color:inherit;text-underline-offset:2px}
@@ -108,10 +106,9 @@ dialog.reading-login {
   .home-hero .composer .hint {font-size:13px;line-height:1.4}
   .home-hero .composer .dream-label {font-size:13px}
   .home-hero .composer textarea {padding:12px;font-size:16px;min-height:172px}
-  .home-hero .tools {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0 12px;min-height:0}
-  .home-hero .tools [type=submit] {grid-column:2;width:auto;min-width:0;min-height:44px;font-size:14px;padding-inline:12px}
+  .home-hero .tools {display:flex;align-items:center;gap:8px;padding:8px 0 12px;min-height:0}
+  .home-hero .tools [type=submit] {width:100%;min-width:0;min-height:44px;font-size:14px;padding-inline:12px}
   .home-hero .tools [type=submit] .ico {display:none}
-  .home-hero .composer .map-share-choice:not([hidden]) {font-size:13px}
   .home-content .home-map {grid-template-columns:1fr;gap:24px}
   .home-content .home-map {padding-bottom:0}
   .home-content .home-map img {max-width:460px;justify-self:center}

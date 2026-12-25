@@ -78,7 +78,7 @@ for(const zh of [true,false]){
   });
   test('Opening a full report reads sharing state only, with pending, failure and retry states '+zh,async t=>{
     const calls=fixture(t,zh);
-    const {panel,update}=readingSharing({savedId:'dream'},()=>assert.fail('unexpected save'));
+    const {panel,update}=readingSharing({savedId:'dream',status:'ready',result:{summary:'Full'}},()=>assert.fail('unexpected save'),'reader');
     const toggle=panel.all().find(n=>n.attrs.role==='switch');
     const status=panel.all().find(n=>n.attrs.role==='status');
     assert.equal(toggle.hidden,true);
@@ -98,11 +98,29 @@ for(const zh of [true,false]){
     assert.equal(status.hidden,true);
     assert.equal(status.textContent,'');
     sessionStorage.getItem=k=>k.endsWith('mapShareReading.first')?'yes':null;
-    const selected=readingSharing({id:'first',locked:true},null,'reader').panel.all();
+    const full={id:'first',status:'ready',locked:false,result:{summary:'Free reading'}};
+    for(const invalid of [{locked:true},{status:'processing'},{status:'failed'},{result:null}]){
+      assert.equal(readingSharing({...full,...invalid,savedId:'dream'},null,'reader'),null);
+    }
+    const selected=readingSharing(full,null,'reader').panel.all();
     assert.equal(selected.find(n=>n.attrs.role==='status').hidden,true);
-    assert.equal(selected.find(n=>n.attrs.role==='switch').attrs['aria-label'],zh?'确认分享到地图':'Review map sharing');
+    assert.equal(selected.find(n=>n.attrs.role==='switch').attrs['aria-label'],zh?'公开分享':'Public sharing');
     assert.equal(selected.find(n=>n.tag==='label').htmlFor,selected.find(n=>n.attrs.role==='switch').id);
     assert.equal(selected.find(n=>n.attrs.role==='switch').attrs['aria-checked'],'false');
+    const signIns=[],store={};
+    const locationDescriptor=Object.getOwnPropertyDescriptor(globalThis,'location');
+    Object.defineProperty(globalThis,'location',{configurable:true,value:{assign:target=>signIns.push(target)}});
+    t.after(()=>{if(locationDescriptor)Object.defineProperty(globalThis,'location',locationDescriptor);else delete globalThis.location;});
+    sessionStorage.setItem=(k,v)=>{store[k]=v;};
+    sessionStorage.removeItem=k=>{delete store[k];};
+    const guest=readingSharing(full,null,null,(route,{next})=>route+'?next='+next);
+    const guestSwitch=guest.panel.all().find(n=>n.attrs.role==='switch');
+    assert.equal(guestSwitch.attrs['aria-label'],zh?'公开分享':'Public sharing');
+    assert.deepEqual(signIns,[]);
+    await guestSwitch.listeners.click();
+    assert.deepEqual(signIns,['signin?next=share']);
+    assert.equal(store['dreamintegration.journalSave'],full.id);
+    assert.equal(store['dreamintegration.result'],full.id);
     assert.deepEqual(calls,Array(2).fill(['/api/gallery/sharing?entry=dream','GET']));
   });
 }

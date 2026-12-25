@@ -86,7 +86,7 @@ const state={mode:'production',account:{id,email:'reader@example.invalid'},chara
       await show('/zh');
       await page.getByRole('button',{name:'开始解梦',exact:true}).waitFor();
       await page.locator('#dream').fill(reading.originalDream);
-      await page.locator('#share-on-map').check();
+      assert.equal(await page.locator('#share-on-map').count(),0);
       await page.getByRole('button',{name:'开始解梦',exact:true}).click();
       await page.getByText(reading.result.summary,{exact:true}).waitFor();
       assert.match(page.url(),/\/zh\/dream-interpretation/);
@@ -94,6 +94,7 @@ const state={mode:'production',account:{id,email:'reader@example.invalid'},chara
       assert.ok(requests[0].preview);
       assert.equal(await page.locator('dialog[open]').count(),0);
       await page.getByRole('button',{name:'开始 7 天免费试用'}).waitFor();
+      assert.equal(await page.locator('.reading-sharing').count(),0);
       await page.screenshot({path:out+'/chinese-reading-'+width+'.png'});
       await show('/zh/dream-dictionary');
       assert.equal(await page.locator('.dictionary-card').count(),6);
