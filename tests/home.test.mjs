@@ -12,7 +12,24 @@ import {reports} from '../content/dream-reports.mjs';
 import {readingConsent} from '../public/frontend/reading-consent.js';
 import {connectEditor,connectResult,resolveReading} from '../public/frontend/integration-reading.js';
 import {connectGoogle} from '../public/frontend/integration-account.js';
-import {readHistory,showPreviousReadings} from '../public/frontend/reading-offer.js';
+import {readHistory,showPreviousReadings,previewReading} from '../public/frontend/reading-offer.js';
+
+test('A language switch can paint the current preview before the other reports arrive',async t=>{
+  const old=globalThis.fetch,calls=[],list=Promise.withResolvers(),painted=Promise.withResolvers();
+  t.after(()=>{globalThis.fetch=old;});
+  globalThis.fetch=async path=>{
+    calls.push(path);
+    if(path.endsWith('/recent'))return list.promise;
+    return Response.json({id:'first',status:'ready',locked:false});
+  };
+  const current={id:'second',status:'ready',locked:true};
+  const history=readHistory('second',item=>painted.resolve(item),Promise.resolve(current));
+  assert.equal(await painted.promise,current);
+  assert.deepEqual(calls,['/api/interpretations/recent']);
+  list.resolve(Response.json({items:[{id:'first',locked:false},current]}));
+  assert.equal((await history).full.id,'first');
+  assert.deepEqual(calls,['/api/interpretations/recent','/api/interpretations/first']);
+});
 
 test('Returning home reads only GET resources and keeps a report when the other request fails',async t=>{
   const previous=globalThis.fetch,calls=[];
@@ -322,10 +339,51 @@ function editorFixture(t,zh=false,reading=null){
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
   }
-  return {controls,field,submit,map,posts,destinations,gets};
+  return {controls,field,submit,map,posts,destinations,gets,node};
 }
 
 for(const zh of [false,true]){
+  for(const scenario of ['authorized','no-consent','failed','new','other-account']){
+    test('Older previews only expand automatically with current consent '+scenario+' '+zh,async t=>{
+      const {node}=editorFixture(t,zh);
+      const main=node(),requests=[];
+      const item={id:'second',locked:true,needsCompletion:scenario!=='new',status:'ready',
+        result:{summary:'First insight',symbols:'Another paragraph'}};
+      if(scenario==='failed')item.expansionState='retry';
+      const state={account:{id:'reader'},allowance:{limit:1,remaining:0},
+        services:{ai:true,stripe:true},plans:{annual:{amount:3999},monthly:{amount:499}}};
+      if(scenario!=='no-consent')localStorage.setItem('dreamintegration.aiConsent.v2.'+(scenario==='other-account'?'another':'reader'),'yes');
+      globalThis.fetch=async (path,options)=>{
+        requests.push([path,options.method,options.body&&JSON.parse(options.body)]);
+        return Response.json(options.method==='POST'?{expanded:true}:{...item,needsCompletion:false,result:{
+          ...item.result,previewBlocks:[{heading:'Another clue',paragraphs:['An extra insight']}]}
+        });
+      };
+      await previewReading(main,{state,home:true,url:id=>'/'+id},item.id,item);
+      await new Promise(resolve=>setImmediate(resolve));
+      const nodes=main.flatten();
+      assert.ok(nodes.some(n=>n.textContent==='First insight'));
+      assert.ok(!nodes.some(n=>['补全预览','Extend preview'].includes(n.textContent)));
+      assert.ok(nodes.some(n=>n.id==='membership-options'));
+      if(scenario==='authorized'){
+        assert.deepEqual(requests,[['/api/interpretations/second/expand-preview','POST',{consent:true,consentAccount:'reader',automatic:true}],
+          ['/api/interpretations/second','GET',undefined]]);
+        assert.ok(nodes.some(n=>n.textContent==='An extra insight'));
+        await previewReading(main,{state,home:true,url:id=>'/'+id},item.id,item);
+        assert.equal(requests.length,2);
+      }else{
+        assert.equal(requests.length,0);
+        if(scenario==='no-consent' || scenario==='other-account'){
+          const panel=nodes.find(n=>n.className==='preview-retention').next;
+          const confirm=panel.children.find(n=>n.textContent===(zh?'同意并继续':'Agree and continue'));
+          confirm.onclick();
+          await new Promise(resolve=>setImmediate(resolve));
+          assert.equal(requests[0][2].automatic,false);
+          assert.equal(requests[0][2].consentAccount,'reader');
+        }
+      }
+    });
+  }
   for(const mode of ['guest','recent']){
     test('Exhausted home keeps the draft and waits for submit: '+mode+(zh?' zh':' en'),async t=>{
       const {controls,field,submit,posts,destinations,map}=editorFixture(t,zh);

@@ -210,25 +210,42 @@ dialog.reading-login {
  .home-content .home-link{font-size:16px}
 }
 
-/* Keep the server-rendered public form accessible without JS. While the session
-   is resolving, never offer a signed-in reader a guest form or a sign-in link. */
+/* Keep navigation and the public headline visible while account state resolves.
+   Only replace the account-specific controls, in the space they will occupy. */
 @media (scripting:enabled) {
-  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero > :not(header),
-  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) header [data-target="signin"] {
+  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero :is(.notice,.composer-links,form.composer > *,header [data-target="signin"]){
     visibility:hidden;
-    animation:var(--home-fallback,home-reveal 0s 12s forwards);
+    animation:var(--home-fallback,home-reveal 0s 12s forwards)
   }
-  .app-screen[data-initializing="true"] { --home-fallback:none }
-  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero::before {
-    content:"Preparing your reading…";position:absolute;top:calc(32vh + 54px);inset-inline:0;
-    text-align:center;color:#f5f8ff;font-size:17px;pointer-events:none;animation:home-pending 12s forwards
+  .app-screen[data-initializing="true"]{--home-fallback:none}
+  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) form.composer{
+    position:relative;min-height:clamp(280px,42vh,410px);border-color:#516986;background:#102239ed
   }
-  :lang(zh) .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero::before {content:"正在准备你的解梦页面…"}
-  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero::after {
-    content:"";position:absolute;top:32vh;left:calc(50% - 15px);width:30px;height:30px;
-    pointer-events:none;border-radius:50%;box-shadow:-7px 4px 0 var(--moon);
-    animation:home-pending 12s forwards;
+  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) form.composer::before,
+  .returned-report[aria-busy=true]:empty::before,
+  .app-screen[data-integration="true"]:is([data-screen="result"],[data-screen="saved"]):not([data-ready="true"]) main.read::before{
+    content:"";display:block;visibility:visible;pointer-events:none;border-radius:20px;
+    --title-line:linear-gradient(#d9be8b80 0 0);
+    --copy-line:linear-gradient(#91acc834 0 0);
+    background:
+      var(--title-line) 7% 14% / 28% 14px,
+      var(--copy-line) 28% 31% / 82% 12px,
+      var(--copy-line) 42% 41% / 88% 12px,
+      var(--copy-line) 13% 51% / 61% 12px,
+      var(--copy-line) 22% 73% / 77% 12px,
+      var(--copy-line) 10% 83% / 50% 12px,#102239ed;
+    background-repeat:no-repeat
   }
+  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) form.composer::before{
+    position:absolute;inset:0;animation:var(--home-placeholder,home-dismiss 0s 12s forwards)
+  }
+  .app-screen[data-initializing="true"]{--home-placeholder:none}
+  .returned-report[aria-busy=true]:empty::before,
+  .app-screen[data-integration="true"]:is([data-screen="result"],[data-screen="saved"]):not([data-ready="true"]) main.read::before{
+    min-height:clamp(360px,60vh,680px);border:1px solid #516986
+  }
+  .app-screen[data-integration="true"]:is([data-screen="result"],[data-screen="saved"]):not([data-ready="true"]) main.read>*{display:none}
+  .hero.home-hero.returning-reader:has(.returned-report[aria-busy=true]){min-height:100svh}
 }
-@keyframes home-reveal { to { visibility:visible } }
-@keyframes home-pending { 0%,99% { opacity:.9 } 100% {opacity:0} }
+@keyframes home-reveal{to{visibility:visible}}
+@keyframes home-dismiss{to{visibility:hidden}}

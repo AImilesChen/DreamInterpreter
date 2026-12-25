@@ -106,42 +106,65 @@ export function readingOffer(context,token,art=false){
   return panel;
 }
 
-function extendOpening(text,line,token,owner,render){
+// Never wait for AI to show an existing opening. A second tab observing an
+// in-flight expansion only checks for completion, it never submits a second job.
+function continueOpening(line,item,token,account,render){
   const t=(cn,en)=>pageLocale()==='zh'?cn:en;
-  const open=el('button',t('补全预览','Extend preview'));
-  open.type='button';
-  const prompt=el('div',null,'preview-confirm');
-  prompt.hidden=true;
-  const confirm=el('button',t('同意并补全','Agree and extend'),'button gold');
-  const cancel=el('button',translate('Cancel'),'text-action');
-  confirm.type=cancel.type='button';
-  const status=el('div');
+  const choice=consentChoice(account);
+  const path='interpretations/'+resource(token);
+  const panel=el('div',null,'preview-confirm');
+  const status=el('span');
   status.setAttribute('role','status');
-  prompt.append(el('p',t('保留原开头，将梦境和已有预览发送到位于中国的 DeepSeek 补写解读。你可以免费阅读约一半，完整解读需订阅。',
-    'Keep your opening and send the dream and preview to DeepSeek in China to finish the reading. About half is free to read. Full access requires a subscription.')),
-    confirm,cancel,status);
-  open.onclick=()=>{open.hidden=true;prompt.hidden=false;confirm.focus();};
-  cancel.onclick=()=>{prompt.hidden=true;open.hidden=false;open.focus();};
-  confirm.onclick=async()=>{
-    if(confirm.disabled)return;
-    confirm.disabled=cancel.disabled=true;
-    status.textContent=t('正在补全预览…','Extending your preview…');
-    const path='interpretations/'+resource(token);
+  const next=el('button',null,'text-action');
+  next.type='button';
+  panel.append(status,next);
+  line.after(panel);
+  let busy=false;
+  function ask(retry){
+    status.textContent=retry
+      ?t('暂时无法更新，原解读已保留。','Your original preview is still available.')
+      :t('继续解读需将梦境和已有内容发送至位于中国的 DeepSeek。','To continue, your dream and opening will be sent to DeepSeek in China.');
+    next.textContent=retry?t('重试','Retry'):t('同意并继续','Agree and continue');
+    next.hidden=false;
+    next.onclick=()=>{
+      if(retry && !choice.allowed())return ask(false);
+      void run(false,false);
+    };
+  }
+  async function run(automatic,watch){
+    if(busy || panel.isConnected===false)return;
+    if(automatic && !watch && !choice.allowed())return ask(false);
+    busy=true;
+    next.hidden=true;
+    status.textContent=t('正在更新这篇解读…','Updating this reading…');
     try{
-      await api(path+'/expand-preview','POST',{consent:true,consentAccount:owner});
-      const updated=await api(path);
-      if(!updated.locked){location.reload();return;}
-      if(updated.needsCompletion)throw Error();
-      render(updated.result);
-      open.remove();
-      prompt.remove();
-    }catch{
-      status.textContent=t('暂时无法补全，原预览已保留。请刷新后重试。','Your original preview is safe. Refresh and try again.');
-      confirm.disabled=cancel.disabled=false;
-    }
-  };
-  line.append(open);
-  text.append(prompt);
+      if(!watch){
+        try{
+          await api(path+'/expand-preview','POST',{consent:true,consentAccount:account.id,automatic});
+        }catch(error){
+          if(!['expansion_unavailable','network'].includes(error.code))throw error;
+        }
+      }
+      const deadline=Date.now()+100000;
+      while(panel.isConnected!==false){
+        const updated=await api(path);
+        if(!updated.locked){location.reload();return;}
+        if(!updated.needsCompletion){
+          render(updated.result);
+          panel.remove();
+          return;
+        }
+        if(updated.expansionState!=='pending'||Date.now()>=deadline)break;
+        await new Promise(resolve=>setTimeout(resolve,3000));
+      }
+      ask(true);
+    }catch{ask(true);}
+    finally{busy=false;}
+  }
+  if(item.expansionState==='pending')void run(false,true);
+  else if(!choice.allowed())ask(false);
+  else if(item.expansionState==='retry')ask(true);
+  else void run(true,false);
 }
 
 function renderPreviewBody(body,result,zh){
@@ -197,9 +220,10 @@ export async function previewReading(main,context,token,item){
   if(state.account && state.services.map && item.originalDream){
     text.append(readingSharing(item,null,state.account.id).panel);
   }
+  let line;
   if(item.locked && state.account){
     const saved=zh?'私人预览 · 删除前可免费回看':'Private preview · Free to revisit until deleted';
-    const line=el('div',saved,'preview-retention');
+    line=el('div',saved,'preview-retention');
     if(item.expiresAt){
       const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
       const keep=el('button',zh?'保存至我主动删除':'Keep until I delete it');
@@ -218,13 +242,6 @@ export async function previewReading(main,context,token,item){
       line.replaceChildren((zh?'预览截止时间 ':'Preview expires ')+expires+' ',keep);
     }
     text.append(line);
-    if(item.needsCompletion && !state.allowance.unlimited && state.services.ai){
-      extendOpening(text,line,token,state.account.id,updated=>{
-        item.result=updated;
-        item.needsCompletion=false;
-        renderPreviewBody(body,updated,zh);
-      });
-    }
   }else if(item.expiresAt){
     const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     text.append(el('small',(zh?'预览截止时间 ':'Preview expires ')+expires,'preview-expiry'));
@@ -232,6 +249,13 @@ export async function previewReading(main,context,token,item){
   renderPreviewBody(body,result,zh);
   text.append(body);
   main.replaceChildren(text);
+  if(item.locked && item.needsCompletion && state.account && !state.allowance.unlimited && state.services.ai){
+    continueOpening(line,item,token,state.account,updated=>{
+      item.result=updated;
+      item.needsCompletion=false;
+      renderPreviewBody(body,updated,zh);
+    });
+  }
   if(state.allowance.unlimited&&state.account){
     const choice=consentChoice(state.account);
     const button=el('button',null,'button gold');
@@ -320,22 +344,33 @@ function previousFull(item,url,state){
 }
 
 // Load the two reports independently. Never regenerate a missing or expired reading.
-export async function readHistory(previewId){
+export async function readHistory(previewId,onPreview,previewRequest){
   let incomplete=false;
   async function get(id){
     try{return await api('interpretations/'+resource(id));}
     catch(err){if(err.status!==404)incomplete=true;}
   }
-  const [{items},direct]=await Promise.all([
-    api('interpretations/recent').catch(()=>{incomplete=true;return {items:[]};}),
-    previewId?get(previewId):null,
-  ]);
-  const alternate=items.find(i=>i.locked && i.id!==previewId);
-  const latest=items.find(i=>!i.locked && i.id!==previewId);
-  const [current,full]=await Promise.all([
-    direct?.locked?direct:alternate && get(alternate.id),
-    direct && !direct.locked?direct:latest && get(latest.id),
-  ]);
+  // A slow history list or first report should not hold up the current preview.
+  const list=api('interpretations/recent').catch(()=>{incomplete=true;return {items:[]};});
+  const directRead=async()=>{
+    if(!previewId)return null;
+    const warm=await previewRequest;
+    return warm?.id===previewId?warm:get(previewId);
+  };
+  const direct=directRead();
+  const fullRead=list.then(({items})=>{
+    const latest=items.find(i=>!i.locked && i.id!==previewId);
+    return latest && get(latest.id);
+  });
+  const selected=await direct;
+  let current=selected?.locked?selected:null;
+  if(!current){
+    const alternate=(await list).items.find(i=>i.locked && i.id!==previewId);
+    if(alternate)current=await get(alternate.id);
+  }
+  if(current?.locked && current.status==='ready')await onPreview?.(current);
+  const [{items},latest]=await Promise.all([list,fullRead]);
+  const full=selected && !selected.locked?selected:latest;
   return {items,current,full,incomplete};
 }
 
@@ -344,13 +379,18 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
   const report=el('div',null,'returned-report');
   report.id='return-preview';
   container.append(report);
+  if(exhausted){
+    report.setAttribute('aria-busy','true');
+    report.setAttribute('aria-label',pageLocale()==='zh'?'正在读取解读':'Loading your reading');
+  }
   try{
-    const {items,current,full,incomplete}=await readHistory(state.previewId);
-    const locked=current?.locked && current.status==='ready';
-    if(locked){
-      await previewReading(report,{...context,home:true},current.id,current);
+    const {items,current,full,incomplete}=await readHistory(state.previewId,async item=>{
+      await previewReading(report,{...context,home:true},item.id,item);
+      report.setAttribute('aria-busy','false');
       if(!exhausted)info.append(info.textContent?' · ':'',link('#return-preview',translate('View my preview')));
-    }
+    },context.previewRequest);
+    report.setAttribute('aria-busy','false');
+    const locked=current?.locked && current.status==='ready';
     if(full?.status==='ready' && !full.locked && full.originalDream && full.result){
       container.append(previousFull(full,url,state));
       if(!exhausted || locked)info.append(info.textContent?' · ':'',link('#previous-reading',translate('View my last full reading')));
@@ -373,6 +413,7 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
     recentHistory(container,url,items.filter(i=>i.id!==current?.id && i.id!==full?.id),pageLocale()==='zh');
     if(!container.childElementCount)container.remove();
   }catch{
+    report.setAttribute('aria-busy','false');
     note(container,'We couldn’t load all your readings. Refresh to try again.','bad',[link(url('signin'),'My account')]);
   }
 }
@@ -387,6 +428,8 @@ export async function returnToReading(form,context){
   const container=el('section',null,'read return-reading');
   container.id='interpret';
   form.replaceWith(container);
+  // The signed-in layout is ready. Fill each private card independently.
+  if(context.app)context.app.dataset.ready='true';
   if(state.previewPending){
     info.textContent=translate('Check back in a moment.');
     const check=link('/#interpret',translate('Check status'),'button gold');

@@ -1,6 +1,6 @@
 import {all, element, note, select} from './dom.js';
 import {basePath,translatedPath,pageLocale} from './locale.js';
-import {api, tab} from './integration-api.js';
+import {api, resource, tab} from './integration-api.js';
 import {connectEditor, connectResult} from './integration-reading.js';
 import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
 import {connectBilling} from './integration-billing.js';
@@ -21,10 +21,31 @@ export async function setupIntegration(context) {
   try {
     if(id==='art')setupArtCollection();
     const privateView=app.dataset.access==='account'||app.dataset.access==='session'||id==='art'||id==='shared';
+    // On a language change, fetch the current preview alongside the session.
+    // Use it only after the session confirms the same owner's current preview.
+    let pendingPreview;
+    if(id==='home'){
+      try{
+        const hint=JSON.parse(tab.get('localePreview'));
+        tab.drop('localePreview');
+        if(hint && Date.now()-hint.time<15000 && /^[a-f0-9-]{36}$/i.test(hint.id)){
+          pendingPreview={...hint,request:api('interpretations/'+resource(hint.id)).catch(()=>null)};
+        }
+      }catch{/* Session storage is optional. */}
+    }
     const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login, .tiers button[data-target=monthly]') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
     const integrated = {...context,state};
+    if(id==='home' && state.account && state.previewId){
+      if(pendingPreview?.id===state.previewId)integrated.previewRequest=pendingPreview.request;
+      for(const a of all('.language-picker a[lang]:not([aria-current])')){
+        a.addEventListener('click',event=>{
+          if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+          try{tab.put('localePreview',JSON.stringify({id:state.previewId,time:Date.now()}));}catch{}
+        });
+      }
+    }
     if (context.app.dataset.access === 'account' && !state.account) {
       return go('signin',['monthly','annual','billing'].includes(id)?{next:id}:state.mode==='production'?{next:'journal'}:{},true);
     }

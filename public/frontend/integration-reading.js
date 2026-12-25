@@ -133,7 +133,7 @@ function readingLoginDialog(field, googleAvailable) {
   return modal;
 }
 
-export async function connectEditor({id, state, go, query, url}) {
+export async function connectEditor({id, state, go, query, url, app, previewRequest}) {
   const field = select('#dream');
   if (!field) return;
   const form = field.form;
@@ -155,7 +155,7 @@ export async function connectEditor({id, state, go, query, url}) {
   // restoring or focusing an unsent guest draft. Pending requests recover below.
   if(consent && state.mode==='production' && state.account && exhausted && !journalId && !tab.get('request')){
     if(belowEditor!==form)belowEditor.remove();
-    return returnToReading(form,{state,url,go});
+    return returnToReading(form,{state,url,go,app,previewRequest});
   }
   const freeEditor = !journalId && !state.allowance.unlimited &&
     (state.previewAvailable || state.allowance.remaining > 0);
@@ -305,7 +305,7 @@ export async function connectEditor({id, state, go, query, url}) {
   }else if(returning && (preview || state.allowance.unlimited)){
     const history=element('section',null,'read return-reading previous-readings');
     belowEditor.after(history);
-    void showPreviousReadings(history,{state,url,go},select('.notice'));
+    void showPreviousReadings(history,{state,url,go,previewRequest},select('.notice'));
   }
   if (consent && (!state.services.ai || (!preview && !state.allowance.unlimited && !state.allowance.remaining && !tab.get('request')))) {
     button.disabled = true;

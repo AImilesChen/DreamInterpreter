@@ -446,8 +446,8 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     ]);
     assert(cleared[0].meta.changes,409,'busy','Please refresh and try again when the reading is ready.');
   }
-  // Expand a legacy opening only on an explicit owner request. The same
-  // reservation namespace protects against concurrent checkout and deletion.
+  // Expansion and checkout share a per-reading reservation. A failed automatic
+  // attempt requires a deliberate retry, even after a reload or language change.
   async function expandPreview(identity,id,body={}){
     const owner=accountId(identity),time=now();
     await db.exec(...expireProcessing(time));
@@ -458,16 +458,25 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     assert(body.consent===true && body.consentAccount===owner,400,'consent_required','Confirm AI processing before completing this reading.');
     assert(model,503,'ai_unavailable','AI readings are temporarily unavailable.');
     const ticket=newId(),prefix='finish:'+id+':',today=Math.floor(time/day)*day;
-    const reserved=await db.exec(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
+    // Failed tickets are eventually purged. Keep the attempt on the source
+    // reading so even an old retained preview cannot auto-run again.
+    const [reserved]=await db.batch([[`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
       SELECT ?,?,?,?,?,'processing','',?,? WHERE EXISTS(SELECT 1 FROM interpretations
         WHERE id=? AND account_id=? AND quota_key LIKE 'preview:%' AND status='ready'
-        AND json_extract(output,'$.stage')='opening' AND (expires_at IS NULL OR expires_at>?))
+        AND json_extract(output,'$.stage')='opening' AND (expires_at IS NULL OR expires_at>?)
+        AND (?=0 OR json_extract(usage,'$.expansionAttempted') IS NULL))
       AND NOT EXISTS(SELECT 1 FROM interpretations WHERE account_id=? AND client_key LIKE ? AND status='processing')
+      AND (?=0 OR NOT EXISTS(SELECT 1 FROM interpretations
+        WHERE account_id=? AND client_key LIKE ? AND quota_key=?))
       AND (SELECT count(*) FROM interpretations WHERE created_at>=?)<?
       AND (SELECT count(*) FROM interpretations WHERE account_id=? AND client_key LIKE ? AND created_at>?)<3`,
-      ticket,prefix+ticket,identity.visitor,owner,'expand:'+owner,time,time+day,id,owner,time,
-      owner,prefix+'%',today,dailyLimit,owner,prefix+'%',time-minute);
-    assert(reserved,409,'expansion_unavailable','Check your preview again shortly.');
+      ticket,prefix+ticket,identity.visitor,owner,'expand:'+owner,time,time+day,id,owner,time,Number(body.automatic===true),
+      owner,prefix+'%',Number(body.automatic===true),owner,prefix+'%','expand:'+owner,
+      today,dailyLimit,owner,prefix+'%',time-minute],
+      [`UPDATE interpretations SET usage=json_set(coalesce(usage,'{}'),'$.expansionAttempted',1)
+        WHERE id=? AND account_id=? AND EXISTS(SELECT 1 FROM interpretations WHERE id=? AND status='processing')`,id,owner,ticket]
+    ]);
+    assert(reserved.meta.changes,409,'expansion_unavailable','Check your preview again shortly.');
     try{
       const full=await model(row.dream,{opening});
       const report=full.result;
@@ -642,6 +651,12 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
         result.originalDream=row.dream;
         result.title=result.result?.title||JSON.parse(row.output)?.title;
         result.needsCompletion=result.locked && JSON.parse(row.output)?.stage==='opening';
+        if(result.needsCompletion && row.account_id){
+          const attempt=await db.one(`SELECT status FROM interpretations WHERE account_id=? AND client_key LIKE ?
+            AND (status='processing' OR quota_key=?) ORDER BY status='processing' DESC,created_at DESC LIMIT 1`,
+            row.account_id,'finish:'+row.id+':%','expand:'+row.account_id);
+          if(attempt || JSON.parse(row.usage||'{}')?.expansionAttempted)result.expansionState=attempt?.status==='processing'?'pending':'retry';
+        }
       }
       return result;
     },
