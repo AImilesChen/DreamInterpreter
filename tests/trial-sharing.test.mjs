@@ -87,6 +87,12 @@ for(const zh of [true,false]){
     assert.equal(toggle.hidden,false);
     update([]);
     assert.equal(toggle.attrs['aria-checked'],'false');
+    assert.equal(status.hidden,true);
+    assert.equal(status.textContent,'');
+    sessionStorage.getItem=k=>k.endsWith('mapShareReading.first')?'yes':null;
+    const selected=readingSharing({id:'first',locked:true},null,'reader').panel.all();
+    assert.equal(selected.find(n=>n.attrs.role==='status').hidden,true);
+    assert.equal(selected.find(n=>n.attrs.role==='switch').attrs['aria-checked'],'false');
     assert.deepEqual(calls,Array(2).fill(['/api/gallery/sharing?entry=dream','GET']));
   });
 }

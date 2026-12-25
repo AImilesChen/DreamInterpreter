@@ -97,7 +97,7 @@ test('Returning readers see the entire second dream and both preview sections be
   assert.ok(reportText.includes('My summary'));
   assert.ok(!reportText.includes('Share dream text on Dream Map'));
   assert.ok(reportText.includes('Public sharing'));
-  assert.ok(reportText.includes('Confirm to share on Dream Map'));
+  assert.ok(!reportText.includes('Confirm to share on Dream Map'));
   sessionStorage.getItem=()=>null;
   state.services.stripe=false;
   assert.ok((await render()).some(n=>n.textContent==='My symbols'));

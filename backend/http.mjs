@@ -220,6 +220,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         if (method === 'GET' && id === 'by-key' && operation) return reply(await service.getRequestResult(identity, operation));
         if (method === 'GET' && !operation) return reply(await service.getResult(identity, id));
         if(method==='POST' && operation==='unlock' && service.unlock)return reply(await service.unlock(identity,id,body));
+        if(method==='POST' && operation==='expand-preview' && service.expandPreview)return reply(await service.expandPreview(identity,id,body));
         if(method==='POST' && operation==='keep-preview' && service.keepPreview)return reply(await service.keepPreview(identity,id));
         if(method==='DELETE' && !operation && service.deleteReading){await service.deleteReading(identity,id);return reply({deleted:true});}
         if (method === 'POST' && operation === 'save') return reply(await service.saveResult(identity, id));

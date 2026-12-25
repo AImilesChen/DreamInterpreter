@@ -7,6 +7,8 @@ import {createD1Service} from '../cloudflare/service.mjs';
 import {createD1Billing} from '../cloudflare/billing.mjs';
 import {deepSeekModel,openAiModel,cloudflareMailer} from '../cloudflare/providers.mjs';
 import {agreementVersion,trialAgreement} from '../backend/policy.mjs';
+import {parsePreview} from '../cloudflare/deep-reading.mjs';
+import {station,flight} from './recent-samples.mjs';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {googleProvider} from '../cloudflare/google.mjs';
 import {makeHandler} from '../backend/http.mjs';
@@ -215,6 +217,94 @@ const draw=(entry,tier='free')=>({entryId:entry.id,version:entry.updatedAt,conse
 const mapQuery=(params='')=>new URLSearchParams(params);
 const storyPost=e=>({entryId:e.id,version:e.updatedAt,map:true,consent:true,title:'Silver lake',country:'CA',
   shareText:true,story:'A small boat.',symbols:['water'],themes:['Discovery']});
+
+const proseLength=parts=>Array.from(parts.join('').replace(/\s/gu,'')).length;
+for(const [language,report,text] of [['zh',station,'我梦见在车站等末班车。'],['en',flight,'I dreamed I flew over a wall.']]){
+  test('Only half the actual prose leaves the server until unlock: '+language,async t=>{
+    const calls=[];
+    const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async(_,request)=>{
+      calls.push(JSON.parse(request.body));
+      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(report)}}]});
+    });
+    const time=Date.now();
+    const {db,service,guest,login}=setup(t,{production:true,stripe:{},model,now:()=>time});
+    const owner=(await login(await guest())).identity;
+    await service.interpret(owner,{...dream(),consent:true,dream:text});
+    const input={...dream(),consent:true,dream:text,preview:true};
+    const next=await service.interpret(owner,input);
+    const full=JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',next.id)).output);
+    const parts=[full.summary,full.symbols,...full.situations.flatMap(s=>[s.reading,s.connection]),
+      full.needs,...full.clues.map(c=>c.reading),full.overlooked,full.takeaway];
+    const shown=[next.result.summary,next.result.symbols,...next.result.previewBlocks.flatMap(b=>b.paragraphs)];
+    const fraction=proseLength(shown)/proseLength(parts);
+    assert.ok(fraction>=.475 && fraction<=.5,String(fraction));
+    assert.ok(parts.join('').startsWith(shown.join('')));
+    assert.equal(full.takeaway,report.takeaway);
+    assert.equal(calls[0].messages[0].content,calls[1].messages[0].content);
+    for(const row of [next,await service.getResult(owner,next.id),await service.getRequestResult(owner,input.requestKey),
+        await service.interpret(owner,input)]){
+      assert.equal(row.locked,true);
+      assert.deepEqual(row.result,next.result);
+      assert.ok(!JSON.stringify(row).includes(report.takeaway));
+      assert.equal(row.result.details,undefined);
+    }
+    assert.equal((await service.getResult(owner,next.id)).needsCompletion,false);
+    await service.expandPreview(owner,next.id,{consent:true,consentAccount:owner.account.id});
+    await assert.rejects(service.unlock(owner,next.id),{status:402});
+    await db.exec("INSERT INTO subscriptions VALUES (?,?,?,NULL,'monthly','active',1,?,?,?)",owner.account.id,'stripe-live','sub-demo',time,time+86400000*30,time);
+    assert.deepEqual((await service.unlock(owner,next.id)).result,full);
+    assert.equal(calls.length,2);
+  });
+}
+
+test('Extending a saved short preview is owner-only, consented, retryable and idempotent',async t=>{
+  const time=Date.now(),pending=Promise.withResolvers(),finish=Promise.withResolvers();
+  let calls=0;
+  const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async()=>{
+    calls++;
+    if(calls===3)throw Error('fixture failure');
+    if(calls===4){pending.resolve();await finish.promise;}
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(station)}}]});
+  });
+  const {db,service,guest,login}=setup(t,{production:true,stripe:{},model,now:()=>time});
+  const owner=(await login(await guest())).identity,other=(await login(await guest(),'other@example.test')).identity;
+  const consent={consent:true,consentAccount:owner.account.id};
+  await service.interpret(owner,{...dream(),...consent});
+  const input={...dream(),dream:'我梦见一辆末班车。',preview:true,...consent,keepReading:true};
+  const {id}=await service.interpret(owner,input);
+  const previous=parsePreview(JSON.stringify({...station,hook:'一个只有旧记录才有的开头。'}));
+  await db.exec('UPDATE interpretations SET output=? WHERE id=?',JSON.stringify(previous),id);
+  const original=await service.getResult(owner,id);
+  assert.equal(original.needsCompletion,true);
+  await assert.rejects(service.expandPreview(other,id,consent),{status:404});
+  await assert.rejects(service.expandPreview(owner,id,{}),{code:'consent_required'});
+  await assert.rejects(service.expandPreview(owner,id,{...consent,consentAccount:other.account.id}),{code:'consent_required'});
+  assert.equal(calls,2);
+  await assert.rejects(service.expandPreview(owner,id,consent),{code:'expansion_failed'});
+  assert.deepEqual(await service.getResult(owner,id),original);
+  const request=service.expandPreview(owner,id,consent);
+  await pending.promise;
+  await assert.rejects(service.expandPreview(owner,id,consent),{code:'expansion_unavailable'});
+  await assert.rejects(service.deleteReading(owner,id),{code:'busy'});
+  finish.resolve();
+  assert.deepEqual(await request,{expanded:true});
+  const fresh=await service.getResult(owner,id);
+  assert.equal(fresh.locked,true);
+  assert.equal(fresh.needsCompletion,false);
+  assert.equal(fresh.expiresAt,original.expiresAt);
+  assert.equal(fresh.result.summary,original.result.summary);
+  assert.equal(fresh.result.symbols,original.result.symbols);
+  assert.ok(fresh.result.previewBlocks.length);
+  assert.equal(fresh.result.takeaway,undefined);
+  assert.equal((await service.status(owner)).previewId,id);
+  await service.expandPreview(owner,id,consent);
+  await assert.rejects(service.unlock(owner,id),{status:402});
+  await db.exec("INSERT INTO subscriptions VALUES (?,?,?,NULL,'monthly','active',1,?,?,?)",owner.account.id,'stripe-live','sub-demo',time,time+86400000*30,time);
+  const unlocked=await service.unlock(owner,id);
+  assert.equal(unlocked.result.takeaway,station.takeaway);
+  assert.equal(unlocked.result.summary,original.result.summary);
+  assert.equal(calls,4);
+});
 
 test('Half previews expose only opening fields and reconnect to the right public map post on return',async t=>{
   const scene={heading:'A free moment',reading:'You stop to listen.',connection:'The next time a deadline shifts, notice your reaction.'};
@@ -721,7 +811,9 @@ test('A second reading requires login, returns only a preview and unlocks once a
   const view=await service.interpret(owner,second);
   assert.equal(view.locked,true);
   for(const row of [view,await service.getResult(owner,view.id),await service.getRequestResult(owner,second.requestKey),await service.interpret(owner,second)]){
-    assert.deepEqual(Object.keys(row.result),['summary','symbols']);
+    assert.deepEqual(Object.keys(row.result),['summary','symbols','previewBlocks']);
+    assert.equal(row.result.previewBlocks.length,0);
+    assert.equal(row.result.emotion,undefined);
   }
   assert.equal((await service.status(owner)).previewAvailable,false);
   await assert.rejects(service.interpret(owner,{...second,requestKey:crypto.randomUUID()}),{code:'free_used'});
@@ -1032,7 +1124,10 @@ test('A full structured guest reading survives sign-in and saving without anothe
   assert.equal(calls,1);
   const next=await service.interpret(owner,{...dream(),preview:true,consent:true});
   assert.equal(next.locked,true);
-  assert.deepEqual(next.result,{summary:content.summary,symbols:content.symbols});
+  assert.equal(next.result.summary,content.summary);
+  assert.equal(next.result.symbols,content.symbols);
+  assert.ok(next.result.previewBlocks.length);
+  assert.equal(next.result.takeaway,undefined);
 });
 
 test('Stale editor consent cannot be used after sign-in, sign-out or switching accounts',async t=>{
@@ -1077,7 +1172,10 @@ test('A failed second preview stays available until the opening succeeds on manu
   assert.equal(calls,2);
   const next=await service.interpret(owner,{...input,requestKey:crypto.randomUUID()});
   assert.equal(next.status,'ready');
-  assert.deepEqual(next.result,{summary:'A choice',symbols:'A stream\n\nA bell'});
+  assert.equal(next.result.summary,'A choice');
+  assert.equal(next.result.symbols,'A stream\n\nA bell');
+  assert.ok(next.result.previewBlocks.length);
+  assert.equal(next.result.takeaway,undefined);
   assert.equal((await service.status(owner)).previewAvailable,false);
   assert.equal(calls,3);
 });
@@ -1326,6 +1424,7 @@ test('Guest network limits count new model calls only, leaving signed-in account
 
 for(const recent of [false,true])test('Staged reading preserves the opening, blocks concurrent completions and spends one credit only on success (v'+(recent?3:2)+')',async t=>{
   const requests=[],time=Date.now();
+  let legacy;
   const busy=Promise.withResolvers(),resume=Promise.withResolvers();
   const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async(_,request)=>{
     requests.push(JSON.parse(request.body));
@@ -1334,6 +1433,7 @@ for(const recent of [false,true])test('Staged reading preserves the opening, blo
     const rest=recent?{answers:['The silver light echoes the wolf.'],situations:[{heading:'Choice',reading:'Making time',connection:'An invitation'}],
       needs:'Freedom',clues:[{heading:'The wolf',reading:'A guide'}],overlooked:'Relief',takeaway:'Pause',questions:['What changed?']}:{answers:['The silver light echoes the wolf.'],emotion:'Relief',perspectives:'Curiosity',life:'A new friendship',takeaway:'Pause',questions:['What changed?'],
       chapters:[{heading:'The lake',reading:'The wolf waited.',connection:'A moment of trust.'}]};
+    legacy=parsePreview(JSON.stringify(opening));
     if(requests.length===4){busy.resolve();await resume.promise;}
     const report=[null,{...opening,...rest},{...opening,...rest},{...rest,answers:[]},rest][requests.length];
     return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(report)}}]});
@@ -1343,7 +1443,8 @@ for(const recent of [false,true])test('Staged reading preserves the opening, blo
   const input={...dream(),dream:'A wolf led me to a silver lake.',preview:true,consent:true};
   await service.interpret(owner,{...dream(),consent:true});
   const {id}=await service.interpret(owner,input);
-  assert.ok(requests[1].max_tokens<requests[0].max_tokens);
+  // Restore a pre-upgrade row. New generations always store a complete report.
+  await db.exec('UPDATE interpretations SET output=? WHERE id=?',JSON.stringify(legacy),id);
   assert.deepEqual(Object.keys(JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',id)).output)).sort(),['previewQuestions','stage','summary','symbolHeading','symbols','title',...(recent?['version']:[])]);
   const view=await service.getResult(owner,id);
   assert.equal(view.needsCompletion,true);

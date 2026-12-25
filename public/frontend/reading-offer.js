@@ -106,11 +106,88 @@ export function readingOffer(context,token,art=false){
   return panel;
 }
 
+function extendOpening(text,line,token,owner,render){
+  const t=(cn,en)=>pageLocale()==='zh'?cn:en;
+  const open=el('button',t('补全预览','Extend preview'));
+  open.type='button';
+  const prompt=el('div',null,'preview-confirm');
+  prompt.hidden=true;
+  const confirm=el('button',t('同意并补全','Agree and extend'),'button gold');
+  const cancel=el('button',translate('Cancel'),'text-action');
+  confirm.type=cancel.type='button';
+  const status=el('div');
+  status.setAttribute('role','status');
+  prompt.append(el('p',t('保留原开头，将梦境和已有预览发送到位于中国的 DeepSeek 补写解读。你可以免费阅读约一半，完整解读需订阅。',
+    'Keep your opening and send the dream and preview to DeepSeek in China to finish the reading. About half is free to read. Full access requires a subscription.')),
+    confirm,cancel,status);
+  open.onclick=()=>{open.hidden=true;prompt.hidden=false;confirm.focus();};
+  cancel.onclick=()=>{prompt.hidden=true;open.hidden=false;open.focus();};
+  confirm.onclick=async()=>{
+    if(confirm.disabled)return;
+    confirm.disabled=cancel.disabled=true;
+    status.textContent=t('正在补全预览…','Extending your preview…');
+    const path='interpretations/'+resource(token);
+    try{
+      await api(path+'/expand-preview','POST',{consent:true,consentAccount:owner});
+      const updated=await api(path);
+      if(!updated.locked){location.reload();return;}
+      if(updated.needsCompletion)throw Error();
+      render(updated.result);
+      open.remove();
+      prompt.remove();
+    }catch{
+      status.textContent=t('暂时无法补全，原预览已保留。请刷新后重试。','Your original preview is safe. Refresh and try again.');
+      confirm.disabled=cancel.disabled=false;
+    }
+  };
+  line.append(open);
+  text.append(prompt);
+}
+
+function renderPreviewBody(body,result,zh){
+  const labels={
+    needs:zh?'你内心的愿望与需要':'What you may want or need',
+    clues:zh?'梦里值得留意的线索':'Clues in your dream',
+    overlooked:zh?'你可能忽略的感受':'A feeling you may have missed',
+    takeaway:zh?'这个梦给你的启发':'What you can take from this dream',
+    scenes:zh?'逐幕解读':'Scenes and possible meanings',
+    emotion:zh?'情绪在哪里发生了变化':'The emotional turning point',
+    perspectives:zh?'换个角度看这个梦':'Another way to read it',
+    life:zh?'和现实生活的联系':'Where this might show up in your life',
+  };
+  body.replaceChildren(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'));
+  const symbols=el('div',null,'preview-symbols');
+  readingParagraphs(result.symbols?body:symbols,result.summary,true);
+  if(result.symbols){
+    body.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':'Key symbols')));
+    readingParagraphs(symbols,result.symbols);
+  }
+  // Previously staged records keep their existing text until the reader opts in.
+  for(const part of result.previewSituations||[]){
+    symbols.append(el('h3',part.heading,'reflection-heading'));
+    readingParagraphs(symbols,part.reading);
+    readingParagraphs(symbols,part.connection);
+  }
+  if(result.needsLead){
+    symbols.append(el('h2',labels.needs));
+    readingParagraphs(symbols,result.needsLead);
+  }
+  let last;
+  for(const {key,heading,paragraphs} of result.previewBlocks||[]){
+    if(labels[key] && key!==last)symbols.append(el('h2',labels[key]));
+    if(heading)symbols.append(el('h3',heading,'reflection-heading'));
+    for(const paragraph of paragraphs)readingParagraphs(symbols,paragraph);
+    last=key;
+  }
+  body.append(symbols);
+}
+
 export async function previewReading(main,context,token,item){
   const result=item.result;
   const {state,url}=context;
   main.classList.add('reading-preview');
   const text=el('div',null,'preview-text');
+  const body=el('div',null,'preview-body');
   const zh=pageLocale()==='zh'||isChinese(result.summary);
   if(!context.home){
     text.append(el('div',zh?'私人解读 · 预览':'Private reading · Preview','eyebrow'),
@@ -132,7 +209,8 @@ export async function previewReading(main,context,token,item){
         try{
           await api('interpretations/'+resource(token)+'/keep-preview','POST',{});
           item.expiresAt=null;
-          line.textContent=saved;
+          line.firstChild.textContent=saved;
+          keep.remove();
           if(tab.get('previewReading')===token)tab.drop('previewUntil');
           if(tab.get('result')===token)tab.drop('resultUntil');
         }catch(err){keep.disabled=false;note(line,err.message,'bad');}
@@ -140,25 +218,19 @@ export async function previewReading(main,context,token,item){
       line.replaceChildren((zh?'预览截止时间 ':'Preview expires ')+expires+' ',keep);
     }
     text.append(line);
+    if(item.needsCompletion && !state.allowance.unlimited && state.services.ai){
+      extendOpening(text,line,token,state.account.id,updated=>{
+        item.result=updated;
+        item.needsCompletion=false;
+        renderPreviewBody(body,updated,zh);
+      });
+    }
   }else if(item.expiresAt){
     const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     text.append(el('small',(zh?'预览截止时间 ':'Preview expires ')+expires,'preview-expiry'));
   }
-  text.append(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'));
-  readingParagraphs(text,result.summary,true);
-  text.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':'Key symbols')));
-  const symbols=el('div',null,'preview-symbols');
-  readingParagraphs(symbols,result.symbols);
-  for(const part of result.previewSituations||[]){
-    symbols.append(el('h3',part.heading,'reflection-heading'));
-    readingParagraphs(symbols,part.reading);
-    readingParagraphs(symbols,part.connection);
-  }
-  if(result.needsLead){
-    symbols.append(el('h2',zh?'你内心的愿望与需要':'What you may want or need'));
-    readingParagraphs(symbols,result.needsLead);
-  }
-  text.append(symbols);
+  renderPreviewBody(body,result,zh);
+  text.append(body);
   main.replaceChildren(text);
   if(state.allowance.unlimited&&state.account){
     const choice=consentChoice(state.account);
@@ -168,7 +240,9 @@ export async function previewReading(main,context,token,item){
     const needsConsent=()=>item.needsCompletion&&!choice.allowed();
     function update(){
       explain.hidden=!needsConsent();
-      button.textContent=explain.hidden?translate('Finish reading'):translate('Agree & finish');
+      button.textContent=item.needsCompletion===false
+        ? (pageLocale()==='zh'?'查看完整解读':'View full reading')
+        : explain.hidden?translate('Finish reading'):translate('Agree & finish');
     }
     update();
     const progress=el('p',null,'completion-status');
@@ -182,8 +256,8 @@ export async function previewReading(main,context,token,item){
       }
       tab.drop('unlockReading');
       button.disabled=true;
-      button.textContent=translate('Completing…');
-      progress.textContent=translate('Completing your reading. Your preview stays available while you wait.');
+      button.textContent=item.needsCompletion?translate('Completing…'):translate('Opening reading…');
+      progress.textContent=item.needsCompletion?translate('Completing your reading. Your preview stays available while you wait.'):'';
       text.before(progress);
       try{
         await api('interpretations/'+resource(token)+'/unlock','POST',{consent:choice.allowed()||!explain.hidden,consentAccount:state.account.id});

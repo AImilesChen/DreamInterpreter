@@ -56,8 +56,12 @@
 .hero.returning-reader .center h1{font-size:clamp(34px,4.4vw,58px);line-height:1.16;margin-bottom:12px}
 .return-reading{max-width:1000px;width:calc(100% - 36px);margin-inline:auto;text-align:left;overflow-wrap:anywhere}
 .returned-report .preview-text{max-width:none;padding:clamp(24px,4vw,40px) clamp(18px,7vw,90px) 22px;background:linear-gradient(145deg,#102239f7,#0a182bf7);border:1px solid #516986;border-radius:22px}
+.reading-preview .preview-confirm{padding:16px 0;color:var(--secondary);font-size:15px;line-height:1.6}
+.reading-preview .preview-confirm .button{margin:12px 18px 8px 0}
+.reading-preview .preview-confirm .text-action{color:var(--moon);min-height:44px}
+.reading-preview .preview-confirm[hidden],.preview-retention button[hidden]{display:none}
 .reading-preview .completion-status:not(:empty){color:var(--moon);padding:16px 20px;background:#172b47;border-radius:12px}
-.reading-preview .preview-text>p,.reading-preview .preview-symbols>p{white-space:pre-line;line-height:1.75}
+.reading-preview .preview-body>p,.reading-preview .preview-symbols>p{white-space:pre-line;line-height:1.75}
 .return-links{gap:0 24px;margin-bottom:18px}
 .return-links button{margin-inline-start:auto}
 .reading-offer .offer-plan small{display:block;font-size:13px;font-weight:400}
@@ -65,14 +69,14 @@
 .reading-preview .preview-card .preview-text{max-width:none;background:none;border:0;padding:clamp(24px,4vw,40px) clamp(18px,7vw,90px) clamp(18px,2vw,26px)}
 /* Fade only the last few lines of the reading before checkout. */
 .reading-preview .preview-card .preview-symbols{
-  --preview-fade:linear-gradient(to bottom,#000 max(0%,calc(100% - 6.125em)),transparent 100%);
+  --preview-fade:linear-gradient(to bottom,#000 max(0%,calc(100% - 3.5em)),transparent 100%);
   -webkit-mask-image:var(--preview-fade);
   mask-image:var(--preview-fade)
 }
 @media print,(forced-colors:active),(prefers-contrast:more){
   .reading-preview .preview-card .preview-symbols{--preview-fade:none}
 }
-.reading-preview .preview-text>p+p,.reading-preview .preview-symbols>p+p,.jr-reading p+p{margin-top:12px}
+.reading-preview .preview-body>p+p,.reading-preview .preview-symbols>p+p,.jr-reading p+p{margin-top:12px}
 .reading-preview .preview-text p.reading-hook,.deep-reading p.reading-hook,.jr-reading p.reading-hook{
   font-size:clamp(19px,1.65vw,23px);font-weight:650;line-height:1.52;color:var(--moon);text-wrap:pretty;
   margin-top:12px;overflow-wrap:anywhere

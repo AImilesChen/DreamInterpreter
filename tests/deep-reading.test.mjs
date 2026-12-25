@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readingPlan,previewPlan,continuationPlan,parseReading,parsePreview} from '../cloudflare/deep-reading.mjs';
+import {readingPlan,continuationPlan,parseReading,parsePreview} from '../cloudflare/deep-reading.mjs';
 import {chineseTerms} from '../cloudflare/reading-zh.mjs';
 import {readingSymbols} from '../cloudflare/reading-context.mjs';
 import {readingText} from '../public/frontend/reading-text.js';
@@ -15,13 +15,12 @@ test('Free and member openings use the dream language and preserve a concrete fi
       chapters:[{heading:'A',reading:'B',connection:'C'}],emotion:'D',life:'E',takeaway:'F',perspectives:'G',questions:['H']};
     const full=parseReading(JSON.stringify(input),dream,[]);
     const preview=parsePreview(JSON.stringify(input));
-    for(const plan of [readingPlan(dream),previewPlan(dream)]){
-      assert.match(plan.prompt,/language of the dream/);
-      assert.match(plan.prompt,/first ten seconds/);
-      assert.match(plan.prompt,/easy to miss/);
-      assert.match(plan.prompt,/"symbolHeading"/);
-      assert.ok(!plan.prompt.includes(dream));
-    }
+    const plan=readingPlan(dream);
+    assert.match(plan.prompt,/language of the dream/);
+    assert.match(plan.prompt,/first ten seconds/);
+    assert.match(plan.prompt,/easy to miss/);
+    assert.match(plan.prompt,/"symbolHeading"/);
+    assert.ok(!plan.prompt.includes(dream));
     assert.equal(full.summary,hook+'\n\n'+summary);
     assert.equal(full.summary,preview.summary);
     assert.equal(full.symbolHeading,symbolHeading);

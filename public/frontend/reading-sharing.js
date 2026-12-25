@@ -34,7 +34,7 @@ export function readingSharing(result,save,accountId){
   panel.append(copy,control);
   let busy=false,sequence=0;
   const messages={
-    private:preferMap?t('待确认 · 尚未上地图','Confirm to share on Dream Map'):t('仅自己可见','Private'),
+    private:'',
     pending:t('正在审核，暂未公开','Under review · Not public yet'),
     hidden:t('分享已隐藏','Sharing hidden'),
     map:t('已公开到梦境地图','Public on Dream Map'),
@@ -47,6 +47,7 @@ export function readingSharing(result,save,accountId){
     const active=['map','gallery','both'].includes(state);
     control.setAttribute('aria-checked',String(active));
     control.hidden=state==='loading'||state==='error';
+    status.hidden=state==='private';
     status.textContent=messages[state];
     retry.hidden=state!=='error';
   }
@@ -58,7 +59,6 @@ export function readingSharing(result,save,accountId){
     if(items?.some(p=>p.map) && preferMap){
       tab.drop('mapShareReading.'+result.id);
       if(tab.get('mapShareReading')===result.id)tab.drop('mapShareReading');
-      messages.private=t('仅自己可见','Private');
     }
     display(items?sharingState(items):'error');
   }

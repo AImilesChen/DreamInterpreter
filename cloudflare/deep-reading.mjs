@@ -90,22 +90,6 @@ export function readingPlan(dream, continuing=false, answerCount=0, hasSituation
   return {tokens,prompt,matches,tier};
 }
 
-export function previewPlan(dream) {
-  const tier=depth(dream),matches=readingSymbols(dream);
-  const prompt=[
-    guide,openingGuide,
-    'Write the first half of a private reading. No subscription references, teaser questions, lists of future topics or cliffhangers.',
-    'recent: give a self-contained insight and a recognizable example. previewSituations: develop '+levels[tier].count+' distinct patterns in recent life. Use most of the space here. For each, give a personal heading, a reading grounded in a different moment, and a connection to an everyday situation with a sign that supports or weakens the idea. Use short paragraphs.',
-    'needsLead: end with one short paragraph linking the emotional turning point to a possible wish or need. Leave deeper needs, other clues, overlooked feelings and next steps for the second half.',
-    'Target '+lengthTarget(dream,['250–400','500–800','900–1250','1250–1750'][tier]+' Chinese characters or '+['125–200','225–375','400–550','550–750'][tier]+' English words')+' total. Use less for a fragment.',
-    readingContext(dream,matches),
-    languageGuide(dream),
-    'Return one JSON object only. No Markdown or links.',
-    JSON.stringify({...openingShape,previewSituations:[{heading:'...',reading:'...',connection:'...'}],needsLead:'...'}),
-  ].join('\n');
-  return {matches,tokens:Math.ceil(levels[tier].tokens*0.68),prompt};
-}
-
 export function continuationPlan(dream,opening) {
   const {title,summary,symbolHeading,symbols,previewQuestions,previewSituations,needsLead}=opening;
   return {...readingPlan(dream,true,previewQuestions?.length,Boolean(previewSituations)),

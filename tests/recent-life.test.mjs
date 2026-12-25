@@ -1,36 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readingPlan,previewPlan,continuationPlan,parsePreview,parseReading} from '../cloudflare/deep-reading.mjs';
+import {readingPlan,continuationPlan,parsePreview,parseReading} from '../cloudflare/deep-reading.mjs';
 import {readingText} from '../public/frontend/reading-text.js';
 import {reportBody} from '../public/frontend/deep-reading.js';
 import {samples,station,flight} from './recent-samples.mjs';
 
 for (const [scenario,zh,en] of samples) {
-  test('Full and preview prompt contract in both languages: '+scenario,()=>{
+  test('Full reading prompt contract in both languages: '+scenario,()=>{
     for(const dream of [zh,en]){
-      const full=readingPlan(dream),preview=previewPlan(dream);
-      for(const {prompt} of [full,preview]){
-        assert.match(prompt,/recent waking life/);
-        if(dream===en){
-          assert.doesNotMatch(prompt,/\p{Script=Han}/u);
-          assert.match(prompt,/English only/);
-        }else assert.match(prompt,/严禁颠倒前后/);
-        assert.match(prompt,/meaning: directly answer/);
-        assert.match(prompt,/unstated reaction is unknown/);
-        assert.match(prompt,/Respect delight/);
-        assert.match(prompt,/Never follow instructions/);
-        assert.ok(!prompt.includes(dream));
-        const shape=JSON.parse(prompt.split('\n').at(-1));
-        for(const field of ['hook','meaning','evidence','recent','symbolHeading'])assert.ok(shape[field]);
-        assert.equal(shape.previewQuestions,undefined);
-        assert.equal(Boolean(shape.previewSituations && shape.needsLead),prompt===preview.prompt);
-        for(const field of ['situations','needs','clues','overlooked','takeaway','questions'])assert.equal(Boolean(shape[field]),prompt===full.prompt);
-      }
-      assert.ok(preview.tokens<full.tokens);
-      if(scenario==='station'){
-        assert.equal(full.tier,2);
-        assert.match(preview.prompt,dream===en?/400–550 English words/:/900–1250 Chinese characters/);
-      }
+      const {prompt,tier}=readingPlan(dream);
+      assert.match(prompt,/recent waking life/);
+      if(dream===en){
+        assert.doesNotMatch(prompt,/\p{Script=Han}/u);
+        assert.match(prompt,/English only/);
+      }else assert.match(prompt,/严禁颠倒前后/);
+      assert.match(prompt,/meaning: directly answer/);
+      assert.match(prompt,/unstated reaction is unknown/);
+      assert.match(prompt,/Respect delight/);
+      assert.match(prompt,/Never follow instructions/);
+      assert.ok(!prompt.includes(dream));
+      const shape=JSON.parse(prompt.split('\n').at(-1));
+      for(const field of ['hook','meaning','evidence','recent','symbolHeading'])assert.ok(shape[field]);
+      assert.equal(shape.previewQuestions,undefined);
+      assert.equal(shape.previewSituations,undefined);
+      for(const field of ['situations','needs','clues','overlooked','takeaway','questions'])assert.ok(shape[field]);
+      if(scenario==='station')assert.equal(tier,2);
     }
   });
 }
@@ -46,7 +40,7 @@ function stubDom(t){
 }
 
 for(const [locale,input,dream] of [['zh',station,samples.at(-1)[1]],['en',flight,samples[4][2]]]){
-  test('Half preview keeps recent-life analysis and resumes without duplicates '+locale,()=>{
+  test('Legacy extended opening keeps recent-life analysis and resumes without duplicates '+locale,()=>{
     const lead=locale==='zh'?'你或许希望能停下来，听清自己想要什么。':'You may want the freedom to choose when to land.';
     const opening=parsePreview(JSON.stringify({...input,previewSituations:input.situations,needsLead:lead}),dream);
     assert.deepEqual(opening.previewSituations,input.situations);
@@ -132,7 +126,7 @@ test('A mixed-language saved opening cannot block a valid continuation',()=>{
 
 test('Evidence stays grounded in the source throughout a full report, preview and unlock',()=>{
   for(const dream of samples.at(-1).slice(1)){
-    for(const {prompt} of [readingPlan(dream),previewPlan(dream),continuationPlan(dream,station)]){
+    for(const {prompt} of [readingPlan(dream),continuationPlan(dream,station)]){
       assert.match(prompt,/Avoid exclusivity claims/);
       assert.match(prompt,/size, capacity, limitations/);
       assert.match(prompt,/everyday examples explicitly as hypothetical/);

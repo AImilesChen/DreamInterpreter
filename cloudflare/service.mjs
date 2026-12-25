@@ -6,6 +6,7 @@ import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {journalTools,mood} from './journal.mjs';
 import {createArt} from './art.mjs';
 import {createDreamMap} from './dream-map.mjs';
+import {lockedReading,openingLength} from './reading-preview.mjs';
 import {createGallery} from './gallery.mjs';
 
 const newId = () => crypto.randomUUID();
@@ -164,12 +165,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const locked=row.quota_key.startsWith('preview:');
     const data=row.output?JSON.parse(row.output):null;
     // Never serialize the paid sections, even on request recovery or retries.
-    const result=locked && data?{
-      summary:data.summary,symbols:data.symbols,
-      ...(data.symbolHeading && {symbolHeading:data.symbolHeading}),
-      ...(data.stage==='opening' && data.previewSituations && {previewSituations:data.previewSituations,needsLead:data.needsLead}),
-      ...(data.stage==='opening' && data.previewQuestions && {previewQuestions:data.previewQuestions}),
-    }:data;
+    const result=locked && data?lockedReading(data):data;
     let reason;
     if(row.status==='failed'){
       const failure=row.usage?JSON.parse(row.usage)?.failure:null;
@@ -450,6 +446,54 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     ]);
     assert(cleared[0].meta.changes,409,'busy','Please refresh and try again when the reading is ready.');
   }
+  // Expand a legacy opening only on an explicit owner request. The same
+  // reservation namespace protects against concurrent checkout and deletion.
+  async function expandPreview(identity,id,body={}){
+    const owner=accountId(identity),time=now();
+    await db.exec(...expireProcessing(time));
+    const row=await find(identity,id);
+    assert(row.account_id===owner && row.status==='ready' && row.output,409,'result_pending','Your preview is not ready.');
+    const opening=JSON.parse(row.output);
+    if(!row.quota_key.startsWith('preview:') || opening.stage!=='opening')return {expanded:true};
+    assert(body.consent===true && body.consentAccount===owner,400,'consent_required','Confirm AI processing before completing this reading.');
+    assert(model,503,'ai_unavailable','AI readings are temporarily unavailable.');
+    const ticket=newId(),prefix='finish:'+id+':',today=Math.floor(time/day)*day;
+    const reserved=await db.exec(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
+      SELECT ?,?,?,?,?,'processing','',?,? WHERE EXISTS(SELECT 1 FROM interpretations
+        WHERE id=? AND account_id=? AND quota_key LIKE 'preview:%' AND status='ready'
+        AND json_extract(output,'$.stage')='opening' AND (expires_at IS NULL OR expires_at>?))
+      AND NOT EXISTS(SELECT 1 FROM interpretations WHERE account_id=? AND client_key LIKE ? AND status='processing')
+      AND (SELECT count(*) FROM interpretations WHERE created_at>=?)<?
+      AND (SELECT count(*) FROM interpretations WHERE account_id=? AND client_key LIKE ? AND created_at>?)<3`,
+      ticket,prefix+ticket,identity.visitor,owner,'expand:'+owner,time,time+day,id,owner,time,
+      owner,prefix+'%',today,dailyLimit,owner,prefix+'%',time-minute);
+    assert(reserved,409,'expansion_unavailable','Check your preview again shortly.');
+    try{
+      const full=await model(row.dream,{opening});
+      const report=full.result;
+      assert(report.summary===opening.summary && report.symbols===opening.symbols &&
+        !report.stage && (report.version===3?report.situations?.length && report.clues?.length:
+          report.version===2 && report.chapters?.length),502,'model_invalid','Incomplete report.');
+      // Validate the public projection before replacing the existing opening.
+      report.openingLength=openingLength(opening);
+      lockedReading(report);
+      const end=now();
+      const [changed]=await db.batch([
+        [`UPDATE interpretations SET output=?,model=?,usage=? WHERE id=? AND account_id=?
+          AND status='ready' AND quota_key LIKE 'preview:%' AND (expires_at IS NULL OR expires_at>?)
+          AND json_extract(output,'$.stage')='opening'
+          AND EXISTS(SELECT 1 FROM interpretations WHERE id=? AND status='processing')`,
+          JSON.stringify(report),full.model,JSON.stringify({opening:row.usage?JSON.parse(row.usage):null,completion:full.usage}),
+          id,owner,end,ticket],
+        ["UPDATE interpretations SET status='ready',expires_at=? WHERE id=? AND status='processing'",end,ticket],
+      ]);
+      assert(changed.meta.changes,409,'preview_changed','Refresh to check your preview.');
+      return {expanded:true};
+    }catch{
+      await db.exec("UPDATE interpretations SET status='failed' WHERE id=? AND status='processing'",ticket);
+      throw new ApiError(503,'expansion_failed','Could not extend the preview. Your original preview is still available.');
+    }
+  }
   async function unlock(identity,id,body={}) {
     const owner=accountId(identity);
     const time=now();
@@ -470,12 +514,13 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const ticket=newId(),prefix='finish:'+id+':',today=Math.floor(time/day)*day;
     const reserved=await db.exec(`INSERT INTO interpretations(id,client_key,visitor_id,account_id,quota_key,status,dream,created_at,expires_at)
       SELECT ?,?,?,?,?,'processing','',?,? WHERE EXISTS(SELECT 1 FROM interpretations WHERE id=? AND account_id=?
-      AND quota_key LIKE 'preview:%' AND status='ready' AND (expires_at IS NULL OR expires_at>?))
+      AND quota_key LIKE 'preview:%' AND status='ready' AND (expires_at IS NULL OR expires_at>?)
+      AND (?=0 OR json_extract(output,'$.stage')='opening'))
       AND NOT EXISTS(SELECT 1 FROM interpretations WHERE account_id=? AND client_key LIKE ? AND status='processing')
       AND EXISTS(SELECT 1 FROM subscriptions WHERE account_id=? AND status='active' AND period_end>?)
       AND (?=0 OR ((SELECT count(*) FROM interpretations WHERE created_at>=?)<? AND
         (SELECT count(*) FROM interpretations WHERE account_id=? AND client_key LIKE ? AND created_at>?)<3))`,
-      ticket,prefix+ticket,identity.visitor,owner,quota.key,time,time+day,id,owner,time,owner,prefix+'%',owner,time,
+      ticket,prefix+ticket,identity.visitor,owner,quota.key,time,time+day,id,owner,time,Number(staged),owner,prefix+'%',owner,time,
       Number(staged),today,dailyLimit,owner,prefix+'%',time-minute);
     if(!reserved){
       const current=resultView(await find(identity,id));
@@ -580,7 +625,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
   }
 
   return {journalTools:journalTools(db,accountId,now),art,gallery,map,workspace:staffWorkspace({all:db.all,execute:db.exec,now}),identify,requestLogin,finishLogin,finishGoogle,clearSession,status,interpret,unlock,saveResult,recentReadings,accountReadings,deleteReading,reflections,entries,getEntry,writeEntry,deleteEntry,support,staffReview,
-    keepPreview,
+    keepPreview,expandPreview,
     async getResult(identity,id) {
       await db.exec(...expireProcessing(now()));
       const row=await find(identity,id);
