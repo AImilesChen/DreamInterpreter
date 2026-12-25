@@ -6,10 +6,14 @@
   max-height:48vh; overflow:auto;
 }
 .app-screen .analytics-choice p {font-size:14px;line-height:1.55;margin:0;flex:1}
-.app-screen .analytics-choice .button {min-width:92px;min-height:44px}
+.app-screen .analytics-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.app-screen .analytics-choice .button {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:80px;min-height:44px;padding:6px 10px;font-size:14px
+}
 @media(max-width:640px){
-  .app-screen .analytics-choice {display:grid;grid-template-columns:1fr 1fr;padding:14px;gap:10px}
-  .app-screen .analytics-choice p {grid-column:1/-1}
+  .app-screen .analytics-choice {display:grid;padding:14px;gap:10px}
+  .app-screen .analytics-choice .button {min-width:0}
 }
 .screen-content { display: contents; }
 .app-screen[data-staff="false"] header .brand {

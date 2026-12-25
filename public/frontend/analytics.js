@@ -68,15 +68,23 @@ export function startAnalytics(app) {
   panel.setAttribute('aria-label',zh?'可选访问统计':'Optional analytics');
   const text=document.createElement('p');
   text.textContent=zh
-    ? '允许统计公开文章的访问情况吗？Google Analytics 和 Ahrefs 会统计访问量，Microsoft Clarity 会记录点击和滚动，用于回放浏览过程。'
-    : 'Allow analytics on public articles? Google Analytics and Ahrefs measure visits. Microsoft Clarity records clicks and scrolling for session replay. ';
+    ? '允许统计公开文章的访问和互动情况，帮助我们改善阅读体验。你可以随时更改选择。 '
+    : 'Allow optional analytics to help us improve public articles by measuring visits and interactions. You can change your choice anytime. ';
   const policy=document.createElement('a');
   policy.href=localePath('/privacy-policy',locale);
   policy.textContent=zh?'隐私政策':'Privacy Policy';
   text.append(policy);
   panel.append(text);
-  for(const [label,value] of [[zh?'拒绝':'Reject','reject'],[zh?'允许':'Allow','allow']]){
+  const actions=document.createElement('div');
+  actions.className='analytics-actions';
+  const manage=document.createElement('a');
+  manage.className='button';
+  manage.href=localePath('/?view=cookies',locale);
+  manage.textContent=zh?'管理':'Manage';
+  actions.append(manage);
+  for(const [label,value] of [[zh?'拒绝':'Reject','reject'],[zh?'接受':'Accept','allow']]){
     const button=document.createElement('button');
+    button.type='button';
     button.className='button';
     button.textContent=label;
     button.onclick=()=>{
@@ -84,8 +92,9 @@ export function startAnalytics(app) {
       panel.remove();
       if(saved&&value==='allow'&&eligible())enable(id);
     };
-    panel.append(button);
+    actions.append(button);
   }
+  panel.append(actions);
   // The existing screen content owns the non-React controls. Inserting
   // a sibling next to it before hydration would make React replace the page.
   const content=app.querySelector('.screen-content');

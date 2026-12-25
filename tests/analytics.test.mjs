@@ -24,13 +24,16 @@ test('a previous opt-in does not accept new vendors, refusal and GPC are respect
   assert.equal(getAnalyticsChoice(),null);
   startAnalytics(app);
   assert.equal(tags.length,0);
-  for(const [prefix,labels] of [['/zh',['拒绝','允许']],['',['Reject','Allow']]]){
+  for(const [prefix,labels] of [['/zh',['管理','拒绝','接受']],['',['Manage','Reject','Accept']]]){
     location.pathname=prefix+'/dream-dictionary/lion';
     let panel;
     startAnalytics({...app,querySelector:selector=>selector==='.screen-content'?{append:node=>{panel=node}}:null});
-    const [text,...buttons]=panel.children;
+    const [text,actions]=panel.children;
+    const [manage]=actions.children;
     assert.equal(text.children[0].href,prefix+'/privacy-policy');
-    assert.deepEqual(buttons.map(button=>button.textContent),labels);
+    assert.equal(manage.href,(prefix||'/')+'?view=cookies');
+    assert.deepEqual(actions.children.map(control=>control.textContent),labels);
+    assert.equal(getAnalyticsChoice(),null);
     assert.equal(tags.length,0);
   }
   store.set(key,'reject');
