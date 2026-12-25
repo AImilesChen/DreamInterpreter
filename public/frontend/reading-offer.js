@@ -3,6 +3,7 @@ import {element as el,link,note} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {openCheckout,trialNotice} from './stripe-billing.js';
 import {originalCard,recentHistory,rememberReading} from './reading-history.js';
+import {readingSharing} from './reading-sharing.js';
 import {consentChoice} from './reading-consent.js';
 import {pageLocale} from './locale.js';
 import {translate} from './zh.js';
@@ -73,10 +74,10 @@ export function readingOffer(context,token,art=false){
   }
   submit.type='submit';
   const legal=el('div',null,'offer-links');
-  legal.append(link('/terms','Terms'),link('/privacy-policy','Privacy'));
+  legal.append(link('/terms',t('Terms')),link('/privacy-policy',t('Privacy')));
   form.append(choices,submit,terms);
   if(!state.account){
-    const restore=link(url('signin',{next:'reading'}),'Already subscribed? Sign in');
+    const restore=link(url('signin',{next:'reading'}),t('Already subscribed? Sign in'));
     restore.addEventListener('click',()=>{tab.put('returnReading',token);tab.drop('offerCheckout');});
     form.append(restore);
   }
@@ -93,7 +94,7 @@ export function readingOffer(context,token,art=false){
     }
     submit.disabled=true;
     choices.disabled=true;
-    submit.textContent='Opening Stripe…';
+    submit.textContent=t('Opening Stripe…');
     form.querySelector('.slot-feedback')?.remove();
     try{
       if(context.item?.expiresAt && context.item.expiresAt<=Date.now())throw Error('This preview expired. Refresh to view membership options.');
@@ -116,6 +117,9 @@ export async function previewReading(main,context,token,item){
       el('h1',item.title||(zh?'你的梦境解读':'Your dream interpretation')));
   }
   if(item.originalDream)text.append(originalCard(item,{zh,url,heading:context.home}));
+  if(state.account && state.services.map && item.originalDream){
+    text.append(readingSharing(item,null,state.account.id).panel);
+  }
   if(item.locked && state.account){
     const saved=zh?'私人预览 · 删除前可免费回看':'Private preview · Free to revisit until deleted';
     const line=el('div',saved,'preview-retention');
@@ -145,17 +149,26 @@ export async function previewReading(main,context,token,item){
   text.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':'Key symbols')));
   const symbols=el('div',null,'preview-symbols');
   readingParagraphs(symbols,result.symbols);
+  for(const part of result.previewSituations||[]){
+    symbols.append(el('h3',part.heading,'reflection-heading'));
+    readingParagraphs(symbols,part.reading);
+    readingParagraphs(symbols,part.connection);
+  }
+  if(result.needsLead){
+    symbols.append(el('h2',zh?'你内心的愿望与需要':'What you may want or need'));
+    readingParagraphs(symbols,result.needsLead);
+  }
   text.append(symbols);
   main.replaceChildren(text);
   if(state.allowance.unlimited&&state.account){
     const choice=consentChoice(state.account);
     const button=el('button',null,'button gold');
-    const explain=el('p','Completing this reading sends your dream and preview to DeepSeek in China. ');
-    explain.append(link('/privacy-policy','Privacy Policy'));
+    const explain=el('p',translate('Completing this reading sends your dream and preview to DeepSeek in China.')+' ');
+    explain.append(link('/privacy-policy',translate('Privacy Policy')));
     const needsConsent=()=>item.needsCompletion&&!choice.allowed();
     function update(){
       explain.hidden=!needsConsent();
-      button.textContent=explain.hidden?'Finish reading':'Agree & finish';
+      button.textContent=explain.hidden?translate('Finish reading'):translate('Agree & finish');
     }
     update();
     const progress=el('p',null,'completion-status');
@@ -169,8 +182,8 @@ export async function previewReading(main,context,token,item){
       }
       tab.drop('unlockReading');
       button.disabled=true;
-      button.textContent='Completing…';
-      progress.textContent='Completing your reading. Your preview stays available while you wait.';
+      button.textContent=translate('Completing…');
+      progress.textContent=translate('Completing your reading. Your preview stays available while you wait.');
       text.before(progress);
       try{
         await api('interpretations/'+resource(token)+'/unlock','POST',{consent:choice.allowed()||!explain.hidden,consentAccount:state.account.id});
@@ -183,24 +196,17 @@ export async function previewReading(main,context,token,item){
     button.addEventListener('click',unlock);
     if(!context.home && tab.get('unlockReading')===token && !needsConsent())void unlock();
   }else if(state.services.stripe){
-    if(item.locked && result.previewQuestions?.length){
-      const next=el('section',null,'reading-next');
-      const list=el('ul');
-      for(const question of result.previewQuestions)list.append(el('li',question));
-      next.append(el('h2',pageLocale()==='zh'?'完整解读会继续探索':'What your full reading explores'),list);
-      text.append(next);
-    }
     const offer=readingOffer({...context,item},token);
     offer.id='membership-options';
     const card=el('div',null,'preview-card');
     card.append(text,offer);
     main.append(card);
   }
-  else main.append(el('p','Membership checkout is temporarily unavailable.'));
-  if(!context.home)main.append(link(url('home'),'Back to the interpreter','back'));
+  else main.append(el('p',translate('Membership checkout is temporarily unavailable.')));
+  if(!context.home)main.append(link(url('home'),translate('Back to the interpreter'),'back'));
 }
 
-function previousFull(item,url){
+function previousFull(item,url,state){
   const data=item.result,zh=pageLocale()==='zh'||isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
   const card=el('article',null,'previous-full deep-reading');
@@ -211,6 +217,16 @@ function previousFull(item,url){
   const bar=el('div',null,'source-top');
   bar.append(el('span',item.savedId?t('已存入私人日记','Saved in your journal'):t('临时解读 · 保留 24 小时','Temporary reading · 24 hours'),'source-label'),open);
   card.append(bar,originalCard(item,{zh,heading:true,url}));
+  if(state.account && state.services.map){
+    const sharing=readingSharing(item,async()=>{
+      const saved=await api('interpretations/'+resource(item.id)+'/save','POST',{});
+      item.savedId=saved.id;
+      bar.firstChild.textContent=t('已存入私人日记','Saved in your journal');
+      card.querySelector('.dream-source')?.replaceWith(originalCard(item,{zh,heading:true,url}));
+      return saved;
+    },state.account.id);
+    card.append(sharing.panel);
+  }
   const more=el('details');
   more.append(el('summary',t('完整解读','Full interpretation')));
   if([2,3].includes(data.version)){
@@ -259,11 +275,11 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
     const locked=current?.locked && current.status==='ready';
     if(locked){
       await previewReading(report,{...context,home:true},current.id,current);
-      if(!exhausted)info.append(info.textContent?' · ':'',link('#return-preview','View my preview'));
+      if(!exhausted)info.append(info.textContent?' · ':'',link('#return-preview',translate('View my preview')));
     }
     if(full?.status==='ready' && !full.locked && full.originalDream && full.result){
-      container.append(previousFull(full,url));
-      if(!exhausted || locked)info.append(info.textContent?' · ':'',link('#previous-reading','View my last full reading'));
+      container.append(previousFull(full,url,state));
+      if(!exhausted || locked)info.append(info.textContent?' · ':'',link('#previous-reading',translate('View my last full reading')));
     }
     if(incomplete)note(container,'Some readings couldn’t load. Refresh to try again.','bad',[link(url('signin'),'My account')]);
     if(!locked && exhausted && !incomplete && !current){
@@ -277,7 +293,7 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
         const offer=readingOffer(context,null);
         offer.id='membership-options';
         container.append(offer);
-      }else container.append(el('p','Membership checkout is temporarily unavailable.'));
+      }else container.append(el('p',translate('Membership checkout is temporarily unavailable.')));
     }
     if(!locked && !report.childElementCount)report.remove();
     recentHistory(container,url,items.filter(i=>i.id!==current?.id && i.id!==full?.id),pageLocale()==='zh');

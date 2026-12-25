@@ -167,6 +167,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const result=locked && data?{
       summary:data.summary,symbols:data.symbols,
       ...(data.symbolHeading && {symbolHeading:data.symbolHeading}),
+      ...(data.stage==='opening' && data.previewSituations && {previewSituations:data.previewSituations,needsLead:data.needsLead}),
       ...(data.stage==='opening' && data.previewQuestions && {previewQuestions:data.previewQuestions}),
     }:data;
     let reason;
@@ -586,6 +587,13 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       const result=resultView(row);
       if(art&&!result.locked&&!result.savedId)result.temporaryArt=await art.temporary(identity,id);
       if(row.status==='ready' && (row.account_id || production)){
+        // Map posts from a locked preview belong to its private journal copy.
+        // Resolve it for this owner even after the reading has been unlocked.
+        if(map && row.account_id){
+          const copyId=await digest(row.account_id+':journal:'+row.id);
+          const copy=await db.one('SELECT id FROM journal WHERE id=? AND account_id=?',copyId,row.account_id);
+          if(copy)result.mapEntryId=copy.id;
+        }
         result.originalDream=row.dream;
         result.title=result.result?.title||JSON.parse(row.output)?.title;
         result.needsCompletion=result.locked && JSON.parse(row.output)?.stage==='opening';

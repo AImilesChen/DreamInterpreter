@@ -219,11 +219,16 @@ dialog.reading-login {
     animation:var(--home-fallback,home-reveal 0s 12s forwards);
   }
   .app-screen[data-initializing="true"] { --home-fallback:none }
+  .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero::before {
+    content:"Preparing your reading…";position:absolute;top:calc(32vh + 54px);inset-inline:0;
+    text-align:center;color:#f5f8ff;font-size:17px;pointer-events:none;animation:home-pending 12s forwards
+  }
+  :lang(zh) .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero::before {content:"正在准备你的解梦页面…"}
   .app-screen[data-screen="home"][data-integration="true"]:not([data-ready="true"]) .home-hero::after {
     content:"";position:absolute;top:32vh;left:calc(50% - 15px);width:30px;height:30px;
     pointer-events:none;border-radius:50%;box-shadow:-7px 4px 0 var(--moon);
-    opacity:0;animation:home-pending 11.8s .2s;
+    animation:home-pending 12s forwards;
   }
 }
 @keyframes home-reveal { to { visibility:visible } }
-@keyframes home-pending { 2%,98% { opacity:.85 } }
+@keyframes home-pending { 0%,99% { opacity:.9 } 100% {opacity:0} }

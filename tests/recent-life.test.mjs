@@ -22,11 +22,15 @@ for (const [scenario,zh,en] of samples) {
         assert.ok(!prompt.includes(dream));
         const shape=JSON.parse(prompt.split('\n').at(-1));
         for(const field of ['hook','meaning','evidence','recent','symbolHeading'])assert.ok(shape[field]);
-        assert.equal(Boolean(shape.previewQuestions),prompt===preview.prompt);
+        assert.equal(shape.previewQuestions,undefined);
+        assert.equal(Boolean(shape.previewSituations && shape.needsLead),prompt===preview.prompt);
         for(const field of ['situations','needs','clues','overlooked','takeaway','questions'])assert.equal(Boolean(shape[field]),prompt===full.prompt);
       }
       assert.ok(preview.tokens<full.tokens);
-      if(scenario==='station')assert.equal(full.tier,2);
+      if(scenario==='station'){
+        assert.equal(full.tier,2);
+        assert.match(preview.prompt,dream===en?/400–550 English words/:/900–1250 Chinese characters/);
+      }
     }
   });
 }
@@ -42,6 +46,21 @@ function stubDom(t){
 }
 
 for(const [locale,input,dream] of [['zh',station,samples.at(-1)[1]],['en',flight,samples[4][2]]]){
+  test('Half preview keeps recent-life analysis and resumes without duplicates '+locale,()=>{
+    const lead=locale==='zh'?'你或许希望能停下来，听清自己想要什么。':'You may want the freedom to choose when to land.';
+    const opening=parsePreview(JSON.stringify({...input,previewSituations:input.situations,needsLead:lead}),dream);
+    assert.deepEqual(opening.previewSituations,input.situations);
+    assert.equal(opening.previewQuestions,undefined);
+    assert.equal(opening.clues,undefined);
+    const plan=continuationPlan(dream,opening);
+    assert.equal(JSON.parse(plan.context).opening.needsLead,lead);
+    assert.equal(JSON.parse(plan.prompt.split('\n').at(-1)).situations,undefined);
+    const full=parseReading(JSON.stringify({...input,situations:undefined}),dream,[],opening);
+    assert.deepEqual(full.situations,input.situations);
+    assert.equal(full.needs,lead+'\n\n'+input.needs);
+    assert.equal(readingText(full).split(lead).length,2);
+    assert.equal(full.followUps,undefined);
+  });
   test('Seven-part guest, unlocked, and shared report: '+locale,t=>{
     stubDom(t);
     const raw=JSON.stringify({...input,secret:'PRIVATE',details:'PRIVATE',situations:[{...input.situations[0],extra:'PRIVATE'}]});

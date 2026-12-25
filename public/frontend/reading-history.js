@@ -55,6 +55,8 @@ export function originalCard(item,{zh=false,heading=false,url}={}){
         confirm.disabled=cancel.disabled=true;
         try{
           await api('interpretations/'+resource(item.id),'DELETE');
+          tab.drop('mapShareReading.'+item.id);
+          if(tab.get('mapShareReading')===item.id)tab.drop('mapShareReading');
           for(const [key,until] of [['result','resultUntil'],['firstReading','firstUntil'],['previewReading','previewUntil'],['unlockReading'],['returnReading']]){
             if(tab.get(key)===item.id){tab.drop(key);if(until)tab.drop(until);}
           }

@@ -95,7 +95,9 @@ test('Returning readers see the entire second dream and both preview sections be
   assert.deepEqual(dialogs,[]);
   const reportText=report.flatten().map(n=>n.textContent);
   assert.ok(reportText.includes('My summary'));
-  assert.ok(reportText.includes('Share dream text on Dream Map'));
+  assert.ok(!reportText.includes('Share dream text on Dream Map'));
+  assert.ok(reportText.includes('Public sharing'));
+  assert.ok(reportText.includes('Confirm to share on Dream Map'));
   sessionStorage.getItem=()=>null;
   state.services.stripe=false;
   assert.ok((await render()).some(n=>n.textContent==='My symbols'));
@@ -369,12 +371,11 @@ for(const zh of [false,true]){
       assert.equal(field.form.next,modal);
       assert.equal(modal.open,true);
       await Promise.all([login.onclick(),login.onclick()]);
-      assert.deepEqual(posts,[{path:'/api/auth/google/start',method:'POST',body:{}}]);
+      assert.deepEqual(posts,[{path:'/api/auth/google/start',method:'POST',body:{next:'interpret'}}]);
       assert.deepEqual(destinations,['https://accounts.google.com/test']);
       assert.equal(sessionStorage.getItem('dreamintegration.afterLogin'),'interpret');
       const signedIn={...state,account:{id:'reader'},previewAvailable:true};
-      await connectGoogle({state:signedIn,query:new URLSearchParams('google=success')});
-      assert.equal(destinations.at(-1),zh?'/zh#interpret':'/#interpret');
+      location.hash='#resume-reading';
       const draft=field.value;
       assert.equal(sessionStorage.getItem('dreamintegration.draft'),draft);
       field.value='';
@@ -382,7 +383,35 @@ for(const zh of [false,true]){
       await connectEditor({id:'home',query:new URLSearchParams(),url,state:signedIn});
       assert.equal(field.value,draft);
       assert.equal(map.checked,true);
+      assert.equal(sessionStorage.getItem('dreamintegration.afterLogin'),null);
       assert.equal(posts.length,1);
+    });
+  }
+  for(const success of [true,false]){
+    test('Resume a consented draft once on successful login only '+zh+' '+success,async t=>{
+      const {field,posts,destinations,gets}=editorFixture(t,zh);
+      const state={mode:'production',account:{id:'reader'},allowance:{limit:1,remaining:0},previewAvailable:true,
+        services:{ai:true,map:true},characterLimit:2000};
+      const draft=zh?'我梦见雨停了。':'I dreamed it stopped raining.';
+      sessionStorage.setItem('dreamintegration.draft',draft);
+      sessionStorage.setItem('dreamintegration.draftMapShare','yes');
+      sessionStorage.setItem('dreamintegration.mapShareReading.first','yes');
+      sessionStorage.setItem('dreamintegration.afterLogin','interpret');
+      localStorage.setItem('dreamintegration.aiConsent.v2.reader','yes');
+      location.hash=success?'#resume-reading':'#interpret';
+      await connectEditor({id:'home',state,url:id=>'/'+id,go:id=>destinations.push(id),query:new URLSearchParams()});
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.equal(sessionStorage.getItem('dreamintegration.afterLogin'),null);
+      assert.equal(posts.length,success?1:0);
+      assert.equal(field.value,draft);
+      if(success){
+        assert.deepEqual(gets,[]);
+        assert.equal(posts[0].body.dream,draft);
+        assert.equal(posts[0].body.preview,true);
+        assert.deepEqual(destinations,['result']);
+        assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.first'),'yes');
+        assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.local-reading'),'yes');
+      }
     });
   }
   for(const mode of ['ready','recent-only','pending','expired']){
@@ -416,8 +445,9 @@ for(const zh of [false,true]){
         assert.deepEqual(fade.children.map(n=>n.textContent),symbols.split('\n\n'));
         assert.ok(nodes.find(n=>n.className==='preview-card').flatten().includes(fade));
         assert.equal(nodes.find(n=>n.className==='reading-hook')?.textContent,summary.split('\n')[0]);
-        const order=[reading.originalDream,...summary.split('\n\n'),symbolHeading,...symbols.split('\n\n'),...(previewQuestions||[])].filter(Boolean).map(s=>nodes.findIndex(n=>n.textContent===s));
-        assert.equal(nodes.some(n=>n.textContent===(zh?'完整解读会继续探索':'What your full reading explores')),mode==='ready');
+        const order=[reading.originalDream,...summary.split('\n\n'),symbolHeading,...symbols.split('\n\n')].filter(Boolean).map(s=>nodes.findIndex(n=>n.textContent===s));
+        assert.equal(nodes.some(n=>n.textContent===(zh?'完整解读会继续探索':'What your full reading explores')),false);
+        assert.ok(!nodes.some(n=>previewQuestions?.includes(n.textContent)));
         order.push(nodes.findIndex(n=>n.id==='membership-options'));
         assert.ok(order.every((p,i)=>p>=0&&(!i||p>order[i-1])));
       }else if(mode==='pending'){
@@ -435,7 +465,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   await connectEditor({id:'home',query:new URLSearchParams(),url:id=>'/'+id,go:id=>destinations.push(id),
     state:{mode:'production',account:guest?null:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
       characterLimit:2000,previewAvailable:preview}});
-  assert.equal(submit.lastChild.textContent,'Interpret dream');
+  assert.equal(submit.lastChild.textContent,preview?'Preview dream':'Interpret dream');
   assert.equal(field.form.replacement,undefined);
   assert.equal(controls['#deepseek-consent'].hidden,false);
   const click=()=>field.form.submit({preventDefault(){},submitter:submit});
@@ -452,7 +482,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   await Promise.all([first,click()]);
   // The new document may still be loading even though the POST finished.
   assert.equal(submit.disabled,true);
-  assert.equal(submit.lastChild.textContent,'Opening reading…');
+  assert.equal(submit.lastChild.textContent,zh?'正在打开解读…':'Opening reading…');
   assert.equal(field.readOnly,true);
   assert.equal(map.disabled,true);
   await click();
@@ -463,7 +493,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   assert.equal(posts[0].body.keepReading,member||guest?undefined:true);
   assert.equal(posts[0].body.consentAccount,guest?null:'reader');
   assert.equal(posts[0].body.consent,true);
-  assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading'),preview?'local-reading':null);
+  assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading.local-reading'),preview?'yes':null);
   assert.deepEqual(destinations,['result']);
 });
 }

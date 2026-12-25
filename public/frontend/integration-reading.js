@@ -4,12 +4,12 @@ import {element, note, select, link} from './dom.js';
 import {loadDictionary} from './dictionary.js';
 import {makeMatcher,dictionaryPath,chineseMentions} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
-import {showMapDraftSharing,showSharing} from './gallery.js';
-import {readingSharing} from './reading-sharing.js';
+import {showSharing} from './gallery.js';
+import {readingSharing,wantsMap} from './reading-sharing.js';
 import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
 import {api, resource, startGoogle, tab} from './integration-api.js';
-import {readingConsent} from './reading-consent.js';
+import {consentChoice,readingConsent} from './reading-consent.js';
 import {pageLocale,translatedPath} from './locale.js';
 import {translate} from './zh.js';
 
@@ -121,7 +121,7 @@ function readingLoginDialog(field, googleAvailable) {
     tab.put('afterLogin','interpret');
     tab.drop('journalSave');
     try {
-      await startGoogle(attempt.signal);
+      await startGoogle(attempt.signal,'interpret');
     } catch {
       if(attempt.signal.aborted)return;
       pending=null;
@@ -144,6 +144,12 @@ export async function connectEditor({id, state, go, query, url}) {
   const dialog = form.querySelector('dialog');
   const consent = select('#deepseek-consent');
   const journalId=consent && query.get('journal');
+  // Consume the return once. Reload, Back and a cancelled login must never submit a draft.
+  const fromLogin=location.hash==='#resume-reading' && tab.get('afterLogin')==='interpret';
+  if(location.hash==='#resume-reading'){
+    history.replaceState({},'',translatedPath('/#interpret'));
+  }
+  if(tab.get('afterLogin')==='interpret')tab.drop('afterLogin');
   const exhausted=state.allowance.limit===1 && state.allowance.remaining===0 && !state.previewAvailable;
   // A returning account with no new preview should resume its reading before
   // restoring or focusing an unsent guest draft. Pending requests recover below.
@@ -287,7 +293,16 @@ export async function connectEditor({id, state, go, query, url}) {
     select('.notice').textContent='Your first interpretation is free. No card required.';
   }
   if(preview)select('.notice').replaceChildren();
-  if(returning && (preview || state.allowance.unlimited)){
+  const resume=returning && fromLogin && Boolean(draft?.trim());
+  if(resume){
+    const info=select('.notice');
+    if(tab.get('result') && Number(tab.get('resultUntil'))>Date.now()){
+      info.append(link(url('result'),translate('View my last full reading')));
+    }
+    if(!consentChoice(state.account).allowed()){
+      status.textContent=translate('Your dream is ready. Confirm below to continue.');
+    }
+  }else if(returning && (preview || state.allowance.unlimited)){
     const history=element('section',null,'read return-reading previous-readings');
     belowEditor.after(history);
     void showPreviousReadings(history,{state,url,go},select('.notice'));
@@ -357,7 +372,7 @@ export async function connectEditor({id, state, go, query, url}) {
     return;
   }
   const pending=tab.get('request');
-  if (authorized) authorized.render(pending ? 'Check status' : undefined);
+  if (authorized) authorized.render(pending ? 'Check status' : preview ? translate('Preview dream') : undefined);
   async function interpret(checking, submitter) {
     if (button.disabled) return;
     if (!checking && !validDream()) return;
@@ -375,7 +390,7 @@ export async function connectEditor({id, state, go, query, url}) {
     form.setAttribute('aria-busy', 'true');
     status.textContent = '';
     button.setAttribute('aria-live','polite');
-    text.textContent = 'Interpreting…';
+    text.textContent = translate('Interpreting…');
     const slow=setTimeout(()=>{status.textContent='Still working on your reading. It will open automatically.';},12000);
     let retry = 'Try again';
     let opening=false;
@@ -387,7 +402,7 @@ export async function connectEditor({id, state, go, query, url}) {
         });
       if (result.status === 'ready') {
         if(tab.get('mapShareRequest')===requestKey && state.services.map){
-          tab.put('mapShareReading',result.id);
+          tab.put('mapShareReading.'+result.id,'yes');
           tab.drop('draftMapShare');
         }
         tab.drop('mapShareRequest');
@@ -405,7 +420,7 @@ export async function connectEditor({id, state, go, query, url}) {
         for (const name of ['request','draftEntry','journalSave']) tab.drop(name);
         if (!entry) tab.drop('draft');
         status.textContent='';
-        text.textContent='Opening reading…';
+        text.textContent=translate('Opening reading…');
         if (consent && result.savedId) go('saved',{reading:result.id});
         else go('result');
         opening=true;
@@ -463,6 +478,9 @@ export async function connectEditor({id, state, go, query, url}) {
     return interpret(tab.get('request'),event.submitter);
   });
   if(pending)void interpret(pending);
+  else if(resume && authorized && consentChoice(state.account).allowed()){
+    void interpret(null,button);
+  }
 }
 
 export async function connectResult({id, state, go, url, query}) {
@@ -497,30 +515,18 @@ export async function connectResult({id, state, go, url, query}) {
   if (!result.result || result.status !== 'ready') return go('unavailable', {}, true);
   if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
-  const nextIsMap=state.account && state.services.map && tab.get('mapShareReading')===token;
+  const nextIsMap=state.services.map && wantsMap(token);
   if(result.locked){
     await previewReading(main,{state,url,go},token,result);
     if(location.hash==='#membership-options')main.querySelector('#membership-options')?.scrollIntoView();
     if(query.get('checkout')==='retry')note(main,'Checkout could not open. Please try again.','bad');
-    if(Number(tab.get('firstUntil'))>Date.now())main.append(' · ',link(url('result',{show:'first'}),'View my first reading'));
-    if(nextIsMap && result.locked && result.originalDream){
-      const mapShare=element('button','Share dream text on Dream Map','button');
-      mapShare.type='button';
-      const openMap=async()=>{
-        try{
-          await showMapDraftSharing({...result,id:token},mapShare,state.account.id);
-          tab.drop('mapShareReading');
-        }catch(error){note(main,error.message,'bad');}
-      };
-      mapShare.addEventListener('click',openMap);
-      main.append(mapShare);
-    }
+    if(Number(tab.get('firstUntil'))>Date.now())main.append(' · ',link(url('result',{show:'first'}),translate('View my first reading')));
     return;
   }
   if(tab.get('previewReading')===token){tab.drop('previewReading');tab.drop('previewUntil');}
   if(tab.get('unlockReading')===token)tab.drop('unlockReading');
   if(state.previewId){
-    const preview=link(url('result'),'View my second reading','back');
+    const preview=link(url('result'),translate('View my second reading'),'back');
     preview.onclick=()=>{tab.put('result',state.previewId);tab.drop('resultUntil');};
     main.append(preview);
   }
@@ -596,10 +602,18 @@ export async function connectResult({id, state, go, url, query}) {
         const entry=await api('interpretations/'+resource(token)+'/save','POST',{});
         tab.drop('resultUntil');
         markSaved(entry.id);
-      },nextIsMap);
-      notes.after(sharing.panel);
-      if(nextIsMap)tab.drop('mapShareReading');
+        return entry;
+      },state.account.id);
+      if(nextIsMap)content.prepend(sharing.panel);
+      else notes.after(sharing.panel);
     }
+  }
+  if(!state.account && nextIsMap){
+    const prompt=element('div',null,'reading-sharing');
+    const signIn=link(url('signin',{next:'share'}),t('登录后确认分享到梦境地图','Sign in to confirm sharing on Dream Map'));
+    signIn.addEventListener('click',()=>tab.put('journalSave',token));
+    prompt.append(element('span',t('尚未公开','Private')),signIn);
+    intro.after(prompt);
   }
   if (state.services.art && state.account) {
     const area=element('section',null,'dream-art result-art');
@@ -734,9 +748,8 @@ export async function connectResult({id, state, go, url, query}) {
       return;
     }
     if (!state.account) {
-      const share=state.services.map && tab.get('mapShareReading')===token;
-      save.textContent=share?t('登录后保存并预览分享内容','Sign in to save and preview sharing'):t('登录后保存到私人日记','Sign in to save to my journal');
-      save.href=url('signin',{next:share?'share':'save'});
+      save.textContent=t('登录后保存到私人日记','Sign in to save to my journal');
+      save.href=url('signin',{next:'save'});
       save.addEventListener('click',()=>tab.put('journalSave',token));
       return;
     }

@@ -316,34 +316,86 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
     dialog.scrollTop=0;
   };
   async function create(){
+    if(initialDestination==='map' && !artId){
+      const entry=await api('journal/'+resource(entryId));
+      mapPreview(target,entry,close,async post=>{
+        changed=true;
+        await render(post.status==='published'?'Your dream is public.':'Submitted for review.');
+      });
+      dialog.scrollTop=0;
+      return;
+    }
     const [entry,art]=await Promise.all([api('journal/'+resource(entryId)),api('art?entry='+resource(entryId))]);
     const ready=art.items.filter(a=>a.status==='ready');
     await sharing(target,entry,ready,artId,close,async p=>{
       changed=true;
       if(control&&artId)control.textContent=translate('Manage sharing');
       await render(p.status==='published'?'Your dream is public.':'Submitted for review.');
-    },initialDestination);
+    });
     dialog.scrollTop=0;
   }
   try{await render();}catch(e){close();throw e;}
 }
 
-export async function showMapDraftSharing(reading,control,accountId){
+// The editable public preview is the confirmation step. Never send the full
+// interpretation, journal notes or artwork from this shortcut.
+function mapPreview(target,entry,close,onShared,saveDraft){
+  const form=el('form',null,'art-share map-preview');
+  const title=el('input'),story=el('textarea'),country=countryList();
+  title.maxLength=100;story.maxLength=2000;
+  title.value=(entry.title||'').slice(0,100);
+  story.value=entry.description;
+  title.required=story.required=country.required=true;
+  const publish=el('button',translate('Confirm public sharing'),'button gold');
+  publish.type='submit';
+  form.append(el('h2',translate('Share on Dream Map')),
+    field('Public title (required)',title),field('Dream text',story),
+    field('Choose a country to show with your dream.',country),
+    el('p',translate('Only this title, text and country or region will be public. Remove personal details first.'),'art-meta'));
+  if(saveDraft)form.append(el('p',translate('Confirming also saves a private copy in your journal.'),'art-meta'));
+  form.append(box(publish,action('Cancel',close)));
+  let requestKey=crypto.randomUUID();
+  form.addEventListener('input',()=>{requestKey=crypto.randomUUID();});
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(publish.disabled)return;
+    const payload={requestKey,map:true,gallery:false,consent:true,shareText:true,
+      title:title.value.trim(),story:story.value.trim(),country:country.value};
+    if(!payload.title||!payload.story)return note(form,translate('Add a title and dream text.'),'bad');
+    publish.disabled=title.disabled=country.disabled=story.disabled=true;
+    try{
+      const saved=entry.id?entry:await saveDraft();
+      if(!form.isConnected)return;
+      const post=await api('gallery','POST',{...payload,entryId:saved.id,version:saved.updatedAt});
+      await onShared(post);
+    }catch(error){note(form,error.message,'bad');}
+    finally{publish.disabled=title.disabled=country.disabled=story.disabled=false;}
+  });
+  target.replaceChildren(form);
+}
+
+export function showMapDraftSharing(reading,control,accountId,onItems,save){
   const dialog=el('dialog',null,'gallery-main share-dialog');
-  dialog.setAttribute('aria-label','Share on Dream Map');
+  dialog.setAttribute('aria-label',translate('Share on Dream Map'));
   const target=el('section');
   const close=()=>dialog.close();
   dialog.append(action('Close',close,'art-action'),target);
   dialog.addEventListener('close',()=>{dialog.remove();control.focus();},{once:true});
-  const draft={title:reading.title||'Untitled dream',description:reading.originalDream};
+  const draft={title:(reading.title||'').slice(0,120),description:reading.originalDream};
   document.body.append(dialog);
   dialog.showModal();
-  await sharing(target,draft,[],undefined,close,post=>{
-    target.replaceChildren(el('h2',post.status==='published'?'Your dream is on Dream Map':'Submitted for review'),
-      link(post.status==='published'?dreamURL(post.id)+'?from=map':'/dream-map','Open Dream Map'));
-  },'map',()=>api('journal','POST',{
-    requestKey:reading.id,expectedOwner:accountId,title:draft.title,description:draft.description,
-  }));
+  mapPreview(target,draft,close,post=>{
+    onItems([{...post,map:true}]);
+    target.replaceChildren(el('h2',translate(post.status==='published'?'Your dream is on Dream Map':'Submitted for review.')),
+      link(post.status==='published'?dreamURL(post.id)+'?from=map':'/dream-map',translate('Open Dream Map')));
+  },async()=>{
+    if(save)return save();
+    const saved=await api('journal','POST',{
+      requestKey:reading.id,expectedOwner:accountId,title:draft.title,description:draft.description,
+    });
+    reading.mapEntryId=saved.id;
+    return saved;
+  });
 }
 
 function symbolPicker(){
@@ -375,18 +427,16 @@ function symbolPicker(){
   }).catch(()=>{picker.replaceChildren(new Option(translate('Symbols unavailable'),''));});
   return {container,selected};
 }
-async function sharing(target,entry,images,artId,close,onShared,initialDestination,saveDraft){
+async function sharing(target,entry,images,artId,close,onShared){
   const form=el('form',null,'panel art-share');
   const title=el('input');title.maxLength=100;title.placeholder=translate('A public title');title.required=true;
   const story=el('textarea'),reading=el('textarea'),region=countryList();
   story.maxLength=2000;reading.maxLength=8000;
   const text=toggle('Dream text'),ai=toggle('AI interpretation'),country=toggle('Show country in the gallery list');
   const map=toggle('Share on Dream Map'),gallery=toggle('Share in the art gallery');
-  map.c.checked=initialDestination==='map';
   const tags=symbolPicker(),topics=themes.map(t=>toggle(t));
   const consent=toggle('I agree to make this preview public in the places I selected.');
   form.append(el('h2',translate('Sharing settings')),el('p',translate('Sharing is off by default. Your private reflections are never included.')),map.l);
-  if(saveDraft)form.append(el('p','When you confirm, a copy of this dream is saved privately in your journal. Only the text you select is shared.'));
   if(images.length)form.append(gallery.l);
   const place=field('Choose a country to show with your dream.',region);
   const locationNote=el('p',translate('Everyone sees the country you choose. All dreams in a country use the same point. We don’t ask for your GPS location.'),'art-meta');
@@ -442,11 +492,6 @@ async function sharing(target,entry,images,artId,close,onShared,initialDestinati
       el('p',translate(notice),'art-meta'),el('p',translate('Dreams that pass automatic checks go public immediately. Other submissions stay private during review.')),consent.l,
       box(action('Confirm sharing',async()=>{
         if(!consent.c.checked)return note(confirm,translate('Confirm your preview before sharing.'),'bad');
-        if(saveDraft && !payload.entryId){
-          const saved=await saveDraft();
-          payload.entryId=saved.id;
-          payload.version=saved.updatedAt;
-        }
         const r=await api('gallery','POST',{...payload,consent:true});
         await onShared(r);
       },'button gold'),action('Edit selection',()=>{confirm.hidden=true;form.hidden=false;title.focus();})));

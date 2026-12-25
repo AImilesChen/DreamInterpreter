@@ -19,12 +19,12 @@
 .reading-preview .preview-text p{margin:0;overflow-wrap:anywhere}
 
 .reflections{margin:30px 0;padding:24px 0;border-block:1px solid var(--rule)}
-.reading-copy>.reading-sharing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;margin:24px 0 32px;text-align:left}
-.reading-copy .reading-sharing h2{font-size:clamp(22px,2vw,26px);line-height:1.2;margin:0 0 8px}
-.reading-copy .reading-sharing p{margin:4px 0 0;font-size:15px;line-height:1.55;color:var(--secondary)}
-.reading-copy .reading-sharing [role=status]{color:var(--moon);font-weight:600;font-size:16px}
-.reading-sharing .slot-feedback{grid-column:1/-1}
-.reading-sharing .sharing-toggle{width:54px;height:44px;position:relative;cursor:pointer;border-radius:24px}
+.reading-sharing{display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;margin:10px 0 18px;text-align:right;flex-wrap:wrap}
+.reading-sharing>div:first-child{display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 70px);line-height:1.45}
+.reading-sharing strong{font-size:15px;color:var(--text,#f5f8ff)}
+.reading-sharing [role=status]{font-size:14px;color:var(--secondary)}
+.reading-sharing .slot-feedback{flex-basis:100%}
+.reading-sharing .sharing-toggle{padding:0;border:0;background:transparent;flex:none;width:54px;height:44px;position:relative;cursor:pointer;border-radius:24px}
 .sharing-toggle::before,.sharing-toggle::after{content:"";position:absolute;border-radius:20px}
 .sharing-toggle::before{inset:7px 0;background:#29405b;border:1px solid #8ea9c7}
 .sharing-toggle::after{width:22px;height:22px;left:4px;top:11px;background:#eff5ff}
@@ -54,6 +54,12 @@ dialog.share-dialog :is(input:not([type=checkbox]),select,textarea){width:100%;m
 dialog.share-dialog .art-check{display:flex;align-items:center;gap:10px;min-height:42px}
 dialog.share-dialog .art-check input{flex-shrink:0;width:19px;height:19px;accent-color:var(--moon)}
 dialog.share-dialog .art-share img{max-height:26vh}
+dialog.share-dialog:has(.map-preview){max-width:510px}
+dialog.share-dialog .map-preview{padding:0 8px 8px}
+dialog.share-dialog .map-preview h2{font-size:24px;margin:0 0 16px}
+dialog.share-dialog .map-preview textarea{height:clamp(96px,18vh,154px)}
+dialog.share-dialog .map-preview p{font-size:14px;line-height:1.45;margin:2px 0}
+dialog.share-dialog .map-preview .row{justify-content:flex-end}
 dialog.share-dialog .art-share+article{margin-top:16px}
 dialog.share-dialog .row{margin-top:14px}
 @media(max-width:810px){

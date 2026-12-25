@@ -216,6 +216,32 @@ const mapQuery=(params='')=>new URLSearchParams(params);
 const storyPost=e=>({entryId:e.id,version:e.updatedAt,map:true,consent:true,title:'Silver lake',country:'CA',
   shareText:true,story:'A small boat.',symbols:['water'],themes:['Discovery']});
 
+test('Half previews expose only opening fields and reconnect to the right public map post on return',async t=>{
+  const scene={heading:'A free moment',reading:'You stop to listen.',connection:'The next time a deadline shifts, notice your reaction.'};
+  const model=async(text,{preview})=>preview?{model:'sample',result:{stage:'opening',version:3,title:'Morning',summary:'A new start.',symbols:'A pause.',
+    previewSituations:[scene],needsLead:'You might need room to choose.',needs:'Private continuation',clues:['Private clues']}}:sampleInterpretation(text);
+  const {service,login,guest}=setup(t,{production:true,artists:{},model,stripe:{}});
+  const visitor=await guest();
+  const first=await service.interpret(visitor,{...dream(),consent:true});
+  const owner=(await login(visitor)).identity;
+  const entry=await service.saveResult(owner,first.id);
+  const post=await service.gallery.submit(owner,storyPost(entry));
+  const next=await service.interpret(owner,{...dream(),consent:true,preview:true,dream:'A quiet morning.'});
+  const view=await service.getResult(owner,next.id);
+  assert.equal(view.locked,true);
+  assert.deepEqual(view.result,{summary:'A new start.',symbols:'A pause.',previewSituations:[scene],needsLead:'You might need room to choose.'});
+  assert.equal(view.mapEntryId,undefined);
+  const copy=await service.writeEntry(owner,null,{requestKey:next.id,expectedOwner:owner.account.id,title:view.title,description:view.originalDream});
+  const second=await service.gallery.submit(owner,{...storyPost(copy),title:'Morning',story:view.originalDream});
+  const back=(await login(await guest())).identity;
+  const a=await service.getResult(back,first.id),b=await service.getResult(back,next.id);
+  assert.equal((await service.gallery.settings(back,a.savedId)).items[0].id,post.id);
+  assert.equal((await service.gallery.settings(back,b.mapEntryId)).items[0].id,second.id);
+  assert.equal((await service.map.preview(second.id)).title,'Morning');
+  assert.equal(b.savedId,null);
+  assert.equal(b.locked,true);
+});
+
 test('Dream Map publishes a country-level snapshot, protects the journal and retains its first date',async t=>{
   let clock=Date.now();
   const {service:s,login,guest}=setup(t,{artists:{},now:()=>clock});
@@ -845,13 +871,13 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   const {service,db,guest}=setup(t,{google,production:true,local:false,model:sampleInterpretation,now:()=>now});
   const handle=makeHandler({service,google,production:true,origin,secure:true});
   const call=(path,cookie,post=false,locale)=>handle(new Request(origin+'/api/'+path,{method:post?'POST':'GET',
-    headers:{cookie,origin,'Content-Type':'application/json',...(locale?{'X-Dream-Locale':locale}:{})},body:post?'{}':undefined}),path.split('?')[0].split('/'));
+    headers:{cookie,origin,'Content-Type':'application/json',...(locale?{'X-Dream-Locale':locale}:{})},body:post?JSON.stringify(post===true?{}:post):undefined}),path.split('?')[0].split('/'));
   const person=await guest();
   const guestReading=await service.interpret(person,{...dream(),consent:true});
   const guestCookie='dream_visitor='+person.visitor;
   let cookies,callback;
-  async function start(visitor=guestCookie,locale) {
-    const response=await call('auth/google/start',visitor,true,locale);
+  async function start(visitor=guestCookie,locale,next) {
+    const response=await call('auth/google/start',visitor,{next},locale);
     const {url}=await response.json();
     params=new URL(url).searchParams;
     assert.equal(new URL(url).origin,'https://accounts.google.com');
@@ -863,10 +889,10 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
     cookies=visitor+'; '+response.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ');
     callback='auth/google/callback?state='+params.get('state')+'&code=mock';
   }
-  async function finish(expected='failed',path=callback,browser=cookies,prefix='') {
+  async function finish(expected='failed',path=callback,browser=cookies,prefix='',redirect) {
     const response=await call(path,browser);
     assert.equal(response.status,303);
-    assert.equal(response.headers.get('location'),prefix+'/account?google='+expected);
+    assert.equal(response.headers.get('location'),redirect||prefix+'/account?google='+expected);
     const session=response.headers.getSetCookie().find(v=>v.startsWith('dream_session='));
     assert.equal(Boolean(session),expected==='success');
     return session?.split(';')[0];
@@ -878,6 +904,8 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   await finish('cancelled',callback.replace('code=mock','error=access_denied'));
   await start(guestCookie,'zh');
   await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'/zh');
+  await start(guestCookie,'en','interpret');
+  await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'','/#interpret');
   await start();
   now+=1801000;
   await finish('expired');
@@ -890,10 +918,10 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   await start();await finish();
   tamper=false;
   assert.equal((await db.one('SELECT count(*) AS n FROM accounts')).n,0);
-  await start();
+  await start(guestCookie,'zh','interpret');
   now+=25*60*1000;
-  const session=await finish('success');
-  await finish();
+  const session=await finish('success',callback,cookies,'','/zh#resume-reading');
+  await finish('failed',callback,cookies,'/zh');
   const signed=guestCookie+'; '+session;
   const state=await (await call('session',signed)).json();
   assert.equal(state.account.email,'reader@example.test');

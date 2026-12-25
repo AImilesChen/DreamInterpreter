@@ -354,7 +354,7 @@ export async function connectJournal({id, state, go, url, query}) {
     else historyList.before(share);
     if(new URLSearchParams(location.search).get('share')==='1'){
       history.replaceState({},'',url('entry',{entry:entry.id}));
-      showEntrySharing(entry.id,share).catch(e=>note(main,e.message,'bad'));
+      showEntrySharing(entry.id,share,undefined,'map').catch(e=>note(main,e.message,'bad'));
     }
   }
   if (state.services.art && historyList) connectArt(entry,historyList);

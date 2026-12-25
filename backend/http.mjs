@@ -126,8 +126,11 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           const login=await google.start(identity.visitor);
           const response=reply({url:login.url});
           response.headers.append('Set-Cookie',cookie(googleCookie,login.flow,google.lifetimeSeconds,true));
-          if(request.headers.get('X-Dream-Locale')==='zh'){
-            response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'zh',google.lifetimeSeconds,true));
+          const locale=request.headers.get('X-Dream-Locale')==='zh'?'zh':'en';
+          // Only two fixed interpreter destinations are allowed. Never use a client-supplied URL.
+          if(body.next==='interpret'||locale==='zh'){
+            const route=body.next==='interpret'?locale+'-interpret':locale;
+            response.headers.append('Set-Cookie',cookie(googleLocaleCookie,route,google.lifetimeSeconds,true));
           }else if(cookieValue(request.headers,googleLocaleCookie)){
             response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'',0,true));
           }
@@ -159,8 +162,12 @@ export function makeHandler({service, billing, origin, secure = false, local = f
             response.headers.append('Set-Cookie',cookie(googleCookie,'',0,true));
             if(cookieValue(request.headers,googleLocaleCookie))response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'',0,true));
           }
-          const prefix=cookieValue(request.headers,googleLocaleCookie)==='zh'?'/zh':'';
-          response.headers.set('Location',prefix+'/account?google='+outcome);
+          const route=cookieValue(request.headers,googleLocaleCookie);
+          const prefix=route==='zh'||route==='zh-interpret'?'/zh':'';
+          const editor=(route==='zh-interpret'||route==='en-interpret') && ['success','cancelled'].includes(outcome);
+          const destination=editor ? (prefix||'/')+(outcome==='success'?'#resume-reading':'#interpret')
+            : prefix+'/account?google='+outcome;
+          response.headers.set('Location',destination);
           return response;
         }
         case 'GET session': return reply(await service.status(identity));
