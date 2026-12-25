@@ -5,11 +5,8 @@
 }
 .studio-welcome h1 {font-size:clamp(44px,5.6vw,74px);line-height:1.04;text-wrap:balance}
 .studio-welcome .lead {max-width:33ch;line-height:1.48;margin:18px 0 26px}
-.studio-welcome .row {margin:0 0 18px}
+.studio-welcome .row {margin:0}
 .studio-welcome .row .button,.studio-finish .button {justify-content:center;gap:9px}
-.studio-welcome .studio-credit,.studio-welcome .studio-private {font-size:15px;color:#d3dfed;line-height:1.5;margin:4px 0}
-.studio-private {display:flex;align-items:center;gap:6px}
-.studio-private svg {color:var(--moon)}
 .studio-feature {
   position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
   box-shadow:0 0 0 1px #849ab5,0 18px 50px #0109194d;background:#13263c
@@ -104,9 +101,7 @@
   .gallery-main .art-intro,.studio-guide {grid-template-columns:1fr;gap:22px}
   .studio-welcome h1 {font-size:clamp(44px,8vw,60px)}
   .studio-welcome .lead {font-size:18px;margin:10px 0 15px;max-width:46ch}
-  .studio-welcome .row {margin:0 0 12px}
   .studio-welcome .row .button {width:auto;flex:auto}
-  .studio-welcome .studio-credit,.studio-welcome .studio-private {font-size:14px}
   .feature-open img {aspect-ratio:1.65}
   .feature-open>span {padding:54px 154px 16px 16px}
   .studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-symbols,.studio-guide {padding-top:28px}

@@ -17,17 +17,18 @@ export function wantsMap(id){
 }
 
 export function readingSharing(result,save,accountId){
-  const preferMap=wantsMap(result.id);
+  let preferMap=wantsMap(result.id);
   const entry=()=>result.mapEntryId||result.savedId;
   const zh=pageLocale()==='zh',t=(cn,en)=>zh?cn:en;
   const panel=el('section',null,'reading-sharing');
-  const copy=el('div'),title=el('strong',t('公开分享','Public sharing'));
+  const copy=el('div'),title=el('label',null,'sharing-label');
   const status=el('span'),control=el('button',null,'sharing-toggle');
   status.id='sharing-status-'+(result.id||entry());
   status.setAttribute('role','status');
   control.type='button';
   control.setAttribute('role','switch');
-  control.setAttribute('aria-label',title.textContent);
+  control.id='sharing-control-'+(result.id||entry());
+  title.htmlFor=control.id;
   control.setAttribute('aria-describedby',status.id);
   control.setAttribute('aria-haspopup','dialog');
   copy.append(title,status);
@@ -45,6 +46,10 @@ export function readingSharing(result,save,accountId){
   };
   function display(state){
     const active=['map','gallery','both'].includes(state);
+    // A choice in the composer only requests a review. Never mark a draft as public.
+    title.textContent=preferMap && state==='private'
+      ?t('确认分享到地图','Review map sharing'):t('公开分享','Public sharing');
+    control.setAttribute('aria-label',title.textContent);
     control.setAttribute('aria-checked',String(active));
     control.hidden=state==='loading'||state==='error';
     status.hidden=state==='private';
@@ -57,6 +62,7 @@ export function readingSharing(result,save,accountId){
   function update(items){
     sequence++;
     if(items?.some(p=>p.map) && preferMap){
+      preferMap=false;
       tab.drop('mapShareReading.'+result.id);
       if(tab.get('mapShareReading')===result.id)tab.drop('mapShareReading');
     }

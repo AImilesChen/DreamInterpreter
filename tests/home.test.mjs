@@ -113,7 +113,7 @@ test('Returning readers see the entire second dream and both preview sections be
   const reportText=report.flatten().map(n=>n.textContent);
   assert.ok(reportText.includes('My summary'));
   assert.ok(!reportText.includes('Share dream text on Dream Map'));
-  assert.ok(reportText.includes('Public sharing'));
+  assert.ok(reportText.includes('Review map sharing'));
   assert.ok(!reportText.includes('Confirm to share on Dream Map'));
   sessionStorage.getItem=()=>null;
   state.services.stripe=false;

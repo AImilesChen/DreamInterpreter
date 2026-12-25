@@ -70,10 +70,6 @@ export async function setupIntegration(context) {
       if (!staffReady) return;
     }
     if (state.account) {
-      if(state.canReviewArt && state.galleryQueue){
-        const count=state.galleryQueue.pending+state.galleryQueue.reports;
-        if(count)for(const a of all('header [data-target=art]'))a.textContent=(pageLocale()==='zh'?'梦境艺术 (':'Art (')+count+')';
-      }
       for (const anchor of all('header [data-target=signin]')) {
         anchor.textContent = translate('Account');
         anchor.href = url(state.mode==='production'?'signin':'journal');

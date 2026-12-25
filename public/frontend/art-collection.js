@@ -5,25 +5,19 @@ import {translate} from './zh.js';
 export function illustrationAction(state,recent){
   const balance=state.imageAllowance;
   if(state.account && balance?.tier==='member' && !balance.remaining){
-    return ['/dream-art?tab=mine','View my artwork','Your monthly image credits have been used.'];
+    return ['/dream-art?tab=mine','View my artwork'];
   }
   if(state.account && balance?.tier==='free' && !balance.remaining && state.services.stripe){
-    return ['/subscription','View image plans','You’ve used your free image.'];
+    return ['/subscription','View image plans'];
   }
-  const note=!state.account?'Your first image is free with Google sign-in.':
-    balance?.tier==='member'?balance.remaining+' of '+balance.limit+' images left this month.':
-    balance?.remaining?'Your first image is free.':'Your free image has been used.';
-  if(recent)return ['/dream-interpretation?view=result','Open my reading',note];
-  return [state.account?'/dream-art?tab=create':'/#interpret','Create Dream Art',note];
+  if(recent)return ['/dream-interpretation?view=result','Open my reading'];
+  return [state.account?'/dream-art?tab=create':'/#interpret','Create Dream Art'];
 }
 
 export function updateArtLinks(state){
   const recent=tab.get('result') && Number(tab.get('resultUntil'))>Date.now();
-  const [href,label,note]=illustrationAction(state,recent);
+  const [href,label]=illustrationAction(state,recent);
   const intro=document.querySelector('.studio-welcome');
-  const balance=state.imageAllowance;
-  intro.querySelector('.studio-credit').textContent=pageLocale()==='zh' && balance?.tier==='member' && balance.remaining
-    ? `本月还可生成 ${balance.remaining} 张画作，共 ${balance.limit} 张。` : translate(note);
   for(const a of document.querySelectorAll('[data-illustrate]')){
     a.href=translatedPath(href);
     a.querySelector('span').textContent=translate(label);

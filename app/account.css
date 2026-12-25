@@ -149,3 +149,5 @@
 .app-screen[data-screen="signin"][data-integration="true"]:not([data-ready="true"]) :is(.google-account>.account-panel,.google-account>.account-legal,header [data-target=how-to-interpret-dreams]){visibility:hidden;animation:account-fallback 0s 6s forwards}
 .app-screen[data-screen="signin"][data-integration="true"]:not([data-ready="true"]) .google-account:before{content:"Loading account…";color:#cbdcef;text-align:center;animation:account-fallback 0s 6s reverse forwards}
 @keyframes account-fallback{from{visibility:hidden}to{visibility:visible}}
+
+.account-settings .moderation-heading{margin-top:24px}

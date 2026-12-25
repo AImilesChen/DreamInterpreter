@@ -13,7 +13,7 @@ test('All public theme and report options have Chinese display names and stable 
 
 // Render interactive labels before MutationObserver runs. The title is deliberately
 // identical to a menu label and must still be preserved verbatim.
-for(const zh of [true,false])test('Community filters and reviewer-only links render in the selected language '+zh,async t=>{
+for(const zh of [true,false])test('Community filters render without review links in the art hero '+zh,async t=>{
   function node(tag){
     return {tag,children:[],dataset:{},classList:{add(){}},setAttribute(){},addEventListener(){},add(){},
       append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},
@@ -35,7 +35,7 @@ for(const zh of [true,false])test('Community filters and reviewer-only links ren
   }
   for(const canReviewArt of [false,true]){
     await connectGallery({id:'art',state:{account:{},canReviewArt,galleryQueue:{pending:2,reports:0}},query:new URLSearchParams()});
-    assert.deepEqual(intro.children.map(a=>a.textContent),!canReviewArt?[]:zh?['审核画作 (2)','举报管理 (0)']:['Review artwork (2)','Reports (0)']);
+    assert.deepEqual(intro.children,[]);
     const all=target.all();
     assert.equal(all.find(n=>n.tag==='h3').textContent,'Latest');
     assert.equal(all.find(n=>n.type==='search').placeholder,zh?'按梦境标题搜索画作':'Search artwork by dream title');

@@ -384,7 +384,14 @@ test('Half previews expose only opening fields and reconnect to the right public
   assert.deepEqual(view.result,{summary:'A new start.',symbols:'A pause.',previewSituations:[scene],needsLead:'You might need room to choose.'});
   assert.equal(view.mapEntryId,undefined);
   const copy=await service.writeEntry(owner,null,{requestKey:next.id,expectedOwner:owner.account.id,title:view.title,description:view.originalDream});
+  assert.equal((await service.map.summary(mapQuery())).total,1);
   const second=await service.gallery.submit(owner,{...storyPost(copy),title:'Morning',story:view.originalDream});
+  const summary=await service.map.summary(mapQuery());
+  assert.equal(summary.total,2);
+  assert.equal(summary.countries.length,1);
+  assert.equal(summary.countries[0].count,2);
+  assert.equal(summary.recentCount,2);
+  assert.equal((await service.map.dreams(mapQuery('country=CA'))).items.length,2);
   const back=(await login(await guest())).identity;
   const a=await service.getResult(back,first.id),b=await service.getResult(back,next.id);
   assert.equal((await service.gallery.settings(back,a.savedId)).items[0].id,post.id);

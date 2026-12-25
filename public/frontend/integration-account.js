@@ -49,7 +49,7 @@ export async function connectGoogle({state,go,query,url}) {
       }
       return go('result',{},true);
     }
-    if(artTab)return location.replace('/dream-art?tab='+artTab);
+    if(artTab)return location.replace(translatedPath('/dream-art?tab='+artTab));
     if (saving) {
       tab.drop('journalSave');
       try {
@@ -58,7 +58,7 @@ export async function connectGoogle({state,go,query,url}) {
         if(intent==='share'&&state.services.map)return go('entry',{entry:entry.id,share:'1'},true);
         if(intent==='share'){
           const data=await api('art?entry='+resource(entry.id));
-          if(data.items[0])return location.replace('/dream-art?tab=mine&share=1&art='+resource(data.items[0].id));
+          if(data.items[0])return location.replace(translatedPath('/dream-art?tab=mine&share=1&art='+resource(data.items[0].id)));
         }
         return go('saved',{reading:pending},true);
       } catch {return go('result',{save:'retry'},true);}

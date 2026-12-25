@@ -48,6 +48,7 @@ test('Official examples are separate from community, private and billing actions
   }
   assert.equal($('#gallery-body .print,.studio-collection .art-tile').length,0);
   assert.equal($('.studio-collection a[href^="/dreams/"],.studio-collection a[href^="/api/"]').length,0);
+  assert.equal($('.studio-credit,.studio-private').length,0);
   assert.equal($('.studio-themes button').length,8);
   assert.equal($('.feature-open').attr('href'),'/dream-art/'+featured[0]);
   assert.ok($('.studio-welcome [data-illustrate][href="/#interpret"]').length);
@@ -99,7 +100,7 @@ test('Art creation takes the shortest available route and respects exhausted all
   assert.equal(illustrationAction(guest,true)[0],'/dream-interpretation?view=result');
   assert.equal(illustrationAction(signed,false)[0],'/dream-art?tab=create');
   assert.equal(illustrationAction(used,true)[0],'/subscription');
-  assert.match(illustrationAction(paid,true)[2],/8 of 30/);
+  assert.deepEqual(illustrationAction(paid,true),['/dream-interpretation?view=result','Open my reading']);
   paid.imageAllowance.remaining=0;
   assert.equal(illustrationAction(paid,false)[0],'/dream-art?tab=mine');
 });

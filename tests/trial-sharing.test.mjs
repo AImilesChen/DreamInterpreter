@@ -100,6 +100,8 @@ for(const zh of [true,false]){
     sessionStorage.getItem=k=>k.endsWith('mapShareReading.first')?'yes':null;
     const selected=readingSharing({id:'first',locked:true},null,'reader').panel.all();
     assert.equal(selected.find(n=>n.attrs.role==='status').hidden,true);
+    assert.equal(selected.find(n=>n.attrs.role==='switch').attrs['aria-label'],zh?'确认分享到地图':'Review map sharing');
+    assert.equal(selected.find(n=>n.tag==='label').htmlFor,selected.find(n=>n.attrs.role==='switch').id);
     assert.equal(selected.find(n=>n.attrs.role==='switch').attrs['aria-checked'],'false');
     assert.deepEqual(calls,Array(2).fill(['/api/gallery/sharing?entry=dream','GET']));
   });

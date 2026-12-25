@@ -117,13 +117,14 @@ function settings(state,url){
   body.append(status,withdraw,link(url('privacy'),translate('Privacy policy')),link(url('contact-privacy'),translate('Privacy and account requests')));
   details.append(toggle,body);box.append(details);
   row(url('contact'),'Help & support','mail');
-  if(state.canReviewArt){
-    row('/dream-art?tab=review',translate('Review artwork')+' ('+state.galleryQueue.pending+')','eye-off');
-    row('/dream-art?tab=review&queue=reports',translate('Reports')+' ('+state.galleryQueue.reports+')','circle-alert');
-  }
   const signout=el('button',translate('Sign out'),'account-logout');
   signout.prepend(icon('arrow-left'));
   box.append(signout);
+  if(state.canReviewArt && state.galleryQueue){
+    box.append(el('h2',translate('Community moderation'),'moderation-heading'));
+    row('/dream-art?tab=review',translate('Review artwork')+' ('+state.galleryQueue.pending+')','eye-off');
+    row('/dream-art?tab=review&queue=reports',translate('Reports')+' ('+state.galleryQueue.reports+')','circle-alert');
+  }
   return {box,signout};
 }
 

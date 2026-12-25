@@ -22,8 +22,6 @@ export function artPage(){
       <h1>AI Dream Art Generator</h1>
       <p class="lead">Turn last night’s dream into a picture. Describe what you remember, explore its possible meaning and see the scene come to life.</p>
       <div class="row">${create}<a class="button" href="/dream-art?tab=mine">My artwork</a></div>
-      <p class="studio-credit">Your first image is free with Google sign-in.</p>
-      <p class="studio-private"><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v3"/></svg>Private unless you share it</p>
     </div>
     <div class="studio-feature" data-featured="${featured.join(' ')}" aria-label="Featured illustrations" role="region">
       <a class="feature-open" href="/dream-art/${first.id}">

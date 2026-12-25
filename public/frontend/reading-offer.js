@@ -442,13 +442,7 @@ export async function returnToReading(form,context){
   await showPreviousReadings(container,context,info,true);
   if(state.services.stripe)info.append(' · ',link(container.querySelector('#membership-options')?'#membership-options':url('plans'),translate('View plans')));
   const row=el('div',null,'return-links');
-  if(!container.querySelector('.empty-readings'))row.append(link(url('journal'),'Open journal'));
-  row.append(link('/dream-dictionary','Explore the dictionary'));
-  const choice=consentChoice(state.account);
-  if(choice.allowed()){
-    const withdraw=el('button','Withdraw AI consent','consent-settings');
-    withdraw.onclick=()=>{choice.withdraw();withdraw.replaceWith(el('span','Consent withdrawn'));};
-    row.append(withdraw);
-  }
+  if(!container.querySelector('.empty-readings'))row.append(link(url('journal'),translate('Open journal')));
+  row.append(link('/dream-dictionary',translate('Explore the dictionary')));
   container.append(row);
 }

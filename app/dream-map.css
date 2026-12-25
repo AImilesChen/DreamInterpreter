@@ -100,7 +100,6 @@
 .dm-close{float:right;width:36px;height:36px;font-size:24px!important}
 
 .dm-foot{margin-top:15px}
-.dm-foot span+span{white-space:nowrap}
 .dm-section,.dm-cta{margin-top:clamp(44px,5.5vw,76px);scroll-margin-top:26px}
 .dm-section h2,.dm-cta h2{margin:0;font-size:clamp(29px,3vw,40px);line-height:1.15}
 .dm-section h3{margin:0;font-size:clamp(23px,2vw,28px);line-height:1.2}
