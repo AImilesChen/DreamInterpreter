@@ -1,11 +1,12 @@
 import {cases,lenses,questions,sceneNotes,symbols} from '../content/home.mjs';
+import {railwayExamplePath} from '../content/railway-station-example.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {themes} from '../content/dictionary-themes.mjs';
 import {scenarios} from '../content/dream-scenarios.mjs';
 import {bySlug} from '../backend/dictionary.mjs';
 
 // The live home uses the same reading, dictionary and account routes as the rest of the site.
-export function prepareHome($, routes, {map,checkout,images}) {
+export function prepareHome($,{map,checkout,images}) {
   $('.hero').addClass('home-hero');
   $('.hero .subtitle').text('Explore what your dream might mean, from its symbols to how it felt.');
   $('.notice').html('Your first full reading is free<small>No sign-in or card required.</small>')
@@ -18,8 +19,6 @@ export function prepareHome($, routes, {map,checkout,images}) {
   $('#interpret [type=submit]').attr('aria-describedby','deepseek-consent').contents().last().replaceWith('Interpret dream');
   $('#hint').html('<div class="dream-tip">Skip names and sensitive details.</div>');
   $('#deepseek-consent').attr('hidden','').prependTo('#hint');
-  const sample=new URL(routes.result.url,'https://dreaminterpretation.online');
-  sample.searchParams.set('example','train');
   const beneath=$('.beneath').addClass('home-content');
   const faq=beneath.children('.split').last().remove().addClass('home-faq');
   const cover=slug=>{
@@ -79,7 +78,7 @@ export function prepareHome($, routes, {map,checkout,images}) {
       <div><div class="eyebrow">Sample reading</div><h3>The changing platform</h3>
       <p class="dream-quote">“I was waiting for a train, but the platform number kept changing. Everyone else seemed to know where to go.”</p>
       <p>When the station went quiet, the dreamer felt relieved. That ending changes the emphasis. The hardest part may have been watching everyone else move confidently while the instructions kept changing. Where would a moment without an audience help you decide?</p>
-      <a class="home-link" href="${sample.pathname+sample.search}">Read the full example ${arrow}</a></div>
+      <a class="home-link" href="${railwayExamplePath}">Read the full example ${arrow}</a></div>
     </div>
   </section>
   <section class="home-themes"><div class="eyebrow">Dream guides</div><h2>Explore dreams by category</h2>

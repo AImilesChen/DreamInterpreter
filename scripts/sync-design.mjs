@@ -188,7 +188,7 @@ screens.story={
 // Build the homepage after rendering the gallery so it uses the same versioned story covers.
 if(live && screens.art && settings.DREAM_AI_ENABLED==='1'){
   const $=load(screens.home.html);
-  prepareHome($,visibility,{map:Boolean(visibility.map),checkout:settings.DREAM_CHECKOUT_ENABLED==='1',images:screens.story.images});
+  prepareHome($,{map:Boolean(visibility.map),checkout:settings.DREAM_CHECKOUT_ENABLED==='1',images:screens.story.images});
   $('.home-content img').attr({loading:'lazy',decoding:'async',fetchpriority:'low'});
   // The lookup tiles are at most 88 CSS pixels wide. Keep the original for high DPI and fallback.
   for(const img of $('.symbol-links img').toArray()){

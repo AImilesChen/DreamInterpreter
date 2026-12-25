@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {load} from 'cheerio';
 import {prepareHome} from '../scripts/home.mjs';
+import {symbolPage} from '../lib/dictionary-pages.mjs';
+import {chineseMetadata,chineseIndexPages,localizedPage,languageAlternates} from '../lib/chinese-site.mjs';
+import {railwayExampleId,railwayExamplePath,railwayStationPath} from '../content/railway-station-example.mjs';
 import {preparePublicScreen} from '../scripts/public-screens.mjs';
 import {bySlug} from '../backend/dictionary.mjs';
 import {homeMetadata,homeSchema} from '../lib/home-seo.mjs';
@@ -153,7 +156,7 @@ function home(enabled=true){
     DREAM_AI_ENABLED:'1',DREAM_GOOGLE_ENABLED:'1',DREAM_ART_ENABLED:'1',DREAM_CHECKOUT_ENABLED:enabled?'1':'0'
   });
   const images=Object.fromEntries(['window','teeth','maze','reef'].map(id=>[id,{src:'/'+id+'.webp',thumb:'/'+id+'-small.webp'}]));
-  prepareHome($,routes,{map:enabled,checkout:enabled,images});
+  prepareHome($,{map:enabled,checkout:enabled,images});
   return $;
 }
 
@@ -180,7 +183,9 @@ test('Home keeps the original heading, introduction and editor with a simplified
   assert.equal($('footer a[data-target="privacy"]').length,1);
   assert.equal($('#hint .dream-tip').text(),'Skip names and sensitive details.');
   assert.equal($('#interpret [type=submit]').text(),'Interpret dream');
-  assert.equal($('.home-sample a').attr('href'),'/dream-interpretation?view=result&example=train');
+  assert.equal($('.home-sample a').attr('href'),railwayExamplePath);
+  const chinese=load(localizedPage($.html(),{path:'/',locale:'zh'}));
+  assert.equal(chinese('.home-sample a').attr('href'),'/zh'+railwayExamplePath);
 });
 
 test('Privacy policy explains age, AI processing and withdrawal without a second submit',()=>{
@@ -638,4 +643,26 @@ test('Server login challenge opens the same modal and a cancelled Google request
   sessionStorage.setItem('dreamintegration.afterLogin','interpret');
   await connectGoogle({state,query:new URLSearchParams('google=cancelled')});
   assert.deepEqual(destinations,['/zh#interpret']);
+});
+
+test('The canonical railway station entries contain the full bilingual report at the home link target',()=>{
+  const design=JSON.parse(readFileSync(new URL('../generated/design.json',import.meta.url),'utf8'));
+  const entry=bySlug.get('railway-station');
+  assert.ok(!entry.noindex && chineseIndexPages.includes(railwayStationPath));
+  assert.match(chineseMetadata(railwayStationPath).description,/等车梦案例/);
+  assert.ok(languageAlternates(railwayStationPath)['zh-Hans'].endsWith('/zh'+railwayStationPath));
+  for(const locale of ['zh','en']){
+    const html=symbolPage(design.screens,entry);
+    const $=load(localizedPage(html,{path:railwayStationPath,locale,entry}));
+    const caseStudy=$('#'+railwayExampleId);
+    assert.equal(caseStudy.length,1);
+    assert.equal(caseStudy.find('section').length,4);
+    assert.equal(caseStudy.find('h4').length,3);
+    assert.equal(caseStudy.find('details').length,2);
+    assert.equal(caseStudy.find('a').attr('href'),locale==='zh'?'/zh#interpret':'/#interpret');
+    assert.match(caseStudy.find('h2').text(),locale==='zh'?/火车站等车/:/waiting for a train/);
+    assert.ok(caseStudy.find('.report-body p').last().text().length>70);
+    assert.equal($('.flight-links a[href="#'+railwayExampleId+'"]').length,1);
+    assert.equal($('#scenes').length,1);
+  }
 });

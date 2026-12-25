@@ -1,5 +1,5 @@
 import {scenarioByPath,scenarioPage,scenarioCover,scenarioSchema,symbolFocus} from '../lib/dream-scenarios.mjs';
-import {notFound, redirect} from 'next/navigation';
+import {notFound, permanentRedirect, redirect} from 'next/navigation';
 import {homeMetadata,homeSchema} from '../lib/home-seo.mjs';
 import {bySlug, browse} from '../backend/dictionary.mjs';
 import {dictionaryMetadata, dictionaryPage, symbolPage, symbolDescription, symbolHint, symbolSchema} from '../lib/dictionary-pages.mjs';
@@ -11,6 +11,7 @@ import {getView, integrationView, isAdmin} from '../lib/routes.mjs';
 import {cloudflareBuild, demoEnabled, indexingEnabled, integrationEnabled, productionBuild} from '../lib/config.mjs';
 import {chineseIndexPages, chineseMetadata, hasChinesePage, languageAlternates, localizedPage, localizedPaths} from '../lib/chinese-site.mjs';
 import {isSharedDreamPath,localePath} from '../public/frontend/locale.js';
+import {railwayExamplePath} from '../content/railway-station-example.mjs';
 import {dedicatedCovers} from '../content/dictionary-articles.mjs';
 import {symbolCoverAlts} from '../content/zh/symbol-covers.mjs';
 import {symbolNames} from '../public/frontend/chinese-symbols.js';
@@ -21,6 +22,9 @@ async function resolvePage({params, searchParams},locale) {
   const query = await searchParams;
   const path = '/' + (segments || []).join('/');
   if(locale==='zh' && !hasChinesePage(path))notFound();
+  if(productionBuild && path==='/dream-interpretation' && query.view==='result' && query.example==='train'){
+    permanentRedirect(localePath(railwayExamplePath,locale));
+  }
   const scenario=scenarioByPath.get(path);
   if(scenario){
     const route={id:'scenario',path,seo:'index',access:'public',title:scenario.title,description:scenario.description};
