@@ -5,16 +5,17 @@ import {readingOffer} from '../public/frontend/reading-offer.js';
 import {readingSharing,sharingState} from '../public/frontend/reading-sharing.js';
 
 const annual={trialDays:7,amount:3999},monthly={amount:499};
-test('Annual estimates distinguish the suggested cancellation date from the first charge',()=>{
+test('The annual offer shows one estimated trial end date and the renewal price without cancellation advice',()=>{
   const start=new Date(2026,11,25,12).getTime();
-  for(const [zh,charge,cancel] of [[true,'2027年1月1日','2026年12月31日'],[false,'Jan 1, 2027','Dec 31, 2026']]){
+  for(const [zh,end] of [[true,'2027年1月1日'],[false,'Jan 1, 2027']]){
     const copy=trialNotice(annual,zh,start);
-    assert.ok(copy.includes(charge)&&copy.includes(cancel)&&copy.includes('US$39.99'));
-    assert.match(copy,zh?/预计.*建议/:/expected.*recommend/);
+    assert.ok(copy.includes(end)&&copy.includes('US$39.99'));
+    assert.match(copy,zh?/免费试用预计于.*结束.*每年自动续费/:/free trial is expected to end.*renews automatically.*per year/);
+    assert.doesNotMatch(copy,/2026|建议|取消|recommend|cancel/i);
     assert.equal(trialNotice(monthly,zh,start),'');
     assert.equal(trialNotice({amount:3999},zh,start),'');
   }
-  assert.match(trialNotice(annual,true,new Date(2028,1,23,12).getTime()),/3月1日.*2月29日/);
+  assert.match(trialNotice(annual,true,new Date(2028,1,22,12).getTime()),/2028年2月29日/);
 });
 
 test('Only published versions count as public, across both destinations',()=>{
@@ -57,8 +58,9 @@ for(const zh of [true,false]){
       return readingOffer({state:{account:{id:'reader'},plans:{annual:year,monthly}}},'dream').all();
     }
     const nodes=offer(annual),terms=nodes.find(n=>n.className==='offer-terms');
-    const expected=zh?/预计.*建议/:/expected.*recommend/;
+    const expected=zh?/免费试用预计于.*结束/:/free trial is expected to end/;
     assert.match(terms.textContent,expected);
+    assert.doesNotMatch(terms.textContent,/建议|取消|recommend|cancel/i);
     nodes.find(n=>n.value==='monthly').listeners.change();
     assert.doesNotMatch(terms.textContent,expected);
     assert.match(terms.textContent,/US\$4\.99/);

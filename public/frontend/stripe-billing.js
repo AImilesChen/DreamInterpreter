@@ -3,18 +3,14 @@ import {api,resource,tab} from './integration-api.js';
 import {pageLocale} from './locale.js';
 
 const price=plan=>'US$'+(plan.amount/100).toFixed(2);
-// Before checkout the actual trial start is unknown. Match the provider's elapsed
-// days, then suggest the preceding local calendar day, including across DST.
+// Until checkout starts the trial, its end date is an estimate in local time.
 export function trialNotice(plan,zh,now=Date.now()){
   if(!plan.trialDays)return '';
-  const charge=new Date(now+plan.trialDays*86400000);
-  const cancel=new Date(charge);
-  cancel.setDate(cancel.getDate()-1);
-  const date=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{year:'numeric',month:zh?'long':'short',day:'numeric'});
-  const first=date.format(charge),by=date.format(cancel);
+  const end=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{year:'numeric',month:zh?'long':'short',day:'numeric'})
+    .format(now+plan.trialDays*86400000);
   return zh
-    ? '现在开通，预计 '+first+' 试用结束并首次扣款 '+price(plan)+'（含税），此后按年自动续费。为避免扣款，建议最晚于 '+by+' 在「个人中心 → 账单管理」取消试用。'
-    : 'Start now and your trial is expected to end on '+first+'. You’ll pay '+price(plan)+' then and annually thereafter, tax included. To avoid a charge, we recommend canceling by '+by+' in Account → Billing.';
+    ? '免费试用预计于'+end+'结束。届时收取年费 '+price(plan)+'（含税），此后每年自动续费。'
+    : 'Your free trial is expected to end on '+end+'. Your membership then renews automatically at '+price(plan)+' per year, tax included.';
 }
 function destination(raw,hostname) {
   const url=new URL(raw);
