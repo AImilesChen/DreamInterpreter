@@ -8,7 +8,7 @@ import {showMapDraftSharing,showSharing} from './gallery.js';
 import {readingSharing} from './reading-sharing.js';
 import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
-import {api, resource, tab} from './integration-api.js';
+import {api, resource, startGoogle, tab} from './integration-api.js';
 import {readingConsent} from './reading-consent.js';
 import {pageLocale,translatedPath} from './locale.js';
 import {translate} from './zh.js';
@@ -60,6 +60,77 @@ export async function resolveReading(key, payload, pause=ms=>new Promise(resolve
     if(attempt>=23 || Date.now()+delay>deadline)return {status:'processing'};
     await pause(delay);
   }
+}
+
+function readingLoginDialog(field, googleAvailable) {
+  const modal=element('dialog',null,'reading-login');
+  const close=element('button','×','reading-login-close');
+  close.type='button';
+  close.setAttribute('aria-label',translate('Close'));
+  close.onclick=()=>modal.close();
+
+  const title=element('h2',translate('Keep exploring your dreams'));
+  title.id='reading-login-title';
+  const description=element('p',translate('Your dream is saved in this tab. Sign in to pick up where you left off.'));
+  description.id='reading-login-description';
+  modal.setAttribute('aria-labelledby',title.id);
+  modal.setAttribute('aria-describedby',description.id);
+  const benefits=element('ul');
+  for(const label of ['Preview your next reading for free','Save dreams to your private journal','Revisit your saved readings']){
+    benefits.append(element('li',translate(label)));
+  }
+
+  const login=element('button',translate('Continue with Google'),'reading-google');
+  login.type='button';
+  login.autofocus=true;
+  const feedback=element('p',null,'reading-login-feedback');
+  feedback.setAttribute('role','status');
+  const details=element('details');
+  details.append(element('summary',translate('What gets linked to my account?')),
+    element('p',translate('Signing in links recent readings and images in this browser to your account. It won’t reset your free credits.')),
+    element('p',translate('We use your verified email and Google account ID. Your dream is never sent to Google.')));
+  const legal=element('div',null,'reading-login-legal');
+  legal.append(element('span',translate('18+ only')),link('/terms',translate('Terms')),link('/privacy-policy',translate('Privacy')));
+  modal.append(close,title,description,benefits,login,feedback,
+    element('small',translate('Sign-in is free. No card required.')),details,legal);
+  field.form.after(modal);
+
+  let pending;
+  if(!googleAvailable){
+    login.disabled=true;
+    feedback.textContent=translate('Google sign-in is temporarily unavailable.');
+  }
+  modal.addEventListener('close',()=>{
+    if(pending){
+      pending.abort();
+      pending=null;
+      tab.drop('afterLogin');
+    }
+    if(googleAvailable){
+      login.disabled=false;
+      feedback.textContent='';
+    }
+    field.focus({preventScroll:true});
+  });
+  login.onclick=async()=>{
+    if(login.disabled || !modal.open)return;
+    const attempt=new AbortController();
+    pending=attempt;
+    login.disabled=true;
+    feedback.textContent=translate('Opening Google…');
+    tab.put('afterLogin','interpret');
+    tab.drop('journalSave');
+    try {
+      await startGoogle(attempt.signal);
+    } catch {
+      if(attempt.signal.aborted)return;
+      pending=null;
+      tab.drop('afterLogin');
+      login.disabled=false;
+      feedback.textContent=translate('Could not open Google. Please try again.');
+    }
+  };
+  return modal;
 }
 
 export async function connectEditor({id, state, go, query, url}) {
@@ -185,6 +256,12 @@ export async function connectEditor({id, state, go, query, url}) {
   }
   const text = button.lastChild;
   const preview=state.previewAvailable&&!entry;
+  let loginDialog;
+  function requestLogin(){
+    tab.put('draft',field.value);
+    loginDialog ??= readingLoginDialog(field,state.services.google);
+    if(!loginDialog.open)loginDialog.showModal();
+  }
   if(consent && state.mode==='production' && !tab.get('request') && !entry){
     if(!state.account && exhausted){
       // Keep composing locally. Only an eligible, consented submission may start a reading.
@@ -196,22 +273,9 @@ export async function connectEditor({id, state, go, query, url}) {
       if(tab.get('result') && Number(tab.get('resultUntil'))>Date.now()){
         info.append(link(url('result'),translate('View my reading')));
       }
-      const prompt=element('div',null,'reading-prompt');
-      prompt.hidden=true;
-      form.append(prompt);
-      field.addEventListener('input',()=>{prompt.hidden=true;});
       form.addEventListener('submit',event=>{
         event.preventDefault();
-        if(!validDream())return;
-        tab.put('draft',field.value);
-        const action=link(url('signin',{next:'interpret'}),translate('Sign in to continue'),'button gold');
-        const copy=element('p',translate('Sign in to continue with this draft. Your next preview is free. Members get the full reading.'));
-        copy.id='reading-prompt-copy';
-        action.setAttribute('aria-describedby',copy.id);
-        prompt.replaceChildren(copy,action);
-        prompt.hidden=false;
-        action.focus({preventScroll:true});
-        prompt.scrollIntoView({block:'nearest'});
+        if(validDream())requestLogin();
       });
       return;
     }
@@ -297,6 +361,7 @@ export async function connectEditor({id, state, go, query, url}) {
   async function interpret(checking, submitter) {
     if (button.disabled) return;
     if (!checking && !validDream()) return;
+    if (!checking && loginDialog) return requestLogin();
     if (!checking && authorized && !authorized.confirm(submitter)) return;
     const requestKey = checking || crypto.randomUUID();
     tab.put('request', requestKey);
@@ -358,7 +423,13 @@ export async function connectEditor({id, state, go, query, url}) {
     } catch (error) {
       if (error.code === 'network') retry = 'Check status';
       else tab.drop('request');
-      if(error.code==='sign_in_required')return go('signin',{next:'interpret'});
+      if(error.code==='sign_in_required'){
+        if(liveHome && !entry && state.mode==='production'){
+          retry='Interpret dream';
+          return requestLogin();
+        }
+        return go('signin',{next:'interpret'});
+      }
       if (error.code === 'consent_account_changed') status.textContent=error.message;
       else if (consent && ['free_used','preview_changed','membership_changed'].includes(error.code)){
         status.textContent='Your reading options have changed. No credit was used. ';

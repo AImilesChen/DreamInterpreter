@@ -25,8 +25,9 @@ export async function api(path, method = 'GET', data) {
   return output;
 }
 
-export async function startGoogle(){
+export async function startGoogle(signal){
   const {url}=await api('auth/google/start','POST',{});
+  signal?.throwIfAborted();
   const target=new URL(url);
   if(target.origin!=='https://accounts.google.com')throw new Error('Could not open Google.');
   location.assign(target.href);

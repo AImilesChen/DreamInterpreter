@@ -34,12 +34,46 @@
 .home-hero .tools .ico {width:20px;height:20px}
 .home-hero .tools button {justify-content:center}
 .home-hero .tools [type=submit] {flex:none;width:216px;max-width:100%;font-size:17px;padding:10px 12px;margin-left:auto}
-.home-hero .reading-prompt:not([hidden]) {
-  display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 0 4px;
-  border-top:1px solid #475e7e;scroll-margin-block:20px
+body:has(.reading-login[open]) {overflow:hidden}
+dialog.reading-login {
+  width:min(456px,calc(100% - 28px));max-height:calc(100dvh - 32px);margin:auto;
+  padding:30px clamp(20px,5vw,38px) 22px;overflow:auto;overscroll-behavior:contain;
+  background:radial-gradient(ellipse at top,#213955,transparent 66%),#101f35;
+  color:#f5f8ff;border:1px solid #657f9e;border-radius:24px;text-align:center;
+  box-shadow:0 22px 80px #01081499;font-size:16px;line-height:1.5
 }
-.home-hero .reading-prompt p {flex:1 1 320px;margin:0;font-size:16px;line-height:1.5;text-align:left}
-.home-hero .reading-prompt .button {flex:0 1 216px;max-width:100%;margin-left:auto;justify-content:center}
+.reading-login::backdrop {background:#030c1db8;backdrop-filter:blur(5px)}
+.reading-login .reading-login-close {
+  position:absolute;right:8px;top:8px;width:44px;min-height:44px;padding:0;margin:0;
+  color:#cfdded;font:28px/1 sans-serif;border:0;border-radius:50%;background:transparent
+}
+.reading-login .reading-login-close:hover {background:#ffffff12}
+.reading-login h2 {font-size:clamp(25px,6vw,32px);line-height:1.2;margin:0}
+.reading-login h2::before {
+  content:'';display:block;width:46px;height:46px;margin:0 auto 14px;
+  background:url('/moonwave.webp') center/contain no-repeat
+}
+.reading-login p {margin:10px auto 0;color:#ccdaed;font-size:16px;line-height:1.55;text-wrap:pretty}
+.reading-login ul {display:grid;gap:9px;width:fit-content;text-align:left;margin:22px auto;padding:0;list-style:none}
+.reading-login li {display:flex;gap:12px;margin:0;padding:0}
+.reading-login li::before {content:'✓';color:var(--moon)}
+.reading-login .reading-google {
+  display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:50px;margin:0;
+  background:white;color:#1f1f1f;border:1px solid #747775;border-radius:26px;font:500 16px/1.3 Arial,sans-serif
+}
+.reading-login .reading-google::before {
+  content:'';flex:none;width:20px;height:20px;background:url('/google-signin.png') -12px -10px / 180px 40px no-repeat
+}
+.reading-login .reading-google:hover {box-shadow:0 0 0 3px #ffdfa380}
+.reading-login .reading-google:disabled {opacity:.7;cursor:default}
+.reading-login .reading-login-feedback {color:var(--moon);font-size:14px}
+.reading-login .reading-login-feedback:empty {display:none}
+.reading-login small {display:block;margin:10px 0 4px;font-size:14px;color:#c6d4e8}
+.reading-login details {border:0;padding:0;margin:0}
+.reading-login summary {min-height:44px;font-size:14px;justify-content:center;color:var(--moon);padding:0}
+.reading-login details p {font-size:14px;text-align:left;margin:0 auto 12px}
+.reading-login-legal {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 16px;font-size:13px;color:#b8cbe3}
+.reading-login-legal a {color:inherit;padding:6px 0;text-underline-offset:3px}
 .home-content .home-art,.home-content .home-map {
   display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:clamp(26px,5vw,76px)
 }

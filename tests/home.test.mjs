@@ -276,13 +276,14 @@ test('One click sends a reading or preview, preserving consent isolation and wit
 });
 
 function editorFixture(t,zh=false,reading=null){
-  const node=()=>({
+  const node=tag=>({
+    tag,showModal(){this.open=true;},close(){this.open=false;this.onclose?.();},
     hidden:false,children:[],classList:{add(){},remove(){}},focus(){this.focused=true;},remove(){},scrollIntoView(){},
     replaceWith(n){this.replacement=n;},
     get childElementCount(){return this.children.length;},
     flatten(){return [this,...this.children.flatMap(n=>typeof n==='string'?[]:n.flatten())];},
     append(...nodes){this.children.push(...nodes);},after(n){this.next=n;},before(){},replaceChildren(...nodes){this.children=nodes;},
-    addEventListener(name,fn){const previous=this[name];this[name]=previous?e=>{previous(e);return fn(e);}:fn;},
+    addEventListener(name,fn){if(name==='close'){this.onclose=fn;return;}const previous=this[name];this[name]=previous?e=>{previous(e);return fn(e);}:fn;},
     querySelector(){return null;},setAttribute(){},removeAttribute(){},hasAttribute(){return false;},
     get firstChild(){return this.children[0]??{textContent:this.textContent};},get lastChild(){return this.children.at(-1);},
   });
@@ -310,10 +311,11 @@ function editorFixture(t,zh=false,reading=null){
       return Response.json({},{status:404});
     }
     posts.push({path,method,body:JSON.parse(body)});
+    if(path==='/api/auth/google/start')return Response.json({url:'https://accounts.google.com/test'});
     return Response.json({status:'ready',locked:posts.at(-1).body.preview,id:'local-reading'});
   };
   for(const [key,value] of Object.entries({document:{createElement:node,querySelector,documentElement:{lang:zh?'zh-Hans':'en'}},window:node(),
-    location:{hash:'',replace:path=>destinations.push(path)},history:{replaceState(){}},sessionStorage:storage(),localStorage:storage(),fetch})){
+    location:{hash:'',replace:path=>destinations.push(path),assign:path=>destinations.push(path)},history:{replaceState(){}},sessionStorage:storage(),localStorage:storage(),fetch})){
     const original=Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
     t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
@@ -324,9 +326,9 @@ function editorFixture(t,zh=false,reading=null){
 for(const zh of [false,true]){
   for(const mode of ['guest','recent']){
     test('Exhausted home keeps the draft and waits for submit: '+mode+(zh?' zh':' en'),async t=>{
-      const {controls,field,submit,posts,destinations}=editorFixture(t,zh);
+      const {controls,field,submit,posts,destinations,map}=editorFixture(t,zh);
       const state={mode:'production',account:null,allowance:{limit:1,remaining:0},
-        services:{ai:true,map:true,stripe:true},characterLimit:100};
+        services:{ai:true,map:true,stripe:true,google:true},characterLimit:100};
       const prefix=zh?'/zh':'';
       const url=(id,params)=>id==='signin'?'/account?next='+params.next:id==='plans'?'/subscription':'/dream-interpretation';
       if(mode==='recent'){
@@ -334,10 +336,8 @@ for(const zh of [false,true]){
         sessionStorage.setItem('dreamintegration.resultUntil',String(Date.now()+60000));
       }
       await connectEditor({id:'home',query:new URLSearchParams(),url,state});
-      const prompt=field.form.lastChild;
       const click=()=>field.form.submit({preventDefault(){},submitter:submit});
-      assert.equal(prompt.hidden,true);
-      assert.equal(prompt.children.length,0);
+      assert.equal(field.form.next,undefined);
       assert.ok(!field.readOnly&&!submit.disabled);
       assert.equal(submit.lastChild.textContent,zh?'开始解梦':'Interpret dream');
       if(mode==='recent')assert.equal(controls['.notice'].firstChild.href,prefix+'/dream-interpretation');
@@ -345,24 +345,44 @@ for(const zh of [false,true]){
       for(const invalid of ['   ','x'.repeat(101)]){
         field.value=invalid;field.input();await click();
         assert.ok(controls['#status'].textContent);
-        assert.equal(prompt.hidden,true);
+        assert.equal(field.form.next,undefined);
       }
       field.value=zh?'我在等火车。':'I waited for a train.';field.input();
-      assert.equal(prompt.hidden,true);
+      assert.equal(field.form.next,undefined);
       await click();
-      assert.equal(prompt.hidden,false);
-      assert.equal(prompt.lastChild.focused,true);
-      assert.equal(prompt.lastChild.href,prefix+'/account?next=interpret');
-      assert.equal(/[\u4e00-\u9fff]/.test(prompt.firstChild.textContent),zh);
+      const modal=field.form.next;
+      assert.equal(modal.tag,'dialog');
+      assert.equal(modal.open,true);
+      const login=modal.children.find(n=>n.className==='reading-google');
+      assert.equal(login.textContent,zh?'使用 Google 登录':'Continue with Google');
+      assert.equal(modal.children.find(n=>n.tag==='h2').textContent,zh?'继续探索你的梦境':'Keep exploring your dreams');
       assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
       assert.equal(sessionStorage.getItem('dreamintegration.request'),null);
       assert.deepEqual(posts,[]);
       assert.deepEqual(destinations,[]);
+      modal.firstChild.onclick();
+      assert.equal(modal.open,false);
+      assert.equal(field.focused,true);
       field.value+='!';field.input();
-      assert.equal(prompt.hidden,true);
-      await connectGoogle({state:{...state,account:{id:'reader'}},query:new URLSearchParams('next=interpret')});
-      assert.deepEqual(destinations,[zh?'/zh#interpret':'/#interpret']);
-      assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
+      map.checked=true;map.change();
+      await click();
+      assert.equal(field.form.next,modal);
+      assert.equal(modal.open,true);
+      await Promise.all([login.onclick(),login.onclick()]);
+      assert.deepEqual(posts,[{path:'/api/auth/google/start',method:'POST',body:{}}]);
+      assert.deepEqual(destinations,['https://accounts.google.com/test']);
+      assert.equal(sessionStorage.getItem('dreamintegration.afterLogin'),'interpret');
+      const signedIn={...state,account:{id:'reader'},previewAvailable:true};
+      await connectGoogle({state:signedIn,query:new URLSearchParams('google=success')});
+      assert.equal(destinations.at(-1),zh?'/zh#interpret':'/#interpret');
+      const draft=field.value;
+      assert.equal(sessionStorage.getItem('dreamintegration.draft'),draft);
+      field.value='';
+      map.checked=false;
+      await connectEditor({id:'home',query:new URLSearchParams(),url,state:signedIn});
+      assert.equal(field.value,draft);
+      assert.equal(map.checked,true);
+      assert.equal(posts.length,1);
     });
   }
   for(const mode of ['ready','recent-only','pending','expired']){
@@ -486,4 +506,41 @@ test('Recovery is bounded and stops immediately on a definitive failure or autho
   assert.equal((await resolveReading('key',{},assert.fail)).status,'failed');
   globalThis.fetch=async()=>Response.json({code:'free_used'},{status:409});
   await assert.rejects(resolveReading('key',{},assert.fail),{code:'free_used'});
+});
+
+test('Server login challenge opens the same modal and a cancelled Google request cannot redirect',async t=>{
+  const {field,submit,destinations}=editorFixture(t,true);
+  const state={mode:'production',account:null,allowance:{limit:1,remaining:1},characterLimit:2000,services:{ai:true,google:true}};
+  await connectEditor({id:'home',state,query:new URLSearchParams()});
+  let attempts=0;
+  globalThis.fetch=async path=>{
+    if(path==='/api/interpretations'){
+      attempts++;
+      return Response.json({code:'sign_in_required'},{status:401});
+    }
+    return Response.json({url:'https://accounts.google.com/test'});
+  };
+  field.value='在花园里看星星';field.input();
+  const submitDream=()=>field.form.submit({preventDefault(){},submitter:submit});
+  await submitDream();
+  const modal=field.form.next;
+  assert.equal(modal.open,true);
+  assert.equal(sessionStorage.getItem('dreamintegration.request'),null);
+  const login=modal.children.find(n=>n.className==='reading-google');
+  const opening=login.onclick();
+  modal.close();
+  await opening;
+  assert.equal(sessionStorage.getItem('dreamintegration.afterLogin'),null);
+  assert.deepEqual(destinations,[]);
+  await submitDream();
+  assert.equal(attempts,1);
+  assert.equal(modal.open,true);
+  globalThis.fetch=async()=>Response.json({},{status:503});
+  await login.onclick();
+  assert.equal(login.disabled,false);
+  assert.match(modal.children.find(n=>n.className==='reading-login-feedback').textContent,/重试/);
+  assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
+  sessionStorage.setItem('dreamintegration.afterLogin','interpret');
+  await connectGoogle({state,query:new URLSearchParams('google=cancelled')});
+  assert.deepEqual(destinations,['/zh#interpret']);
 });

@@ -33,6 +33,9 @@ export async function connectGoogle({state,go,query,url}) {
   const openJournal=query.get('next')==='journal' || (outcome==='success' && tab.get('afterLogin')==='journal');
   const saving=['save','share'].includes(intent) && pending && pending===tab.get('result');
   if (outcome) tab.drop('afterLogin');
+  if (intent==='interpret' && outcome==='cancelled' && tab.get('draft')) {
+    return location.replace(translatedPath('/#interpret'));
+  }
   if (state.account) {
     if(intent==='interpret')return location.replace(translatedPath('/#interpret'));
     if(returning){
