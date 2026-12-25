@@ -1,6 +1,7 @@
 import {symbolNames} from './chinese-symbols.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource} from './integration-api.js';
+import {readingParagraphs} from './deep-reading.js';
 
 import {pageLocale} from './locale.js';
 import {translate} from './zh.js';
@@ -361,11 +362,20 @@ export function journalDetail(main,state,entry,url){
         original.append(el('summary','Read the original version used for this interpretation'),el('p',item.originalDream));
         content.append(original);
       }
-      content.append(el('p',data.summary));
+      readingParagraphs(content,data.summary,true);
       const more=el('details');
       more.append(el('summary','Full interpretation'));
+      if(data.symbolHeading || data.followUps){
+        more.append(el('h3',data.symbolHeading||translate('Key symbols')));
+        readingParagraphs(more,data.symbols);
+        for(const {question,answer} of data.followUps||[]){
+          more.append(el('h3',question));
+          readingParagraphs(more,answer);
+        }
+      }
       for(const c of data.chapters||[])more.append(el('h3',c.heading),el('p',c.reading),el('p',c.connection));
       for(const [field,label] of [['symbols','Key symbols'],['scenes','Scenes'],['emotion','Feelings'],['perspectives','Another perspective'],['life','Daily life'],['takeaway','A next step'],['questions','Reflection']]){
+        if(field==='symbols' && (data.symbolHeading || data.followUps))continue;
         if(data[field])more.append(el('h3',label),el('p',Array.isArray(data[field])?data[field].join('\n'):data[field]));
       }
       content.append(more,link(url('saved',{reading:id}),'Open reading ↗'));

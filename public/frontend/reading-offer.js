@@ -1,4 +1,4 @@
-import {isChinese,reportBody} from './deep-reading.js';
+import {isChinese,readingParagraphs,reportBody} from './deep-reading.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource,tab,startGoogle} from './integration-api.js';
 import {openCheckout} from './stripe-billing.js';
@@ -140,7 +140,10 @@ export async function previewReading(main,context,token,item){
     const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     text.append(el('small',(zh?'预览截止时间 ':'Preview expires ')+expires,'preview-expiry'));
   }
-  text.append(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'),el('p',result.summary),el('h2',zh?'梦里的关键意象':'Key symbols'),el('p',result.symbols));
+  text.append(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'));
+  readingParagraphs(text,result.summary,true);
+  text.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':'Key symbols')));
+  readingParagraphs(text,result.symbols);
   main.replaceChildren(text);
   if(!state.account){
     const panel=el('section',null,'first-reading-gate');
@@ -204,6 +207,13 @@ export async function previewReading(main,context,token,item){
     button.addEventListener('click',unlock);
     if(!context.home && tab.get('unlockReading')===token && !needsConsent())void unlock();
   }else if(state.services.stripe){
+    if(item.locked && result.previewQuestions?.length){
+      const next=el('section',null,'reading-next');
+      const list=el('ul');
+      for(const question of result.previewQuestions)list.append(el('li',question));
+      next.append(el('h2',pageLocale()==='zh'?'完整解读会继续探索':'What your full reading explores'),list);
+      text.append(next);
+    }
     const offer=readingOffer({...context,item},token);
     offer.id='membership-options';
     const card=el('div',null,'preview-card');
@@ -232,7 +242,8 @@ function previousFull(item,url){
     card.append(body.querySelector('.report-summary'));
     more.append(body);
   }else{
-    card.append(el('h2',t('这个梦可能意味着什么','What your dream may mean')),el('p',data.summary));
+    card.append(el('h2',t('这个梦可能意味着什么','What your dream may mean')));
+    readingParagraphs(card,data.summary,true);
     for(const [key,title] of [['symbols',t('关键意象','Key symbols')],['scenes',t('逐幕解读','Scenes and possible meanings')],
       ['emotion',t('梦中的感受','How it felt')],['questions',t('留给自己的问题','A reflection for daily life')]]){
       if(data[key])more.append(el('h3',title),el('p',data[key]));

@@ -7,6 +7,27 @@ export function isChinese(text){
   return /\p{Script=Han}/u.test(text) && !/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
 }
 
+// Reflow older, single-block readings locally without rewriting a saved dream.
+export function readingParagraphs(parent,text,opening=false){
+  const blocks=text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  const zh=isChinese(text);
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(zh?'zh':'en',{granularity:'sentence'}):null;
+  let first=opening;
+  function add(value){
+    parent.append(el('p',value.trim(),first?'reading-hook':'reading-copy'));
+    first=false;
+  }
+  for(const block of blocks){
+    if(!segmenter || block.length<=(zh?74:175)){add(block);continue;}
+    let part='';
+    for(const {segment} of segmenter.segment(block)){
+      part+=segment;
+      if(first || part.length>=(zh?64:145)){add(part);part='';}
+    }
+    if(part.trim())add(part);
+  }
+}
+
 export function renderDeepReading(main, data, saved, item, url) {
   const zh=pageLocale()==='zh'||isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
@@ -33,24 +54,23 @@ export function reportBody(data,item,url) {
     body.append(block);
     return block;
   }
-  function paragraphs(parent,text){
-    for(const p of text.split(/\n+/).map(s=>s.trim()).filter(Boolean))parent.append(el('p',p));
-  }
   if(item)body.append(originalCard(item,{zh,url}));
   const summary=section(t('这个梦可能意味着什么','What your dream may mean'),'report-summary');
-  paragraphs(summary,data.summary);
+  readingParagraphs(summary,data.summary,true);
+  const symbols=section(data.symbolHeading||t('梦里的关键意象','How the symbols fit together'));
+  readingParagraphs(symbols,data.symbols);
+  for(const {question,answer} of data.followUps||[])readingParagraphs(section(question,'report-answer'),answer);
   const scenes=section(t('逐幕解读','Your dream, scene by scene'),'report-scenes');
   data.chapters.forEach((c,i)=>{
     const scene=el('section',null,'report-scene');
     const heading=el('h3'),number=el('span',String(i+1).padStart(2,'0'));
     heading.append(number,document.createTextNode(c.heading));
     scene.append(heading);
-    paragraphs(scene,c.reading);
-    paragraphs(scene,c.connection);
+    readingParagraphs(scene,c.reading);
+    readingParagraphs(scene,c.connection);
     scenes.append(scene);
   });
-  const symbols=section(t('梦里的关键意象','How the symbols fit together'));
-  paragraphs(symbols,data.symbols);
+  if(!data.symbolHeading && !data.followUps)body.append(symbols);
   if(data.related?.length){
     const nav=el('nav',null,'report-links');
     nav.setAttribute('aria-label',t('相关梦境词条','Related dream meanings'));
@@ -65,7 +85,7 @@ export function reportBody(data,item,url) {
     [t('换个角度看这个梦','Another way to read it'),'perspectives'],
     [t('和现实生活的联系','Where this might show up in your life'),'life'],
     [t('醒来后可以试试','A small step to try'),'takeaway'],
-  ])paragraphs(section(label),data[key]);
+  ])readingParagraphs(section(label),data[key]);
   const box=el('blockquote'),list=el('ol');
   for(const question of data.questions)list.append(el('li',question));
   box.append(el('small',t('留给自己的问题','Questions to sit with')),list);

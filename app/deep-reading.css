@@ -59,16 +59,19 @@
 .reading-offer .offer-plan small{display:block;font-size:13px;font-weight:400}
 .preview-card{border:1px solid #516986;border-radius:22px;background:linear-gradient(145deg,#102239f7,#0a182bf7);margin-bottom:24px}
 .reading-preview .preview-card .preview-text{max-width:none;background:none;border:0;padding:clamp(24px,4vw,40px) clamp(18px,7vw,90px) clamp(18px,2vw,26px)}
-/* Only the last few lines above the membership offer fade. Keep the gap outside the mask. */
-.reading-preview .preview-card .preview-text>p:last-child{
-  margin-bottom:0;padding-bottom:0;
-  --preview-fade:linear-gradient(to bottom,#000 max(0%,calc(100% - 6.125em)),transparent 100%);
-  -webkit-mask-image:var(--preview-fade);
-  mask-image:var(--preview-fade)
+.reading-preview .preview-card .preview-text>p:last-child{margin-bottom:0;padding-bottom:0}
+.reading-preview .preview-text>p+p,.jr-reading p+p{margin-top:12px}
+.reading-preview .preview-text p.reading-hook,.deep-reading p.reading-hook,.jr-reading p.reading-hook{
+  font-size:clamp(19px,1.65vw,23px);font-weight:650;line-height:1.52;color:var(--moon);text-wrap:pretty;
+  margin-top:12px;overflow-wrap:anywhere
 }
-@media print,(forced-colors:active),(prefers-contrast:more){
-  .reading-preview .preview-card .preview-text>p:last-child{--preview-fade:none}
-}
+.reading-preview .preview-text .reading-next{margin-top:28px;border-top:1px solid var(--rule);padding-top:22px}
+.reading-preview .reading-next h2{font-size:clamp(21px,2vw,26px);margin:0 0 14px;text-wrap:balance}
+.reading-next ul{padding:0;margin:0;list-style:none}
+.reading-next li{display:flex;gap:12px;align-items:baseline;color:#eef4ff;line-height:1.55;overflow-wrap:anywhere}
+.reading-next li+li{margin-top:10px}
+.reading-next li::before{content:"";flex:none;width:7px;height:7px;transform:translateY(-.12em) rotate(45deg);background:var(--moon);margin-left:2px}
+.deep-reading .report-answer h2{color:var(--moon);font-size:clamp(22px,2vw,27px)}
 .read .preview-card .reading-offer{margin:0 clamp(20px,3vw,36px);padding:clamp(24px,3vw,36px) 0 26px;border:0;border-top:1px solid #435b79;border-radius:0;background:none;scroll-margin-top:24px;align-items:start}
 .read .preview-card .reading-offer h2{margin:6px 0 20px;font-size:clamp(26px,2.5vw,32px);text-wrap:balance}
 .preview-card .reading-offer form{gap:12px}

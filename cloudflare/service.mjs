@@ -170,7 +170,11 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     const locked=row.quota_key.startsWith('preview:');
     const data=row.output?JSON.parse(row.output):null;
     // Never serialize the paid sections, even on request recovery or retries.
-    const result=(locked||signInRequired) && data?{summary:data.summary,symbols:data.symbols}:data;
+    const result=(locked||signInRequired) && data?{
+      summary:data.summary,symbols:data.symbols,
+      ...(data.symbolHeading && {symbolHeading:data.symbolHeading}),
+      ...(locked && !signInRequired && data.stage==='opening' && data.previewQuestions && {previewQuestions:data.previewQuestions}),
+    }:data;
     let reason;
     if(row.status==='failed'){
       const failure=row.usage?JSON.parse(row.usage)?.failure:null;

@@ -1258,11 +1258,11 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   const busy=Promise.withResolvers(),resume=Promise.withResolvers();
   const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async(_,request)=>{
     requests.push(JSON.parse(request.body));
-    const opening={title:'The silver wolf',summary:'Following the wolf',symbols:'A guide'};
-    const rest={emotion:'Relief',perspectives:'Curiosity',life:'A new friendship',takeaway:'Pause',questions:['What changed?'],
+    const opening={title:'The silver wolf',hook:'You followed a wolf.',summary:'Following the wolf',symbolHeading:'The guide',symbols:'A guide',previewQuestions:['Why a silver lake?']};
+    const rest={answers:['The silver light echoes the wolf.'],emotion:'Relief',perspectives:'Curiosity',life:'A new friendship',takeaway:'Pause',questions:['What changed?'],
       chapters:[{heading:'The lake',reading:'The wolf waited.',connection:'A moment of trust.'}]};
     if(requests.length===4){busy.resolve();await resume.promise;}
-    const report=[null,{...opening,...rest},opening,{},rest][requests.length];
+    const report=[null,{...opening,...rest},{...opening,...rest},{...rest,answers:[]},rest][requests.length];
     return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(report)}}]});
   });
   const {db,guest,login,service}=setup(t,{production:true,stripe:{},model,now:()=>time});
@@ -1271,12 +1271,12 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   await service.interpret(owner,{...dream(),consent:true});
   const {id}=await service.interpret(owner,input);
   assert.ok(requests[1].max_tokens<requests[0].max_tokens);
-  assert.deepEqual(Object.keys(JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',id)).output)).sort(),['stage','summary','symbols','title']);
+  assert.deepEqual(Object.keys(JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',id)).output)).sort(),['previewQuestions','stage','summary','symbolHeading','symbols','title']);
   const view=await service.getResult(owner,id);
   assert.equal(view.needsCompletion,true);
   assert.equal(view.originalDream,input.dream);
   assert.equal(view.title,'The silver wolf');
-  assert.deepEqual(view.result,{summary:'Following the wolf',symbols:'A guide'});
+  assert.deepEqual(view.result,{summary:'You followed a wolf.\n\nFollowing the wolf',symbolHeading:'The guide',symbols:'A guide',previewQuestions:['Why a silver lake?']});
   assert.equal((await service.interpret(owner,input)).id,id);
   const again=(await login(await guest())).identity;
   assert.equal((await service.status(again)).previewId,id);
@@ -1304,6 +1304,10 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   const finished=await pending;
   assert.equal(finished.result.title,view.title);
   assert.equal(finished.result.summary,view.result.summary);
+  assert.equal(finished.result.symbolHeading,view.result.symbolHeading);
+  assert.deepEqual(finished.result.followUps,[{question:'Why a silver lake?',answer:'The silver light echoes the wolf.'}]);
+  assert.deepEqual(JSON.parse(requests[3].messages[1].content).opening.previewQuestions,view.result.previewQuestions);
+  assert.equal(finished.result.previewQuestions,undefined);
   assert.equal(finished.result.chapters.length,1);
   assert.equal(finished.result.details,input.dream);
   assert.equal(JSON.parse(requests[3].messages[1].content).opening.title,view.title);

@@ -1,10 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readingPlan,parseReading} from '../cloudflare/deep-reading.mjs';
+import {readingPlan,previewPlan,continuationPlan,parseReading,parsePreview} from '../cloudflare/deep-reading.mjs';
 import {chineseTerms} from '../cloudflare/reading-zh.mjs';
 import {readingSymbols} from '../cloudflare/reading-context.mjs';
 import {readingText} from '../public/frontend/reading-text.js';
 import {bySlug} from '../backend/dictionary.mjs';
+
+test('Free and member openings use the dream language and preserve a concrete first beat, without a sales preview',()=>{
+  for(const [dream,hook,summary,symbolHeading] of [
+    ['我飞过了学校的围墙。','轻轻一跃，围墙就在脚下了。','这道墙也许没有想象中那么高。','飞过校墙的一刻'],
+    ['I flew over the school wall.','One leap and the wall was beneath you.','The obstacle may feel smaller now.','The wall seen from above'],
+  ]){
+    const input={title:symbolHeading,hook,summary,symbolHeading,symbols:dream,previewQuestions:['Why?'],answers:['hidden'],
+      chapters:[{heading:'A',reading:'B',connection:'C'}],emotion:'D',life:'E',takeaway:'F',perspectives:'G',questions:['H']};
+    const full=parseReading(JSON.stringify(input),dream,[]);
+    const preview=parsePreview(JSON.stringify(input));
+    for(const plan of [readingPlan(dream),previewPlan(dream)]){
+      assert.match(plan.prompt,/language of the dream/);
+      assert.match(plan.prompt,/first ten seconds/);
+      assert.match(plan.prompt,/easy to miss/);
+      assert.match(plan.prompt,/"symbolHeading"/);
+      assert.ok(!plan.prompt.includes(dream));
+    }
+    assert.equal(full.summary,hook+'\n\n'+summary);
+    assert.equal(full.summary,preview.summary);
+    assert.equal(full.symbolHeading,symbolHeading);
+    assert.doesNotMatch(readingText(full),/Why\?|hidden/);
+    assert.equal(full.previewQuestions,undefined);
+    const continued=parseReading(JSON.stringify({...input,hook:'override',symbolHeading:'override'}),dream,[],preview);
+    assert.equal(continued.summary,full.summary);
+    assert.equal(continued.symbolHeading,symbolHeading);
+    assert.match(readingText(continued),/Why\?\nhidden/);
+    assert.throws(()=>parseReading(JSON.stringify({...input,answers:[{}]}),dream,[],preview),{reportField:'answers'});
+  }
+});
+
+test('Preview metadata is bounded, deduplicated and optional for historical readings',()=>{
+  const old={summary:'A',symbols:'B',title:'C'};
+  const legacy=parsePreview(JSON.stringify(old));
+  assert.deepEqual(legacy,{...old,stage:'opening'});
+  assert.doesNotMatch(continuationPlan('dream',legacy).prompt,/"answers"/);
+  const result=parsePreview(JSON.stringify({...old,symbolHeading:{secret:true},hook:42,
+    previewQuestions:['One?',{},'One?','  Two？ ','no','x'.repeat(201)+'?','Three?','Four?','Five?']}));
+  assert.deepEqual(result,{...legacy,previewQuestions:['One?','Two？','Three?','Four?']});
+  assert.match(continuationPlan('dream',result).prompt,/exactly 4 plain strings/);
+});
 
 test('Chinese editorial references exist, prefer compounds and stay relevant',()=>{
   assert.deepEqual(Object.keys(chineseTerms).sort(),[...bySlug.keys()].sort());
