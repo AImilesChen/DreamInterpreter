@@ -178,7 +178,10 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           return response;
         }
         case 'POST interpretations':
-          if(production)assert(identity.account,401,'sign_in_required','Sign in to request an AI reading.');
+          if(production && !identity.account){
+            assert(!body.preview && !body.entryId,401,'sign_in_required','Sign in for another reading.');
+            assert(visitor===identity.visitor,400,'visitor_required','Allow cookies and refresh the page to start your reading.');
+          }
           return reply(await service.interpret(identity, body));
         case 'GET interpretations/recent': if(service.recentReadings)return reply({items:await service.recentReadings(identity)});break;
         case 'GET account/readings':

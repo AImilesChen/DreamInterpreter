@@ -29,7 +29,7 @@ export function readingConsent(notice, form, account, preview, offerSave=false) 
       status.textContent = 'AI consent withdrawn for future submissions.';
     };
   }
-  let action = account?.id || !preview ? 'Interpret dream' : 'Preview dream';
+  let action = 'Interpret dream';
   let keep=offerSave;
   const retention=offerSave && !preview && element('div',null,'reading-retention');
   if(retention){

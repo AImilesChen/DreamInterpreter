@@ -144,11 +144,14 @@ const labels = new Map(Object.entries({
   'Your reading hasn’t arrived yet. Check again without resubmitting your dream.':'解读还没有返回。可以查看进度，无需重新提交梦境。',
   'Describe your dream to continue.':'请先写下你记得的梦境。','View example':'查看示例','Read an example':'查看示例',
   'Your first interpretation is free. No card required.':'首次完整解梦免费，无需银行卡。',
-  'Free dictionary preview':'免费词典预览','Your first full reading and image are free with Google sign-in. No card required.':'登录后可免费获得首次完整解读及首张梦境画作，无需银行卡。',
+  'Your first full reading is free':'首次完整解梦免费','No sign-in or card required.':'无需登录，无需银行卡。',
+  'View my reading':'查看我的解读','Submitting sends your dream to DeepSeek in China. Privacy':'提交后，梦境将发送至位于中国的 DeepSeek。隐私政策',
+  'Allow cookies and refresh the page to start your reading.':'请允许使用 Cookie，刷新页面后再解梦。',
+  'Read your first interpretation without signing in. Sign in to save it and create your first picture for free.':'首次解梦无需登录。登录后可保存解读并免费生成首张画作。',
   'Sign in for my reading':'登录获取解读','Sign in to continue':'登录后继续','Sign-in is free. No card required.':'登录免费，无需银行卡。',
   'Your preview is ready':'你的预览已准备好','View my preview':'查看我的预览',
-  'Your free reading has been used. Sign in to check your membership and continue with this draft.':'免费解梦次数已用完。登录后可查看会员权益，继续使用这份草稿。',
-  'Your draft stays in this tab. Sign in to check your free reading or continue with your membership.':'梦境草稿会保留在此标签页。登录后可查看免费解梦次数或使用会员权益。',
+  'Sign in to continue with this draft. Your next preview is free. Members get the full reading.':'登录后可继续使用这份草稿，免费预览下一篇解读。会员可直接查看完整解读。',
+  'Your draft stays in this tab. Sign in to preview your next reading or continue with your membership.':'草稿会保留在当前标签页。登录后可预览下一篇解读，会员可查看完整解读。',
   'Private dream interpretation':'私人梦境解读','Your dream interpretation':'你的梦境解读',
   'Private reading · Preview':'私人梦境解读 · 预览','Your original dream':'你的梦境原文',
   'What your dream may mean':'这个梦可能意味着什么','Key symbols':'梦中的关键意象',
@@ -166,7 +169,7 @@ const labels = new Map(Object.entries({
   'Choose a billing period':'选择订阅周期','Yearly':'年付','Monthly':'月付','Continue to Stripe':'前往 Stripe',
   'Start 7-day free trial':'开始 7 天免费试用','7 days free':'免费试用 7 天','Finish reading':'阅读完整解读',
   'Billing':'账单管理','Manage billing':'管理订阅','Sign in with Google':'使用 Google 登录','Continue with Google':'使用 Google 登录',
-  'Privacy & AI consent':'隐私与 AI 授权','Withdraw AI consent':'撤回 AI 授权','Consent withdrawn':'已撤回授权',
+  'Privacy & AI consent':'隐私与 AI 授权','Withdraw AI consent':'撤回 AI 授权','AI consent withdrawn for future submissions.':'已撤回后续解梦的 AI 授权。','Consent withdrawn':'已撤回授权',
   'Your recent dreams':'最近的梦境','Recent dreams':'最近的梦境','No dreams saved yet.':'还没有保存的梦境。',
   'Write a dream':'写下梦境','Interpret a dream':'解读梦境','Save dream':'保存梦境','Saved in your journal':'已保存到日记',
   'Save to your private journal.':'保存到私人日记。','Keep for 24 hours.':'仅保留 24 小时。',
@@ -297,7 +300,7 @@ export function translate(text, locale = pageLocale()) {
 
 export function setupChineseControls(app) {
   if(pageLocale()!=='zh')return;
-  const selector='.slot-feedback :is(div,a),.reading-preview > p,.reading-preview > p a,.first-reading-gate :is(p,a),.return-reading > p,.notice a,.empty-readings :is(h2,p,a),.returning-reader .center h1,.return-reading > a,.return-links span,.tiers p,.tiers a,.stripe-billing :is(h1,h2,p,a,dt,dd),button,summary,option,label,[role=status],[aria-live],.eyebrow,.lead,.notice,header a,.return-links a,.source-actions a,.reading-offer a,.gate-hint,.dm-panel h2,.dm-panel p,.dm-picks h2,.dm-picks p,.dm-panel small,.account-settings :is(a,h2),.account-focus a,.account-headline h1,.account-tools a,.quota-card :is(span,strong),.account-dates,.account-jump :is(strong,span),.focus-slot :is(h2,p),.history-heading :is(h2,a),.account-history p,.reading-tag,.plan-badge,.jr-head :is(h1,p,a),.jr-empty :is(h2,p,a),.jr-settings p,.jr-review-mount :is(h2,h3,p,small,a),.jr-shortcuts a,.jr-actions a,main.google-account h1';
+  const selector='.slot-feedback :is(div,a),.reading-preview > p,.reading-preview > p a,.return-reading > p,.notice a,.empty-readings :is(h2,p,a),.returning-reader .center h1,.return-reading > a,.return-links span,.tiers p,.tiers a,.stripe-billing :is(h1,h2,p,a,dt,dd),button,summary,option,label,[role=status],[aria-live],.eyebrow,.lead,.notice,header a,.return-links a,.source-actions a,.reading-offer a,.dm-panel h2,.dm-panel p,.dm-picks h2,.dm-picks p,.dm-panel small,.account-settings :is(a,h2),.account-focus a,.account-headline h1,.account-tools a,.quota-card :is(span,strong),.account-dates,.account-jump :is(strong,span),.focus-slot :is(h2,p),.history-heading :is(h2,a),.account-history p,.reading-tag,.plan-badge,.jr-head :is(h1,p,a),.jr-empty :is(h2,p,a),.jr-settings p,.jr-review-mount :is(h2,h3,p,small,a),.jr-shortcuts a,.jr-actions a,main.google-account h1';
   const userContent='.source-words,.report-body,.journal-entry-copy,.dream-snippet,.dream-title,textarea,[contenteditable]';
   function translateElement(element) {
     if(element.closest(userContent))return;

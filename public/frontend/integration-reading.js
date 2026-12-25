@@ -185,9 +185,8 @@ export async function connectEditor({id, state, go, query, url}) {
   }
   const text = button.lastChild;
   const preview=state.previewAvailable&&!entry;
-  const isPreview = preview || (liveHome && !state.account);
   if(consent && state.mode==='production' && !tab.get('request') && !entry){
-    if(!state.account && exhausted && state.services.stripe){
+    if(!state.account && exhausted){
       // Keep composing locally. Only an eligible, consented submission may start a reading.
       consent.remove();
       button.removeAttribute('aria-describedby');
@@ -195,7 +194,7 @@ export async function connectEditor({id, state, go, query, url}) {
       const info=select('.notice');
       info.replaceChildren();
       if(tab.get('result') && Number(tab.get('resultUntil'))>Date.now()){
-        info.append(link(url('result'),translate('View my preview')));
+        info.append(link(url('result'),translate('View my reading')));
       }
       const prompt=element('div',null,'reading-prompt');
       prompt.hidden=true;
@@ -206,7 +205,7 @@ export async function connectEditor({id, state, go, query, url}) {
         if(!validDream())return;
         tab.put('draft',field.value);
         const action=link(url('signin',{next:'interpret'}),translate('Sign in to continue'),'button gold');
-        const copy=element('p',translate('Your free reading has been used. Sign in to check your membership and continue with this draft.'));
+        const copy=element('p',translate('Sign in to continue with this draft. Your next preview is free. Members get the full reading.'));
         copy.id='reading-prompt-copy';
         action.setAttribute('aria-describedby',copy.id);
         prompt.replaceChildren(copy,action);
@@ -216,36 +215,10 @@ export async function connectEditor({id, state, go, query, url}) {
       });
       return;
     }
-    if(!state.account && state.services.ai){
-      consent.remove();button.removeAttribute('aria-describedby');text.textContent='Preview dream';
-      const panel=element('section',null,'local-discovery');
-      panel.hidden=true;panel.tabIndex=-1;belowEditor.after(panel);
-      field.addEventListener('input',()=>{panel.hidden=true;});
-      form.addEventListener('submit',async event=>{
-        event.preventDefault();
-        const input=field.value.trim();
-        if(!validDream())return;
-        tab.put('draft',field.value);
-        const zh=pageLocale()==='zh'||isChinese(input);
-        const links=await readingTopics(input);
-        if(field.value.trim()!==input)return;
-        const question=zh?(links.length?'梦里的「'+links[0][1]+'」出现时，你的感受发生了什么变化？':'梦里的哪个细节改变了你的感受？')
-          :links[0]?.[3]||'Which detail changed how you felt?';
-        panel.replaceChildren(element('div',zh?'免费词典预览':'Free dictionary preview','eyebrow'),
-          element('h2',question),
-          element('p',zh?'梦境草稿只保留在当前标签页。登录后可以提交梦境，获取个人 AI 解读。':'Your draft stays in this tab. Explore the dictionary or sign in for a personal AI reading.'));
-        const topics=element('div',null,'discovery-links');
-        for(const [,label,href] of links.slice(0,4))topics.append(link(href,label));
-        if(!links.length)topics.append(link('/dream-guides/how-to-interpret-dreams',zh?'如何解读梦境':'How to interpret a dream'));
-        panel.append(topics,link(url('signin',{next:'interpret'}),zh?'登录获取 AI 解读':'Sign in for my reading','button gold'));
-        panel.hidden=false;panel.focus();panel.scrollIntoView({block:'nearest'});
-      });
-      return;
-    }
   }
   const returning=liveHome && state.mode==='production' && state.account && !entry && !tab.get('request');
   const saveOnSubmit=liveHome && state.mode==='production' && state.account && !entry && state.allowance.limit===1;
-  const authorized = consent ? readingConsent(consent, form, state.account, isPreview,Boolean(saveOnSubmit)) : null;
+  const authorized = consent ? readingConsent(consent, form, state.account, preview,Boolean(saveOnSubmit)) : null;
   if(consent&&!entry&&state.account&&state.allowance.limit===1&&state.allowance.remaining){
     select('.notice').textContent='Your first interpretation is free. No card required.';
   }
@@ -454,7 +427,7 @@ export async function connectResult({id, state, go, url, query}) {
   if (id==='saved' && state.mode==='production' && !result.savedId) return go('unavailable',{},true);
   const main = select('main');
   const nextIsMap=state.account && state.services.map && tab.get('mapShareReading')===token;
-  if(result.signInRequired||result.locked){
+  if(result.locked){
     await previewReading(main,{state,url,go},token,result);
     if(location.hash==='#membership-options')main.querySelector('#membership-options')?.scrollIntoView();
     if(query.get('checkout')==='retry')note(main,'Checkout could not open. Please try again.','bad');
@@ -484,7 +457,7 @@ export async function connectResult({id, state, go, url, query}) {
   const zh=pageLocale()==='zh'||(deep && isChinese(result.result.summary));
   const t=(cn,en)=>zh?cn:en;
   const full=state.mode==='production'&&state.account;
-  if(deep)renderDeepReading(main,result.result,result.savedId,full?result:null,url);
+  if(deep)renderDeepReading(main,result.result,result.savedId,full||result.originalDream?result:null,url);
   else {
     main.querySelector('.lead').textContent = state.mode === 'local'
       ? t('示例解读，供你回顾和思考。','Sample interpretation for personal reflection.')
@@ -680,8 +653,8 @@ export async function connectResult({id, state, go, url, query}) {
   if(location.hash==='#dream-art')main.querySelector('#dream-art')?.scrollIntoView({block:'center'});
   const save = select('[data-target=save-signin], [data-target=saved]');
   if (save && state.mode==='production') {
-    if(state.services.stripe&&state.allowance.limit===1&&!state.allowance.remaining){
-      const again=link(state.account?'/#interpret':url('signin',{next:'interpret'}),state.account?t('解读另一个梦','Interpret another dream'):'Sign in for another reading');
+    if(state.allowance.limit===1&&!state.allowance.remaining){
+      const again=link(translatedPath('/#interpret'),t('解读另一个梦','Interpret another dream'));
       save.parentElement.querySelector('[data-target=home]')?.replaceWith(again);
     }
     if (result.savedId) {
@@ -690,8 +663,9 @@ export async function connectResult({id, state, go, url, query}) {
       return;
     }
     if (!state.account) {
-      save.textContent='Sign in to save';
-      save.href=url('signin',{next:'save'});
+      const share=state.services.map && tab.get('mapShareReading')===token;
+      save.textContent=share?t('登录后保存并预览分享内容','Sign in to save and preview sharing'):t('登录后保存到私人日记','Sign in to save to my journal');
+      save.href=url('signin',{next:share?'share':'save'});
       save.addEventListener('click',()=>tab.put('journalSave',token));
       return;
     }

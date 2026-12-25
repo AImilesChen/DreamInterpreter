@@ -539,7 +539,7 @@ export async function connectGallery({id,state,query}){
   if(!state.account){
     if(requested==='create'){
       const recent=tab.get('result')&&Number(tab.get('resultUntil'))>Date.now();
-      target.append(el('h1','Create dream art'),el('p','Preview a dream, then sign in to finish your first reading and create your first picture for free.','lead'),
+      target.append(el('h1','Create dream art'),el('p','Read your first interpretation without signing in. Sign in to save it and create your first picture for free.','lead'),
         box(link(recent?'/dream-interpretation?view=result':'/#interpret',recent?'Open my reading':'Start with a dream','button gold'),link('/account?next=create','Sign in to open my journal')));
       return;
     }

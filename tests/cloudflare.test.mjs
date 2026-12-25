@@ -714,7 +714,7 @@ test('A second reading requires login, returns only a preview and unlocks once a
   assert.equal((await service.saveResult(owner,view.id)).description,second.dream);
 });
 
-test('Production first reading is only a preview until Google sign-in and a second browser cannot reset it',async t=>{
+test('Production guests see the full reading, and Google login preserves it without resetting the preview',async t=>{
   let readings=0,images=0;
   const google={finish:async()=>({subject:'demo-1',email:'dream@example.test'})};
   const {service,guest}=setup(t,{google,production:true,stripe:{},artists:{free:async()=>{images++;return fakeJpeg;}},
@@ -722,9 +722,10 @@ test('Production first reading is only a preview until Google sign-in and a seco
   const v=await guest(),input={...dream(),consent:true};
   const first=await service.interpret(v,input);
   for(const item of [first,await service.getResult(v,first.id),await service.getRequestResult(v,input.requestKey),await service.interpret(v,input)]){
-    assert.equal(item.signInRequired,true);
-    assert.deepEqual(Object.keys(item.result),['summary','symbols']);
-    assert.equal(item.originalDream,undefined);
+    assert.equal(item.signInRequired,false);
+    assert.equal(item.locked,false);
+    assert.equal(item.result.details,input.dream);
+    assert.ok(item.result.questions);
   }
   await assert.rejects(service.art.start(v,{readingId:first.id,style:'auto',consent:true,tier:'free',requestKey:crypto.randomUUID()}),{status:401});
   assert.equal(images,0);
@@ -738,12 +739,16 @@ test('Production first reading is only a preview until Google sign-in and a seco
   const entry=await service.saveResult(identity,first.id);
   assert.equal((await service.art.start(identity,draw(entry))).status,'ready');
   assert.equal(images,1);
+  const preview=await service.interpret(identity,{...dream(),consent:true,preview:true});
   const other=await guest(),next=await service.interpret(other,{...dream(),consent:true});
   const returning=await login(other);
-  const locked=await service.getResult(returning,next.id);
-  assert.equal(locked.locked,true);
-  assert.equal(locked.result.questions,undefined);
-  await assert.rejects(service.saveResult(returning,next.id),{status:402});
+  const claimed=await service.getResult(returning,next.id);
+  assert.equal(claimed.locked,false);
+  assert.deepEqual(claimed.result,next.result);
+  assert.equal((await service.status(returning)).previewId,preview.id);
+  assert.equal((await service.status(returning)).previewAvailable,false);
+  await assert.rejects(service.interpret(returning,{...dream(),consent:true}),{code:'free_used'});
+  await assert.rejects(service.getResult(other,next.id),{status:404});
   assert.equal((await service.status(returning)).imageAllowance.remaining,0);
 });
 
@@ -976,7 +981,7 @@ test('Deleting a dream while generation is pending prevents a late result from r
   assert.equal((await service.status(owner)).allowance.remaining,1);
 });
 
-test('A structured reading is private until sign-in and survives saving without another model call',async t=>{
+test('A full structured guest reading survives sign-in and saving without another model call',async t=>{
   const google={finish:async()=>({subject:'reader-2',email:'demo@example.test'})};
   const content={title:'The path',summary:'Choosing',symbols:'A path',chapters:[{heading:'At the lake',reading:'An opening',connection:'A decision'}],
     emotion:'A change',perspectives:'Two readings',life:'An invitation',takeaway:'Pause',questions:['Where did the path lead?']};
@@ -988,7 +993,7 @@ test('A structured reading is private until sign-in and survives saving without 
   const {guest,service}=setup(t,{google,model,production:true,stripe:{}});
   const v=await guest(), input={...dream(),consent:true};
   const first=await service.interpret(v,input);
-  assert.deepEqual(first.result,{summary:content.summary,symbols:content.symbols});
+  assert.deepEqual(first.result.chapters,content.chapters);
   const owner=await service.identify(v.visitor,await service.finishGoogle(v));
   const entry=await service.saveResult(owner,first.id);
   const saved=await service.getResult(owner,first.id);
@@ -999,7 +1004,7 @@ test('A structured reading is private until sign-in and survives saving without 
   assert.equal(calls,1);
   const next=await service.interpret(owner,{...dream(),preview:true,consent:true});
   assert.equal(next.locked,true);
-  assert.deepEqual(next.result,first.result);
+  assert.deepEqual(next.result,{summary:content.summary,symbols:content.symbols});
 });
 
 test('Stale editor consent cannot be used after sign-in, sign-out or switching accounts',async t=>{
@@ -1091,8 +1096,8 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
   const input=submit();
   const result=await service.interpret(visitor,input);
   assert.equal(result.status,'ready');
-  assert.equal(result.signInRequired,true);
-  assert.deepEqual(Object.keys(result.result),['summary','symbols']);
+  assert.equal(result.signInRequired,false);
+  assert.deepEqual(result.result.questions,reading.questions);
   assert.equal(result.result.extra,undefined);
   assert.equal((await service.interpret(visitor,input)).id,result.id);
   assert.equal(JSON.parse((await db.one('SELECT usage FROM interpretations WHERE id=?',result.id)).usage).inputTokens,50);
@@ -1102,7 +1107,7 @@ test('DeepSeek requires consent, preserves credit on errors and bounds daily cal
   assert.equal(calls,3);
   time=result.expiresAt;
   await assert.rejects(service.getResult(visitor,result.id),{status:404});
-  await assert.rejects(service.interpret(visitor,submit()),{code:'free_used'});
+  await assert.rejects(service.interpret(visitor,submit()),{code:'sign_in_required'});
   assert.equal((await service.interpret(other,submit())).status,'ready');
 });
 
@@ -1240,17 +1245,55 @@ test('staff queue has 500 unpublished unique topics, scoped decisions and aggreg
   assert.equal((await workspace.queue(staff)).items.find(x=>x.slug==='lion').status,'hold');
 });
 
-test('Production guest submissions never call the model and history requires a session',async t=>{
+test('Production guest HTTP grants one private full reading and gates the second even after deletion',async t=>{
   let calls=0;
-  const {service}=setup(t,{production:true,model:async()=>{calls++;}});
+  const {service,guest}=setup(t,{production:true,stripe:{},model:async(dream,options)=>{
+    calls++;
+    assert.equal(options.preview,false);
+    return sampleInterpretation(dream);
+  }});
   const origin='https://example.test',handle=makeHandler({service,origin,production:true});
-  for(const preview of [false,true]){
-    const res=await handle(new Request(origin+'/api/interpretations',{method:'POST',headers:{origin,'Content-Type':'application/json'},
-      body:JSON.stringify({...dream(),consent:true,preview})}),['interpretations']);
-    assert.equal(res.status,401);
-  }
-  assert.equal((await handle(new Request(origin+'/api/interpretations/recent'),['interpretations','recent'])).status,401);
+  const v=await guest(),cookie='dream_visitor='+v.visitor;
+  const input={...dream(),consent:true,consentAccount:null,preview:false};
+  const post=(body,c=cookie)=>handle(new Request(origin+'/api/interpretations',{method:'POST',
+    headers:{origin,cookie:c,'Content-Type':'application/json'},body:JSON.stringify(body)}),['interpretations']);
+  assert.equal((await post(input,'')).status,400);
+  assert.equal((await post({...input,consent:false})).status,400);
+  assert.equal((await post({...input,preview:true})).status,401);
   assert.equal(calls,0);
+  const response=await post(input);
+  assert.equal(response.status,200);
+  const reading=await response.json();
+  assert.equal(reading.locked,false);
+  assert.equal(reading.result.details,input.dream);
+  assert.ok(reading.result.questions);
+  assert.equal((await (await post(input)).json()).id,reading.id);
+  assert.equal((await post({...input,requestKey:crypto.randomUUID()})).status,401);
+  assert.equal((await service.getResult(v,reading.id)).originalDream,input.dream);
+  await assert.rejects(service.deleteReading(await guest(),reading.id),{status:404});
+  assert.equal((await handle(new Request(origin+'/api/interpretations/recent',{headers:{cookie}}),['interpretations','recent'])).status,401);
+  await service.deleteReading(v,reading.id);
+  await assert.rejects(service.getResult(v,reading.id),{status:404});
+  assert.equal((await post({...input,requestKey:crypto.randomUUID()})).status,401);
+  assert.equal(calls,1);
+});
+
+test('Guest network limits count new model calls only, leaving signed-in accounts and retries independent',async t=>{
+  let calls=0,time=Date.now();
+  const {service,guest,login}=setup(t,{production:true,rateKey:'fixture',now:()=>time,
+    model:async text=>{calls++;return sampleInterpretation(text);}});
+  const submit=()=>({...dream(),consent:true});
+  const v=await guest(),input=submit();
+  for(let i=0;i<4;i++)await service.interpret(v,input);
+  for(let i=0;i<2;i++)await service.interpret(await guest(),submit());
+  const limited=await guest();
+  await assert.rejects(service.interpret(limited,submit()),{code:'sign_in_required'});
+  assert.equal(calls,3);
+  assert.equal((await service.interpret(v,input)).result.details,input.dream);
+  await service.interpret((await login(limited)).identity,submit());
+  time+=3600000;
+  await service.interpret(await guest(),submit());
+  assert.equal(calls,5);
 });
 
 test('Staged reading preserves the opening, blocks concurrent completions and spends one credit only on success',async t=>{

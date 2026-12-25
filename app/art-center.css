@@ -14,19 +14,10 @@
 .reading-layout .result-art:has(.reading-art-cover) .art-status:last-child:before{content:"";display:inline-block;border:2px solid var(--rule);border-top-color:var(--moon);width:15px;height:15px;margin-right:9px;border-radius:50%;animation:dream-spin 1s linear infinite}
 @keyframes dream-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.reading-layout .result-art .art-status:last-child:before{animation:none!important}}
-.reading-preview:has(.first-reading-gate) .preview-text,.first-reading-gate{max-width:730px;margin-inline:auto}
-.inside main.reading-preview:has(.first-reading-gate){padding-top:clamp(26px,4vw,48px)}
 .reading-preview .preview-text h1{font-size:clamp(34px,4vw,49px);line-height:1.12;max-width:none;margin:14px 0 28px}
 .reading-preview .preview-text h2{font-size:clamp(24px,2.3vw,30px);margin:24px 0 7px}
 .reading-preview .preview-text p{margin:0;overflow-wrap:anywhere}
 
-.reading-preview .first-reading-gate{margin-top:18px;padding-top:22px}
-.first-reading-gate{border-top:1px solid var(--rule);text-align:center;padding:30px 0 0;margin-top:28px}
-.read .first-reading-gate h2{margin:0 0 10px}
-.read .first-reading-gate p{max-width:48ch;margin:0 auto 20px}
-.reading-google{border-radius:28px;display:inline-flex}
-.reading-google img{max-width:100%;height:auto;display:block}
-.gate-hint{display:block;font-size:14px;color:var(--secondary);margin:12px auto 0}
 .reflections{margin:30px 0;padding:24px 0;border-block:1px solid var(--rule)}
 .reading-copy>.reading-sharing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;margin:24px 0 32px;text-align:left}
 .reading-copy .reading-sharing h2{font-size:clamp(22px,2vw,26px);line-height:1.2;margin:0 0 8px}

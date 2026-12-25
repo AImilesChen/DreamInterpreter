@@ -127,7 +127,7 @@ function home(enabled=true){
 
 test('Home keeps the original heading, introduction and editor with a simplified toolbar',()=>{
   const $=home();
-  assert.match($('.home-hero .center .notice').text(),/Free dictionary preview/);
+  assert.match($('.home-hero .center .notice').text(),/Your first full reading is freeNo sign-in or card required/);
   assert.equal($('.home-hero h1').text(),'AI Dream Interpreter');
   assert.equal($('.home-hero h1 i').text(),'Dream');
   assert.equal($('.home-hero .subtitle').text(),'Explore what your dream might mean, from its symbols to how it felt.');
@@ -141,12 +141,12 @@ test('Home keeps the original heading, introduction and editor with a simplified
   assert.equal($('dialog#deepseek-consent').length,0);
   assert.equal($('#hint #deepseek-consent[hidden]').length,1);
   assert.doesNotMatch($('#interpret').text(),/18\+|18 or older|Agree &/);
-  assert.equal($('.ai-consent').text(),'AI processing & privacy');
-  assert.doesNotMatch($('#interpret').text(),/DeepSeek|By submitting/);
+  assert.equal($('.ai-consent').text(),'Submitting sends your dream to DeepSeek in China. Privacy');
+  assert.equal($('#interpret [type=submit]').attr('aria-describedby'),'deepseek-consent');
   assert.equal($('#hint a[href="/privacy-policy#s1"]').length,1);
   assert.equal($('footer a[data-target="privacy"]').length,1);
   assert.equal($('#hint .dream-tip').text(),'Skip names and sensitive details.');
-  assert.equal($('#interpret [type=submit]').text(),'Preview dream');
+  assert.equal($('#interpret [type=submit]').text(),'Interpret dream');
   assert.equal($('.home-sample a').attr('href'),'/dream-interpretation?view=result&example=train');
 });
 
@@ -249,7 +249,7 @@ test('One click sends a reading or preview, preserving consent isolation and wit
   assert.equal(mount().notice.hidden,true);
   assert.equal(mount('a').submit.lastChild.textContent,'Interpret dream');
   globalThis.sessionStorage=storage();
-  assert.equal(mount().submit.lastChild.textContent,'Preview dream');
+  assert.equal(mount().submit.lastChild.textContent,'Interpret dream');
   const checking=mount('b');
   checking.consent.render('Check status');
   assert.equal(checking.notice.hidden,true);
@@ -408,12 +408,12 @@ for(const zh of [false,true]){
   }
 }
 
-for(const mode of ['first','preview','member']){
+for(const mode of ['guest','guest-zh','first','preview','member']){
 test('One click sends exactly one request for '+mode+' and never publishes a dream',async t=>{
-  const preview=mode==='preview',member=mode==='member';
-  const {controls,field,submit,map,posts,destinations}=editorFixture(t);
+  const preview=mode==='preview',member=mode==='member',guest=mode.startsWith('guest'),zh=mode==='guest-zh';
+  const {controls,field,submit,map,posts,destinations}=editorFixture(t,zh);
   await connectEditor({id:'home',query:new URLSearchParams(),url:id=>'/'+id,go:id=>destinations.push(id),
-    state:{mode:'production',account:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
+    state:{mode:'production',account:guest?null:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
       characterLimit:2000,previewAvailable:preview}});
   assert.equal(submit.lastChild.textContent,'Interpret dream');
   assert.equal(field.form.replacement,undefined);
@@ -422,7 +422,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   await click();
   assert.equal(posts.length,0);
   assert.equal(localStorage.getItem('dreamintegration.aiConsent.v2.reader'),null);
-  field.value='A train crossing a bridge.';field.input();
+  field.value=zh?'我梦见火车开过一座桥。':'A train crossing a bridge.';field.input();
   assert.equal(map.checked,false);
   if(preview){map.checked=true;map.change();}
   assert.equal(posts.length,0);
@@ -440,8 +440,8 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   assert.equal(posts[0].path,'/api/interpretations');
   assert.equal(posts[0].method,'POST');
   assert.equal(posts[0].body.preview,preview);
-  assert.equal(posts[0].body.keepReading,member?undefined:true);
-  assert.equal(posts[0].body.consentAccount,'reader');
+  assert.equal(posts[0].body.keepReading,member||guest?undefined:true);
+  assert.equal(posts[0].body.consentAccount,guest?null:'reader');
   assert.equal(posts[0].body.consent,true);
   assert.equal(sessionStorage.getItem('dreamintegration.mapShareReading'),preview?'local-reading':null);
   assert.deepEqual(destinations,['result']);

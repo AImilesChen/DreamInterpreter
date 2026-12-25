@@ -63,7 +63,7 @@ export function artPage(){
       <h2>How to turn a dream into a picture</h2>
       <ol>
         <li><strong>Describe the moment</strong><p>Start with a place, an action and a feeling. A few words about a paper boat at dusk can tell us more about the scene than a long list of objects.</p></li>
-        <li><strong>Open your reading</strong><p>Sign in for your first full interpretation, then choose Create Dream Art. You can also start from a saved reading in your <a href="/account?view=journal">private journal</a>.</p></li>
+        <li><strong>Open your reading</strong><p>Read your first interpretation for free, then sign in to save it and choose Create Dream Art. You can also start from a saved reading in your <a href="/account?view=journal">private journal</a>.</p></li>
         <li><strong>Keep it or share it</strong><p>Download the image or leave it in <a href="/dream-art?tab=mine">My artwork</a>. If you decide to share, review the picture and choose which details other people can see.</p></li>
       </ol>
       <h2>How the dream shapes the style</h2>
@@ -71,7 +71,7 @@ export function artPage(){
       <p>Small details matter too. Translucent watercolor can bring out the veins of a flower. A house suspended in the sky might appear in surreal 3D, while an underwater scene might use beams of light to suggest depth. The gallery above features editorial illustrations. Your own image can look quite different.</p>
     </div>
     <div class="studio-faq"><h2>Frequently asked questions</h2>
-      <details><summary>Can I make dream art for free?</summary><p>Yes. You can read a preview first. Sign in with Google for your first full reading and one free image. No card is required.</p></details>
+      <details><summary>Can I make dream art for free?</summary><p>Yes. Your first full reading is free without signing in. Sign in with Google to save it or create your first image for free.</p></details>
       <details><summary>Can AI recreate my dream exactly?</summary><p>The AI draws from your description. It may imagine details you left out, like the shape of a window or the light outside. If a detail matters to you, include it when you write the dream.</p></details>
       <details><summary>Do I need to write an image prompt?</summary><p>No. Write the dream in your own words. The generator uses that description to guide the scene and style. You don’t need a separate prompt or a list of art terms.</p></details>
       <details><summary>Can I illustrate a nightmare?</summary><p>Often, yes. A dark corridor or a shadow outside a door can suggest fear without showing graphic details. Some scenes may be simplified or unavailable.</p></details>

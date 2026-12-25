@@ -33,6 +33,7 @@ async function rateCheck(db,request,env,url,local) {
   const allowed = await db.exec(`INSERT INTO rate_windows VALUES (?,?,1) ON CONFLICT(key,window_start)
     DO UPDATE SET count=count+1 WHERE count<?`,digest,window,limit);
   assert(allowed,429,'rate_limited','Too many requests. Try again shortly.');
+  return digest;
 }
 
 export async function handleApi(request,env,ctx) {
@@ -45,13 +46,13 @@ export async function handleApi(request,env,ctx) {
     }
     assert(local || origin.startsWith('https://'),503,'https_required','The preview origin must use HTTPS.');
     const db=connectD1(env.DB);
-    await rateCheck(db,request,env,url,local);
+    const rateKey=await rateCheck(db,request,env,url,local);
     const production=env.DREAM_MODE==='production';
     const google=production ? googleProvider(env,origin) : null;
     const stripe=production && env.DREAM_CHECKOUT_ENABLED!=='1'?null:
       stripeAdapter({...env,DREAM_INTEGRATION_ORIGIN:origin},{worker:true,live:production});
     const staffEmails=new Set((production?'':env.DREAM_STAFF_TEST_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
-    const options={local,production,google,stripe,staffEmails,sendLogin:local||production?null:cloudflareMailer(env,origin)};
+    const options={local,production,google,stripe,staffEmails,rateKey,sendLogin:local||production?null:cloudflareMailer(env,origin)};
     if (!local) options.model=production?deepSeekModel(env):openAiModel(env);
     if (production) options.dailyLimit=Number(env.DREAM_AI_DAILY_LIMIT||100);
     if (production && env.DREAM_ART_ENABLED==='1') {

@@ -81,7 +81,7 @@ export async function connectGoogle({state,go,query,url}) {
   const button=select('#google-login'), status=select('#login-status');
   if(intent==='interpret'){
     main.querySelector('h1').textContent='Sign in for your AI reading';
-    main.querySelector('.lead').textContent='Your draft stays in this tab. Sign in to check your free reading or continue with your membership.';
+    main.querySelector('.lead').textContent='Your draft stays in this tab. Sign in to preview your next reading or continue with your membership.';
   }
   if (saving||returning) {
     main.querySelector('h1').textContent=returning?(checkout?'Sign in to continue to Stripe':'Sign in to return to your reading'):intent==='share'?'Sign in to preview your share':'Sign in to save';

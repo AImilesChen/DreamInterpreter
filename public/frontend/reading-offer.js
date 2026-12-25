@@ -1,6 +1,6 @@
 import {isChinese,readingParagraphs,reportBody} from './deep-reading.js';
 import {element as el,link,note} from './dom.js';
-import {api,resource,tab,startGoogle} from './integration-api.js';
+import {api,resource,tab} from './integration-api.js';
 import {openCheckout,trialNotice} from './stripe-billing.js';
 import {originalCard,recentHistory,rememberReading} from './reading-history.js';
 import {consentChoice} from './reading-consent.js';
@@ -147,32 +147,6 @@ export async function previewReading(main,context,token,item){
   readingParagraphs(symbols,result.symbols);
   text.append(symbols);
   main.replaceChildren(text);
-  if(!state.account){
-    const panel=el('section',null,'first-reading-gate');
-    const button=el('button',null,'reading-google');
-    button.type='button';
-    const image=el('img');
-    image.src='/google-signin.png';image.alt='Sign in with Google';
-    image.width=234;image.height=52;
-    button.append(image);
-    panel.append(el('h2',zh?'查看完整解读':'Read the rest of your dream'),
-      el('p',zh?'登录即可免费查看首次完整解读，并生成第一张梦境画作，无需银行卡。':'Sign in to finish your first reading and create your first dream illustration for free. No card required.'));
-    if(state.services.google){
-      panel.append(button);
-      button.addEventListener('click',async()=>{
-        if(button.disabled)return;
-        button.disabled=true;
-        tab.put('afterLogin','reading');tab.put('returnReading',token);
-        tab.drop('offerCheckout');tab.drop('journalSave');
-        try{await startGoogle();}
-        catch{button.disabled=false;note(panel,'Google sign-in could not open. Please try again.','bad');}
-      });
-    }else panel.append(el('p','Google sign-in is temporarily unavailable. Please try again later.'));
-    panel.append(el('small','Your dream stays private. Signing in links this reading to your account. ', 'gate-hint'));
-    panel.lastChild.append(link('/privacy-policy','Privacy'));
-    main.append(panel);
-    return;
-  }
   if(state.allowance.unlimited&&state.account){
     const choice=consentChoice(state.account);
     const button=el('button',null,'button gold');
