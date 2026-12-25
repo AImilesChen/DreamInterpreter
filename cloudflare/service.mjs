@@ -266,7 +266,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       const failure = error instanceof ApiError && /^(provider_http_[1-5]\d\d|model_(invalid|incomplete|unavailable))$/.test(error.code)
         ? error.code : ['TimeoutError','AbortError','SyntaxError','TypeError','ReferenceError'].includes(error?.name) ? error.name : 'unknown';
       const field=failure==='model_invalid' && ['json','title','summary','chapters','heading','reading','connection','symbols',
-        'meaning','evidence','recent','situations','needs','clues','overlooked','answers',
+        'language','meaning','evidence','recent','situations','needs','clues','overlooked','answers',
         'emotion','perspectives','life','takeaway','questions','total'].includes(error.reportField)?error.reportField:undefined;
       await db.exec("UPDATE interpretations SET status='failed',usage=? WHERE id=? AND status='processing'",JSON.stringify({failure,field}),id);
       return resultView(await db.one('SELECT * FROM interpretations WHERE id=?',id));

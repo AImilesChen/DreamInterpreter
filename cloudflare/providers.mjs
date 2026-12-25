@@ -46,7 +46,7 @@ export function deepSeekModel(env, fetcher = fetch) {
     // Conservative estimate at the published Flash peak rates on 2026-12-15.
     const estimatedPeakUsd=((inputTokens-cached)*0.30+cached*0.006+outputTokens*1.20)/1e6;
     return {model:output.model||env.DREAM_AI_MODEL,usage:{inputTokens,outputTokens,cached,estimatedPeakUsd},
-      result:preview?parsePreview(choice.message.content):parseReading(choice.message.content,dream,plan.matches,opening)};
+      result:preview?parsePreview(choice.message.content,dream):parseReading(choice.message.content,dream,plan.matches,opening)};
   };
 }
 

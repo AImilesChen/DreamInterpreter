@@ -11,6 +11,10 @@ for (const [scenario,zh,en] of samples) {
       const full=readingPlan(dream),preview=previewPlan(dream);
       for(const {prompt} of [full,preview]){
         assert.match(prompt,/recent waking life/);
+        if(dream===en){
+          assert.doesNotMatch(prompt,/\p{Script=Han}/u);
+          assert.match(prompt,/English only/);
+        }else assert.match(prompt,/严禁颠倒前后/);
         assert.match(prompt,/meaning: directly answer/);
         assert.match(prompt,/unstated reaction is unknown/);
         assert.match(prompt,/Respect delight/);
@@ -91,4 +95,18 @@ test('Older symbol previews keep their wording and their place among clues on up
   assert.equal(report.title,old.title);
   assert.ok(text.indexOf(old.symbols)>text.indexOf(station.needs));
   assert.equal(text.split(old.symbols).length,2);
+});
+
+test('Wrong-language generations cannot consume an English or Chinese reading',()=>{
+  for(const [dream,wrong] of [[samples[4][2],station],[samples.at(-1)[1],flight]]){
+    assert.throws(()=>parsePreview(JSON.stringify(wrong),dream),{reportField:'language'});
+    assert.throws(()=>parseReading(JSON.stringify(wrong),dream,[]),{reportField:'language'});
+  }
+});
+
+test('A mixed-language saved opening cannot block a valid continuation',()=>{
+  const dream=samples[4][2],opening=parsePreview(JSON.stringify({...flight,hook:'旧开头。'}));
+  const report=parseReading(JSON.stringify(flight),dream,[],opening);
+  assert.equal(report.summary,opening.summary);
+  assert.throws(()=>parseReading(JSON.stringify({...flight,needs:'错误语言'}),dream,[],opening),{reportField:'language'});
 });
