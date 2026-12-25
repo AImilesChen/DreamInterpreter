@@ -60,6 +60,12 @@ dialog.share-dialog .map-preview h2{font-size:24px;margin:0 0 16px}
 dialog.share-dialog .map-preview textarea{height:clamp(96px,18vh,154px)}
 dialog.share-dialog .map-preview p{font-size:14px;line-height:1.45;margin:2px 0}
 dialog.share-dialog .map-preview .row{justify-content:flex-end}
+dialog.share-dialog .map-preview .art-check{margin:2px 0}
+.shared-reading-preview{max-height:30dvh;overflow:auto;overflow-wrap:anywhere;background:#091727;border:1px solid #49637d;border-radius:12px;padding:14px;margin:4px 0 14px;font-size:16px}
+.gallery-main .owner-reading:not(:empty){margin-top:32px;overflow-wrap:anywhere}
+.gallery-main .owner-label{font-size:15px;color:var(--moon);font-weight:700}
+.gallery-main .art-story,.share-dialog .art-text{overflow-wrap:anywhere}
+.gallery-main .art-story .row{flex-wrap:wrap}
 dialog.share-dialog .art-share+article{margin-top:16px}
 dialog.share-dialog .row{margin-top:14px}
 @media(max-width:810px){

@@ -28,7 +28,7 @@ function accountId(identity) {
 
 export function createD1Service(db, {local = false, model = local ? sampleInterpretation : null,artists,artDailyLimit,waitUntil,
   sendLogin, stripe, google, production=false, rateKey, dailyLimit=100, staffEmails = new Set(), reviewerEmail, mapEnabled=true, now = Date.now} = {}) {
-  const gallery=artists?createGallery(db,{now,reviewerEmail,production,mapEnabled}):null;
+  const gallery=artists?createGallery(db,{now,reviewerEmail,production,mapEnabled,digest}):null;
   const map=gallery&&mapEnabled?createDreamMap(db,{now,waitUntil}):null;
   const art=artists?createArt(db,{artists,artDailyLimit,waitUntil,now,production}):null;
   async function identify(visitorId, token) {

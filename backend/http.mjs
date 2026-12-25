@@ -51,7 +51,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if (method === 'POST' || method === 'PATCH') {
         assert(/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || ''),
           415, 'unsupported_media_type', 'Send a JSON request.');
-        try {body = JSON.parse(await readBody(request, 16_000));}
+        try {body = JSON.parse(await readBody(request, parts[0]==='gallery' && parts.length<=2 ? 48_000 : 16_000));}
         catch (error) {
           if (error instanceof ApiError) throw error;
           throw new ApiError(400, 'invalid_json', 'The request is invalid.');

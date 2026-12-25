@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trialNotice} from '../public/frontend/stripe-billing.js';
+import {shareSection} from '../public/frontend/gallery.js';
 import {readingOffer} from '../public/frontend/reading-offer.js';
 import {readingSharing,sharingState} from '../public/frontend/reading-sharing.js';
 
@@ -26,6 +27,13 @@ test('Only published versions count as public, across both destinations',()=>{
   assert.equal(sharingState([map,{status:'pending',gallery:1}]),'map');
   assert.equal(sharingState([art]),'gallery');
   assert.equal(sharingState([map,art]),'both');
+});
+
+test('Shared dreams highlight the source tab, falling back to the actual publication',()=>{
+  assert.equal(shareSection({map:1,gallery:0},null),'map');
+  assert.equal(shareSection({map:0,gallery:1},'map'),'art');
+  assert.equal(shareSection({map:1,gallery:1},'map'),'map');
+  assert.equal(shareSection({map:1,gallery:1},null),'art');
 });
 
 function fixture(t,zh){

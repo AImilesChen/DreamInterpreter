@@ -108,6 +108,7 @@ if(live && settings.DREAM_ART_ENABLED==='1'){
     description:'Turn your dreams into AI art. Create your first dream image for free with Google sign-in, explore illustrated dreams and read what their symbols might mean.'};
   liveViews.push('art');
   $('main').html('<p role="status">Loading artwork…</p>').addClass('art-detail');
+  $('header [data-target=art]').removeClass('current').removeAttr('aria-current');
   screens.shared={theme:'inside',html:$('body').html()};
   visibility.shared={id:'shared',path:'/dreams',url:'/dreams',access:'public',seo:'noindex',title:'Shared Dream · Dream Interpreter'};
   liveViews.push('shared');

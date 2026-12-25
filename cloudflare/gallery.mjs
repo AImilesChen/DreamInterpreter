@@ -39,7 +39,7 @@ function permitted(v,list){
   assert(list.includes(v),400,'invalid_choice','Check the selected option.');
   return v;
 }
-export function createGallery(db,{now=Date.now,reviewerEmail='',production=false,mapEnabled=true}) {
+export function createGallery(db,{now=Date.now,reviewerEmail='',production=false,mapEnabled=true,digest}) {
   const canReview=i=>!!reviewerEmail && i.account?.email===reviewerEmail && (!production||i.account.id.startsWith('google-'));
   function reviewer(i) {
     owner(i);
@@ -80,8 +80,21 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
   function checkLocation(text){
     assert(screen(text,null)!=='Possible personal or contact details',400,'personal_details','Remove names, addresses and contact details before sharing on the map.');
   }
-  async function submit(i,body) {
-    const account=owner(i),id=crypto.randomUUID();
+  // Private lookup only. A map copy made from a preview has a deterministic
+  // journal key. Matching text alone is never proof of a link to a report.
+  async function source(account,entry){
+    const fields="id,quota_key LIKE 'preview:%' AS locked";
+    const ready="status='ready' AND output IS NOT NULL AND (expires_at IS NULL OR expires_at>?)";
+    const saved=await db.one(`SELECT ${fields} FROM interpretations WHERE account_id=? AND saved_entry_id=?
+      AND ${ready} ORDER BY created_at DESC,id DESC LIMIT 1`,account,entry,now());
+    if(saved || !digest || entry.length!==64)return saved;
+    const candidates=await db.all(`SELECT ${fields} FROM interpretations WHERE account_id=? AND ${ready}
+      AND dream=(SELECT description FROM journal WHERE id=? AND account_id=?)`,account,now(),entry,account);
+    for(const row of candidates)if(await digest(account+':journal:'+row.id)===entry)return row;
+    return null;
+  }
+  async function submit(i,body,revisionId) {
+    const account=owner(i),id=revisionId?key(revisionId):crypto.randomUUID();
     const requestKey=body.requestKey?key(body.requestKey):null;
     const map=body.map===true,gallery=body.gallery===true||(!map&&body.gallery===undefined);
     if(map)checkMap();
@@ -98,16 +111,31 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     found((!art||art.entry_id===entry)&&await db.one('SELECT id FROM journal WHERE id=? AND account_id=?',entry,account));
     assert(Number.isSafeInteger(body.version),400,'entry_changed','Reopen this dream before sharing.');
     if(reading){
-      const latest=await db.one(`SELECT output FROM interpretations WHERE account_id=? AND saved_entry_id=? AND status='ready'
-        AND output IS NOT NULL AND quota_key NOT LIKE 'preview:%' ORDER BY created_at DESC,id DESC LIMIT 1`,account,entry);
-      const r=JSON.parse(latest?.output||'{}');
-      assert(reading===readingText(r).trim(),409,'entry_changed','Reopen the latest reading.');
+      const current=await source(account,entry);
+      assert(current && !current.locked,409,'entry_changed','Reopen the latest reading.');
+      const latest=await db.one(`SELECT output FROM interpretations WHERE id=? AND account_id=? AND status='ready'
+        AND output IS NOT NULL AND quota_key NOT LIKE 'preview:%' AND (expires_at IS NULL OR expires_at>?)`,current.id,account,now());
+      assert(latest && reading===readingText(JSON.parse(latest.output)).trim(),409,'entry_changed','Reopen the latest reading.');
     }
     const text=[title,story,reading].join('\n');
     if(map)checkLocation(text);
     const held=await db.one('SELECT 1 FROM gallery_holds WHERE art_id=? UNION ALL SELECT 1 FROM map_history WHERE entry_id=? AND held=1',art?.id??null,entry);
     const reason=held?'Previously flagged dream':screen(text,art?art.model:null);
     const status=reason?'pending':'published',time=now();
+    if(revisionId){
+      // Keep the public URL, likes, reports and first map date. Only revise
+      // a currently published map post, using the exact version reviewed.
+      assert(map && story && Number.isSafeInteger(body.revision),400,'invalid_choice','Check your sharing settings.');
+      const changed=await db.exec(`UPDATE OR IGNORE shared_posts SET title=?,story=?,reading=?,country=?,art_id=?,
+        in_gallery=?,gallery_country=?,submitted_at=max(?,submitted_at+1),map_consent_at=?,status=?,review_reason=?,reviewed_at=?,
+        published_at=CASE WHEN ?='pending' THEN NULL ELSE published_at END
+        WHERE id=? AND entry_id=? AND account_id=? AND status='published' AND on_map=1 AND submitted_at=?
+        AND EXISTS(SELECT 1 FROM journal WHERE id=? AND account_id=? AND updated_at=?)`,
+        title,story,reading,country,art?.id??null,+gallery,Number(gallery&&body.shareCountry===true),
+        time,time,status,reason,reason?null:time,status,id,entry,account,body.revision,entry,account,body.version);
+      assert(changed,409,'cannot_share','This dream changed or already has a submission. Reopen sharing settings.');
+      return {id,status};
+    }
     const result=await db.exec(`INSERT OR IGNORE INTO shared_posts
       (id,art_id,entry_id,account_id,title,story,reading,country,symbols,themes,consent,submitted_at,status,review_reason,reviewed_at,published_at,in_gallery,on_map,gallery_country,map_consent_at,request_key)
       SELECT ?,?,id,account_id,?,?,?,?,?,?,'public-preview-v2',?,?,?,?,?,?,?,?,?,? FROM journal WHERE id=? AND account_id=? AND updated_at=?`,
@@ -123,11 +151,12 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
   async function settings(i,entry){
     const account=owner(i);
     found(await db.one('SELECT id FROM journal WHERE id=? AND account_id=?',key(entry),account));
-    const items=await db.all(`SELECT id,title,story,reading,country,symbols,themes,status,art_id AS artId,
+    const items=await db.all(`SELECT id,title,story,reading,country,symbols,themes,status,art_id AS artId,submitted_at AS revision,
       in_gallery AS gallery,on_map AS map,gallery_country AS galleryCountry FROM shared_posts WHERE entry_id=? AND account_id=?`,entry,account);
-    return {items:items.map(r=>({...r,symbols:JSON.parse(r.symbols),themes:JSON.parse(r.themes)}))};
+    return {source:await source(account,entry),items:items.map(r=>({...r,symbols:JSON.parse(r.symbols),themes:JSON.parse(r.themes)}))};
   }
   async function extend(i,id,body){
+    if(body.revision!==undefined)return submit(i,body,id);
     const account=owner(i),dest=permitted(body.destination,['map','gallery']);
     assert(body.consent===true,400,'consent_required','Confirm your preview first.');
     const post=found(await db.one('SELECT * FROM shared_posts WHERE id=? AND account_id=?',key(id),account));
@@ -139,8 +168,8 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
       assert(!post.gallery_country||body.country===post.country,409,'country_changed','Check the country in your preview.');
     }else assert(post.art_id,400,'image_required','Choose an artwork first.');
     const changed=map
-      ?await db.exec("UPDATE OR IGNORE shared_posts SET on_map=1,country=?,map_consent_at=?,consent='public-preview-v2' WHERE id=? AND account_id=? AND on_map=0",body.country,now(),id,account)
-      :await db.exec('UPDATE shared_posts SET in_gallery=1,gallery_country=? WHERE id=? AND account_id=? AND in_gallery=0',Number(body.shareCountry===true),id,account);
+      ?await db.exec("UPDATE OR IGNORE shared_posts SET on_map=1,submitted_at=submitted_at+1,country=?,map_consent_at=?,consent='public-preview-v2' WHERE id=? AND account_id=? AND on_map=0",body.country,now(),id,account)
+      :await db.exec('UPDATE shared_posts SET in_gallery=1,submitted_at=submitted_at+1,gallery_country=? WHERE id=? AND account_id=? AND in_gallery=0',Number(body.shareCountry===true),id,account);
     assert(changed,409,'cannot_share','Check the current destinations in sharing settings.');
     return {id,status:post.status};
   }
@@ -154,7 +183,7 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
       const update=map?'on_map=0,map_consent_at=NULL,country=CASE WHEN gallery_country THEN country END':'in_gallery=0,gallery_country=0';
       const changes=await db.batch([
         ['DELETE FROM shared_posts WHERE id=? AND account_id=? AND '+column+'=1 AND in_gallery+on_map=1',id,account],
-        ['UPDATE shared_posts SET '+update+' WHERE id=? AND account_id=? AND in_gallery=1 AND on_map=1',id,account]
+        ['UPDATE shared_posts SET submitted_at=submitted_at+1,'+update+' WHERE id=? AND account_id=? AND in_gallery=1 AND on_map=1',id,account]
       ]);
       found(changes.some(r=>r.meta.changes));
     }
@@ -164,6 +193,10 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     const row=found(await db.one(`SELECT `+fields+`,p.story,p.reading,p.symbols,p.themes,p.gallery_country AS galleryCountry,p.on_map AS map,p.in_gallery AS gallery,p.art_id IS NOT NULL AS hasArt,
       EXISTS(SELECT 1 FROM shared_likes WHERE post_id=p.id AND account_id=?) AS liked
       FROM shared_posts p WHERE p.id=? AND p.status='published' AND (p.in_gallery=1 OR ?=1)`,i.account?.id||null,key(id),+mapEnabled));
+    if(i.account){
+      const own=await db.one("SELECT entry_id FROM shared_posts WHERE id=? AND account_id=? AND status='published'",id,i.account.id);
+      if(own)row.owner={entryId:own.entry_id,reading:await source(i.account.id,own.entry_id)};
+    }
     if(!mapEnabled&&row.map){row.map=0;if(!row.galleryCountry)row.country=null;}
     return {...row,themes:JSON.parse(row.themes),symbols:JSON.parse(row.symbols),liked:!!row.liked};
   }

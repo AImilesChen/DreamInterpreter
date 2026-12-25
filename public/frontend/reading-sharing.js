@@ -38,8 +38,8 @@ export function readingSharing(result,save,accountId){
     pending:t('正在审核，暂未公开','Under review · Not public yet'),
     hidden:t('分享已隐藏','Sharing hidden'),
     map:t('已公开到梦境地图','Public on Dream Map'),
-    gallery:t('已公开到梦境画廊','Public in Dream Art'),
-    both:t('已公开到梦境地图和画廊','Public on Dream Map and Dream Art'),
+    gallery:t('已公开到梦境艺术','Public in Dream Art'),
+    both:t('已公开到梦境地图和梦境艺术','Public on Dream Map and Dream Art'),
     loading:t('正在确认分享状态…','Checking sharing status…'),
     error:t('暂时无法确认分享状态','Sharing status unavailable'),
   };

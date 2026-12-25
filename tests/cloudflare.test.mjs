@@ -9,6 +9,7 @@ import {deepSeekModel,openAiModel,cloudflareMailer} from '../cloudflare/provider
 import {agreementVersion,trialAgreement} from '../backend/policy.mjs';
 import {parsePreview} from '../cloudflare/deep-reading.mjs';
 import {station,flight} from './recent-samples.mjs';
+import {readingText} from '../public/frontend/reading-text.js';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {googleProvider} from '../cloudflare/google.mjs';
 import {makeHandler} from '../backend/http.mjs';
@@ -218,6 +219,59 @@ const mapQuery=(params='')=>new URLSearchParams(params);
 const storyPost=e=>({entryId:e.id,version:e.updatedAt,map:true,consent:true,title:'Silver lake',country:'CA',
   shareText:true,story:'A small boat.',symbols:['water'],themes:['Discovery']});
 
+for(const [locale,text] of [['zh','梦见月光下的小船。'],['en','A boat in the moonlight.']]){
+  test('Map owner reuses a private report and opts in to publishing the report and art '+locale,async t=>{
+    let calls=0;
+    const {service:s,guest,login}=setup(t,{artists:{free:async()=>fakeJpeg},
+      model:async dream=>{calls++;return sampleInterpretation(dream);}});
+    const a=(await login(await guest())).identity,b=(await login(await guest(),'other@example.test')).identity;
+    const anon=await guest(),g=s.gallery;
+    const result=await s.interpret(a,{...dream(),dream:text,consent:true});
+    const e=await s.saveResult(a,result.id);
+    const art=await s.art.start(a,draw(e));
+    const body={...storyPost(e),story:text,title:locale==='zh'?'月光':'Moonlight'};
+    const {id}=await g.submit(a,body);
+    await g.like(b,id,true);
+    const owner=await g.detail(a,id);
+    assert.equal(owner.owner.entryId,e.id);
+    assert.equal(owner.owner.reading.id,result.id);
+    assert.equal(owner.owner.reading.locked,0);
+    const expected=readingText((await s.getResult(a,result.id)).result).trim();
+    for(const reader of [b,anon]){
+      const p=await g.detail(reader,id);
+      assert.equal(p.owner,undefined);
+      assert.equal(p.reading,null);
+      assert.equal(p.hasArt,0);
+      assert.equal(JSON.stringify(p).includes(result.id),false);
+    }
+    const revision=async()=> (await g.settings(a,e.id)).items[0].revision;
+    const opt={...body,revision:await revision(),shareReading:true,reading:expected,artId:art.id,artwork:true,gallery:true};
+    await assert.rejects(g.extend(b,id,opt),{status:404});
+    await assert.rejects(g.extend(a,id,{...opt,consent:false}),{code:'consent_required'});
+    await assert.rejects(g.extend(a,id,{...opt,artwork:false}),{code:'consent_required'});
+    await assert.rejects(g.extend(a,id,{...opt,reading:expected+' private note'}),{code:'entry_changed'});
+    await assert.rejects(g.extend(a,id,{...opt,version:e.updatedAt-1}),{code:'cannot_share'});
+    assert.equal((await g.detail(anon,id)).reading,null);
+    assert.deepEqual(await g.extend(a,id,opt),{id,status:'published'});
+    const visible=await g.detail(anon,id);
+    assert.equal(visible.reading,expected);
+    assert.equal(visible.hasArt,1);
+    assert.equal(visible.likes,1);
+    assert.equal((await g.browse(mapQuery())).items[0].id,id);
+    assert.equal((await s.map.summary(mapQuery())).total,1);
+    await assert.rejects(g.extend(a,id,opt),{code:'cannot_share'});
+    await g.extend(a,id,{...body,revision:await revision()});
+    assert.equal((await g.detail(anon,id)).reading,null);
+    assert.equal((await g.browse(mapQuery())).items.length,0);
+    await assert.rejects(g.image(anon,id),{status:404});
+    const edit={...body,story:'A violent storm.',revision:await revision()};
+    assert.equal((await g.extend(a,id,edit)).status,'pending');
+    await assert.rejects(g.detail(anon,id),{status:404});
+    await assert.rejects(g.extend(a,id,{...body,revision:await revision()}),{code:'cannot_share'});
+    assert.equal(calls,1);
+  });
+}
+
 const proseLength=parts=>Array.from(parts.join('').replace(/\s/gu,'')).length;
 for(const [language,report,text] of [['zh',station,'我梦见在车站等末班车。'],['en',flight,'I dreamed I flew over a wall.']]){
   test('Only half the actual prose leaves the server until unlock: '+language,async t=>{
@@ -338,6 +392,12 @@ test('Half previews expose only opening fields and reconnect to the right public
   assert.equal((await service.map.preview(second.id)).title,'Morning');
   assert.equal(b.savedId,null);
   assert.equal(b.locked,true);
+  assert.equal((await service.gallery.detail(back,second.id)).owner.reading.id,next.id);
+  assert.equal((await service.gallery.settings(back,b.mapEntryId)).source.locked,1);
+  const {revision}= (await service.gallery.settings(back,b.mapEntryId)).items[0];
+  await assert.rejects(service.gallery.extend(back,second.id,{...storyPost(copy),revision,
+    shareReading:true,reading:readingText(view.result)}),{code:'entry_changed'});
+  assert.equal((await service.gallery.detail(await guest(),second.id)).reading,null);
 });
 
 test('Dream Map publishes a country-level snapshot, protects the journal and retains its first date',async t=>{
