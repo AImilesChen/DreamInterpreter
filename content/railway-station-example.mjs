@@ -4,8 +4,9 @@ export const railwayExamplePath = railwayStationPath + '#' + railwayExampleId;
 
 export const railwayExample = {
   zh: {
-    label: '查看等车梦的完整解读',
-    title: '梦见在火车站等车，站台一直变是什么意思？',
+    intro: '梦见火车站，可能和最近的一次转变有关。你在赶自己的车，还是在等人一起出发？同样是站在月台上，怕错过机会和担心落下一个人，牵挂的事情很不同。',
+    label: '梦境解读案例',
+    title: '梦见在火车站等车，站台号却一直在变',
     description: '梦见火车站、等不到车或找不到站台，可能和什么有关？阅读一个完整的等车梦案例，从站台变动、读不懂的车票和最后的放松感，看梦境如何联系现实。',
     hook: '车还没来，你反而松了一口气。最累的，可能是一直得准备出发。',
     originalLabel: '梦境原文',
@@ -41,7 +42,6 @@ export const railwayExample = {
         ]
       }
     ],
-    faqTitle: '这个梦的常见问题',
     questions: [
       ['梦见一直等不到火车，和错过火车一样吗？', '等不到车的画面更多围绕未知的等待。错过火车时，出发已经发生，你可以留意之后最难受的是错过同行的人、没能到达，还是得重新安排时间。'],
       ['最近刚坐过火车，也有必要解读吗？', '先考虑真实旅途给你留下的印象，比如临时更换站台。若醒来后最记得的是车站安静时的轻松，也可以留意最近还有什么场合让你体验过同样的变化。']
@@ -49,8 +49,9 @@ export const railwayExample = {
     cta: '解读我的梦'
   },
   en: {
-    label: 'Read the waiting-for-a-train example',
-    title: 'What does it mean to dream of waiting for a train that keeps changing platforms?',
+    intro: 'A railway station in a dream can reflect a change in your life. Were you rushing to catch your train or waiting for someone to join you? The same platform can hold a fear of missing an opportunity or a worry about leaving someone behind.',
+    label: 'Example dream reading',
+    title: 'Waiting for a train as the platform keeps changing',
     description: 'Explore railway station dreams and read a full example about waiting for a train, changing platforms, an unreadable ticket, and an unexpected feeling of relief.',
     hook: 'The train never comes, and you feel relieved. Being ready to leave may be the most exhausting part.',
     originalLabel: 'The dream',
@@ -86,7 +87,6 @@ export const railwayExample = {
         ]
       }
     ],
-    faqTitle: 'Common questions about this dream',
     questions: [
       ['Is waiting for a train the same as dreaming that you missed one?', 'Waiting centers on uncertainty about what will happen. If the train has already left, pay attention to what feels like the biggest loss. It could be missing someone on board, missing the destination, or having to rethink the timing.'],
       ['What if I recently took a train in real life?', 'Start with what stood out during the real journey, such as a last-minute platform change. If the relief at the end felt especially vivid, you might also recall a recent moment away from the station when you noticed a similar shift.']

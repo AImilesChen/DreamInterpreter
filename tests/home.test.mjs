@@ -658,11 +658,20 @@ test('The canonical railway station entries contain the full bilingual report at
     assert.equal(caseStudy.length,1);
     assert.equal(caseStudy.find('section').length,4);
     assert.equal(caseStudy.find('h4').length,3);
-    assert.equal(caseStudy.find('details').length,2);
+    assert.equal($('.railway-intro h1').length,1);
+    assert.equal($('.flight-hero,.reading-overview,.flight-links').length,0);
+    assert.equal($('.railway-intro').next().attr('id'),railwayExampleId);
+    assert.equal(caseStudy.find('.railway-example-original > img[srcset]').length,1);
+    assert.match(caseStudy.find('img').attr('alt'),locale==='zh'?/火车站/:/railway station/);
+    assert.equal(caseStudy.find('.railway-example-original').next().find('h3 + .reading-hook').length,1);
+    assert.equal($('.flight article a.button').length,1);
+    assert.equal(caseStudy.find('.report-body').next('a.button').length,1);
+    assert.equal($('#questions details').length,6);
+    assert.equal($('#questions details summary svg').length,6);
     assert.equal(caseStudy.find('a').attr('href'),locale==='zh'?'/zh#interpret':'/#interpret');
-    assert.match(caseStudy.find('h2').text(),locale==='zh'?/火车站等车/:/waiting for a train/);
+    assert.match(caseStudy.find('h2').text(),locale==='zh'?/火车站等车/:/waiting for a train/i);
     assert.ok(caseStudy.find('.report-body p').last().text().length>70);
-    assert.equal($('.flight-links a[href="#'+railwayExampleId+'"]').length,1);
+    assert.equal(caseStudy.next().attr('id'),'scenes');
     assert.equal($('#scenes').length,1);
   }
 });
