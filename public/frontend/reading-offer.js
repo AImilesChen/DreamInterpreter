@@ -1,7 +1,7 @@
 import {isChinese,readingParagraphs,reportBody} from './deep-reading.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource,tab,startGoogle} from './integration-api.js';
-import {openCheckout} from './stripe-billing.js';
+import {openCheckout,trialNotice} from './stripe-billing.js';
 import {originalCard,recentHistory,rememberReading} from './reading-history.js';
 import {consentChoice} from './reading-consent.js';
 import {pageLocale} from './locale.js';
@@ -31,13 +31,13 @@ export function readingOffer(context,token,art=false){
     if(zh){
       submit.textContent=!state.account?'登录并继续':trial?'开始 '+trialDays+' 天免费试用':'前往 Stripe';
       terms.textContent=trial
-        ? (state.account?'今天支付 US$0。':'仅限首次订阅年付。')+'试用 '+trialDays+' 天后按 '+usd(amount)+'/年续订，含税。在试用结束前到「个人中心 → 账单管理」取消即可免于扣款。'
+        ? (state.account?'今天支付 US$0。':'首次年付今天支付 US$0。')+trialNotice(annual,true)
         : '含税价格 '+usd(amount)+(plan==='annual'?'/年':'/月')+'，到期自动续订。可在续订前到个人中心取消。';
       return;
     }
     submit.textContent=!state.account?'Sign in & continue':trial?'Start '+trialDays+'-day free trial':'Continue to Stripe';
     terms.textContent=trial
-      ? (state.account?'US$0 today. ':'First annual membership only. ')+'After '+trialDays+' days, renews at '+usd(amount)+'/year incl. tax. Cancel in Account → Billing before the trial ends to pay nothing.'
+      ? (state.account?'US$0 today. ':'First annual membership only · US$0 today. ')+trialNotice(annual,false)
       : 'Auto-renews at '+usd(amount)+(plan==='annual'?' per year':' per month')+', tax included. Cancel in Account before renewal.';
   }
   const selected=tab.get('offerPlan')==='monthly'?'monthly':'annual';

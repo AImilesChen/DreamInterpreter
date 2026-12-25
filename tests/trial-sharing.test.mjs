@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {trialNotice} from '../public/frontend/stripe-billing.js';
+import {readingOffer} from '../public/frontend/reading-offer.js';
+import {readingSharing,sharingState} from '../public/frontend/reading-sharing.js';
+
+const annual={trialDays:7,amount:3999},monthly={amount:499};
+test('Annual estimates distinguish the suggested cancellation date from the first charge',()=>{
+  const start=new Date(2026,11,25,12).getTime();
+  for(const [zh,charge,cancel] of [[true,'2027年1月1日','2026年12月31日'],[false,'Jan 1, 2027','Dec 31, 2026']]){
+    const copy=trialNotice(annual,zh,start);
+    assert.ok(copy.includes(charge)&&copy.includes(cancel)&&copy.includes('US$39.99'));
+    assert.match(copy,zh?/预计.*建议/:/expected.*recommend/);
+    assert.equal(trialNotice(monthly,zh,start),'');
+    assert.equal(trialNotice({amount:3999},zh,start),'');
+  }
+  assert.match(trialNotice(annual,true,new Date(2028,1,23,12).getTime()),/3月1日.*2月29日/);
+});
+
+test('Only published versions count as public, across both destinations',()=>{
+  const map={status:'published',map:1},art={status:'published',gallery:1};
+  assert.equal(sharingState([]),'private');
+  assert.equal(sharingState([{status:'hidden',map:1}]),'hidden');
+  assert.equal(sharingState([{status:'pending',gallery:1}]),'pending');
+  assert.equal(sharingState([map,{status:'pending',gallery:1}]),'map');
+  assert.equal(sharingState([art]),'gallery');
+  assert.equal(sharingState([map,art]),'both');
+});
+
+function fixture(t,zh){
+  function node(tag){
+    return {tag,children:[],attrs:{},listeners:{},
+      setAttribute(k,v){this.attrs[k]=v;},
+      append(...items){this.children.push(...items);},
+      addEventListener(k,fn){this.listeners[k]=fn;},
+      get firstChild(){return this.children[0]||{textContent:this.textContent};},
+      all(){return [this,...this.children.flatMap(n=>n.all?.()||[])];},
+    };
+  }
+  const calls=[];
+  const mock=async(path,options)=>{
+    calls.push([path,options.method]);
+    return Response.json({items:[{status:'published',map:true}]});
+  };
+  for(const [k,v] of Object.entries({document:{createElement:node,documentElement:{lang:zh?'zh-Hans':'en'},querySelector:()=>null},
+    sessionStorage:{getItem:()=>null,setItem(){}},fetch:mock})){
+    const previous=Object.getOwnPropertyDescriptor(globalThis,k);
+    Object.defineProperty(globalThis,k,{value:v,configurable:true});
+    t.after(()=>{if(previous)Object.defineProperty(globalThis,k,previous);else delete globalThis[k];});
+  }
+  return calls;
+}
+for(const zh of [true,false]){
+  test('Switching to monthly clears annual trial dates and ineligible accounts see no trial '+zh,t=>{
+    fixture(t,zh);
+    function offer(year){
+      return readingOffer({state:{account:{id:'reader'},plans:{annual:year,monthly}}},'dream').all();
+    }
+    const nodes=offer(annual),terms=nodes.find(n=>n.className==='offer-terms');
+    const expected=zh?/预计.*建议/:/expected.*recommend/;
+    assert.match(terms.textContent,expected);
+    nodes.find(n=>n.value==='monthly').listeners.change();
+    assert.doesNotMatch(terms.textContent,expected);
+    assert.match(terms.textContent,/US\$4\.99/);
+    nodes.find(n=>n.value==='annual').listeners.change();
+    assert.match(terms.textContent,expected);
+    assert.doesNotMatch(offer({amount:3999}).find(n=>n.className==='offer-terms').textContent,expected);
+  });
+  test('Opening a full report reads sharing state only, with pending, failure and retry states '+zh,async t=>{
+    const calls=fixture(t,zh);
+    const {panel,update}=readingSharing({savedId:'dream'},()=>assert.fail('unexpected save'));
+    const toggle=panel.all().find(n=>n.attrs.role==='switch');
+    const status=panel.all().find(n=>n.attrs.role==='status');
+    assert.equal(toggle.hidden,true);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(toggle.attrs['aria-checked'],'true');
+    assert.equal(toggle.attrs['aria-label'],zh?'公开分享':'Public sharing');
+    update([{status:'pending',map:true}]);
+    assert.equal(toggle.attrs['aria-checked'],'false');
+    assert.match(status.textContent,zh?/审核/:/review/);
+    update(null);
+    assert.equal(toggle.hidden,true);
+    await panel.all().find(n=>n.className==='text-action').listeners.click();
+    assert.equal(toggle.attrs['aria-checked'],'true');
+    assert.equal(toggle.hidden,false);
+    update([]);
+    assert.equal(toggle.attrs['aria-checked'],'false');
+    assert.deepEqual(calls,Array(2).fill(['/api/gallery/sharing?entry=dream','GET']));
+  });
+}

@@ -4,7 +4,8 @@ import {element, note, select, link} from './dom.js';
 import {loadDictionary} from './dictionary.js';
 import {makeMatcher,dictionaryPath,chineseMentions} from './symbol-search.js';
 import {attachReflections} from './reflections.js';
-import {showEntrySharing,showMapDraftSharing,showSharing,sharingButton} from './gallery.js';
+import {showMapDraftSharing,showSharing} from './gallery.js';
+import {readingSharing} from './reading-sharing.js';
 import {previewReading,readingOffer,returnToReading,showPreviousReadings} from './reading-offer.js';
 import {originalCard} from './reading-history.js';
 import {api, resource, tab} from './integration-api.js';
@@ -523,8 +524,11 @@ export async function connectResult({id, state, go, url, query}) {
   const content=element('div',null,'reading-copy');
   const layout=element('div',null,'reading-layout');
   const intro=main.querySelector('.lead');
+  let sharing;
   function markSaved(id){
+    const changed=result.savedId!==id;
     result.savedId=id;
+    if(changed)void sharing?.refresh();
     main.querySelector('.dream-source')?.replaceWith(originalCard(result,{zh,url}));
     intro.textContent=t('已保存至私人日记。','Saved in your private journal.');
     const action=main.querySelector('.save-reading');
@@ -544,36 +548,13 @@ export async function connectResult({id, state, go, url, query}) {
         link('/#interpret',t('解读另一个梦','Interpret another dream')));
     }
     if(state.services.map){
-      const share=sharingButton(async()=>{
-        if(!result.savedId){
-          const entry=await api('interpretations/'+resource(token)+'/save','POST',{});
-          tab.drop('resultUntil');markSaved(entry.id);
-        }
-        share.textContent=t('分享设置','Sharing settings');
-        return result.savedId;
-      },result.savedId?t('分享设置','Sharing settings'):t('保存并打开分享设置','Save privately & open sharing'));
-      (footer||content).append(share);
-      if(nextIsMap){
-        const mapShare=element('button',result.savedId?'Share on Dream Map':'Save dream & share on Dream Map','button gold');
-        mapShare.type='button';
-        const startMapShare=async()=>{
-          if(mapShare.disabled)return;
-          mapShare.disabled=true;
-          try{
-            if(!result.savedId){
-              const saved=await api('interpretations/'+resource(token)+'/save','POST',{});
-              tab.drop('resultUntil');
-              markSaved(saved.id);
-              mapShare.textContent='Share on Dream Map';
-            }
-            await showEntrySharing(result.savedId,mapShare,undefined,'map');
-            tab.drop('mapShareReading');
-          }catch(error){note(footer||content,error.message,'bad');}
-          finally{mapShare.disabled=false;}
-        };
-        mapShare.addEventListener('click',startMapShare);
-        (footer||content).append(mapShare);
-      }
+      sharing=readingSharing(result,async()=>{
+        const entry=await api('interpretations/'+resource(token)+'/save','POST',{});
+        tab.drop('resultUntil');
+        markSaved(entry.id);
+      },nextIsMap);
+      notes.after(sharing.panel);
+      if(nextIsMap)tab.drop('mapShareReading');
     }
   }
   if (state.services.art && state.account) {
@@ -627,7 +608,7 @@ export async function connectResult({id, state, go, url, query}) {
         share.addEventListener('click',async()=>{
           if(share.disabled)return;
           share.disabled=true;
-          try{await showSharing(job.id,share);}
+          try{await showSharing(job.id,share,sharing?.update);}
           catch(error){note(area,error.message,'bad');}
           finally{share.disabled=false;}
         });

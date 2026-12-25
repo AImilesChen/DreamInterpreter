@@ -28,6 +28,21 @@
 .reading-google img{max-width:100%;height:auto;display:block}
 .gate-hint{display:block;font-size:14px;color:var(--secondary);margin:12px auto 0}
 .reflections{margin:30px 0;padding:24px 0;border-block:1px solid var(--rule)}
+.reading-copy>.reading-sharing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;margin:24px 0 32px;text-align:left}
+.reading-copy .reading-sharing h2{font-size:clamp(22px,2vw,26px);line-height:1.2;margin:0 0 8px}
+.reading-copy .reading-sharing p{margin:4px 0 0;font-size:15px;line-height:1.55;color:var(--secondary)}
+.reading-copy .reading-sharing [role=status]{color:var(--moon);font-weight:600;font-size:16px}
+.reading-sharing .slot-feedback{grid-column:1/-1}
+.reading-sharing .sharing-toggle{width:54px;height:44px;position:relative;cursor:pointer;border-radius:24px}
+.sharing-toggle::before,.sharing-toggle::after{content:"";position:absolute;border-radius:20px}
+.sharing-toggle::before{inset:7px 0;background:#29405b;border:1px solid #8ea9c7}
+.sharing-toggle::after{width:22px;height:22px;left:4px;top:11px;background:#eff5ff}
+.sharing-toggle[aria-checked=true]::before{background:var(--moon);border-color:var(--moon)}
+.sharing-toggle[aria-checked=true]::after{transform:translateX(24px);background:#12233a}
+.sharing-toggle:focus-visible{outline:2px solid var(--moon);outline-offset:4px}
+.reading-sharing [hidden]{display:none}
+.reading-sharing .text-action{min-height:44px;color:var(--moon);text-decoration:underline}
+@media(forced-colors:active){.sharing-toggle::after{forced-color-adjust:none;background:ButtonText!important}}
 .reflections h2{margin:0 0 6px;font-size:28px}
 .reflections .reflection-help{color:var(--secondary);font-size:16px;line-height:1.55;margin:0 0 16px}
 .reflections article{padding:16px 20px 6px;border-radius:16px;background:var(--surface);border:1px solid var(--rule);margin-bottom:16px}
@@ -54,7 +69,7 @@ dialog.share-dialog .row{margin-top:14px}
   .reading-layout.with-art{display:flex;flex-direction:column;gap:22px}
   .reading-layout .result-art{position:static;width:100%;order:2}
   .reading-layout .reading-copy{display:contents}
-  .reading-copy>:is(.row,.reading-topics,.reflections){order:3;width:100%}
+  .reading-copy>:is(.row,.reading-topics,.reflections,.reading-sharing){order:3;width:100%}
   .reading-layout .reading-copy>*{margin:0;max-width:100%}
   .reading-layout .reading-copy>h2{margin-bottom:-10px}
   .reading-layout .reading-copy .reflections h2{margin-bottom:8px}
