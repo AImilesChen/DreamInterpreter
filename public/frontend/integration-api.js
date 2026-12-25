@@ -17,7 +17,9 @@ export async function api(path, method = 'GET', data) {
   }
   const output = await response.json();
   if (!response.ok) {
-    const error = new Error(translate(output.message || 'This action is temporarily unavailable.'));
+    const fallback='This action is temporarily unavailable.';
+    const message=translate(output.message || fallback);
+    const error=new Error(pageLocale()==='zh' && !/\p{Script=Han}/u.test(message)?translate(fallback):message);
     error.code = output.code;
     error.status = response.status;
     throw error;

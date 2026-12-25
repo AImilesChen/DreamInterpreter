@@ -1915,3 +1915,34 @@ test('Canceling an annual trial keeps access only to the deadline and failed pay
   const repeat=await billing.start(identity,{...payload,trialDays:0,requestKey:crypto.randomUUID()});
   assert.equal(repeat.amount,3999);
 });
+
+for(const kind of ['guest','saved','edited']){
+  test('Only the matching private source can supply a scene to art generation, '+kind,async t=>{
+    const text='我梦见在车站等末班车。',scene='A lone traveler waits on a deserted station platform for the last train.';
+    let calls=0;
+    const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async()=>{
+      calls++;
+      const content=JSON.stringify({...station,visual:{quote:'车站等末班车',scene}});
+      return Response.json({choices:[{finish_reason:'stop',message:{content}}]});
+    });
+    const sent=[];
+    const {service,guest,login}=setup(t,{model,artists:{free:async(...args)=>{sent.push(args);return fakeJpeg;}}});
+    const visitor=await guest(),owner=kind==='guest'?visitor:(await login(visitor)).identity;
+    const result=await service.interpret(owner,{...dream(),consent:true,dream:text});
+    assert.equal(result.status,'ready');
+    for(const response of [result,await service.getResult(owner,result.id)]){
+      assert.ok(!JSON.stringify(response).includes(scene));
+      assert.ok(!Object.hasOwn(response.result,'_art'));
+    }
+    if(kind==='guest'){
+      await service.art.start(owner,{readingId:result.id,style:'auto',requestKey:crypto.randomUUID(),consent:true,tier:'free'});
+    }else{
+      let entry=await service.saveResult(owner,result.id);
+      if(kind==='edited')entry=await service.writeEntry(owner,entry.id,{updatedAt:entry.updatedAt,description:'我在水下看鱼。'});
+      await service.art.start(owner,draw(entry));
+    }
+    assert.equal(calls,1);
+    assert.equal(sent.length,1);
+    assert.equal(sent[0][2],kind==='edited'?null:scene);
+  });
+}

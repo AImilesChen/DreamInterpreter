@@ -173,11 +173,11 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     }
     field.readOnly=true;
     field.autocomplete='off';
-    const back=element('a','Back to this dream');
+    const back=element('a',translate('Back to this dream'));
     back.href=url('entry',{entry:entry.id});
     if(example)example.replaceWith(back);
     else belowEditor.append(back);
-    select('.notice').textContent='Your reading will be saved to this journal entry.';
+    select('.notice').textContent=translate('Your reading will be saved to this journal entry.');
   }
   const draft = entry?.description ?? tab.get('draft');
   if (draft !== null) field.value = draft;
@@ -189,8 +189,8 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     ? 'Local integration stores sample dreams in the test database. Use fictional text only. '
     : 'This preview sends submitted text to the configured AI provider. Use fictional text only. ';
   if (sampleOnly && disclosure) {
-    footer.parentNode.firstChild.textContent = 'AI readings are offline. Explore the train dream instead.';
-    disclosure.textContent = 'Your text stays in this tab. The example uses no credits. ';
+    footer.parentNode.firstChild.textContent = translate('AI readings are offline. Explore the train dream instead.');
+    disclosure.textContent = translate('Your text stays in this tab. The example uses no credits. ');
   }
   const liveHome=select('.home-hero');
   const mapChoice=liveHome && !entry && select('#share-on-map');
@@ -203,10 +203,10 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     });
   }
   if(liveHome && state.account){
-    if(state.allowance.unlimited && !entry)select('.notice').textContent='Unlimited dream readings with your membership.';
+    if(state.allowance.unlimited && !entry)select('.notice').textContent=translate('Unlimited dream readings with your membership.');
   }
   if (!liveHome && state.allowance.unlimited && !sampleOnly && select('.notice')?.firstChild?.nodeType === 3) {
-    select('.notice').firstChild.textContent = 'Unlimited dream readings with your membership.';
+    select('.notice').firstChild.textContent = translate('Unlimited dream readings with your membership.');
   }
   const hint = select('#hint');
   const count = element('span');
@@ -215,7 +215,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     count.textContent = consent ? field.value.length + ' / ' + state.characterLimit.toLocaleString('en-US')
       : ' · ' + field.value.length + ' / ' + state.characterLimit + ' characters';
     if (consent) count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+field.value.length+' / '+state.characterLimit+' 字符':field.value.length+' of '+state.characterLimit+' characters');
-    if (!consent && example) example.querySelector('span').textContent = field.value.trim() ? 'Read an example' : 'Try an example';
+    if (!consent && example) example.querySelector('span').textContent = field.value.trim() ? translate('Read an example') : translate('Try an example');
   }
   update();
   field.addEventListener('input', () => {
@@ -290,7 +290,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
   const saveOnSubmit=liveHome && state.mode==='production' && state.account && !entry && state.allowance.limit===1;
   const authorized = consent ? readingConsent(consent, form, state.account, preview,Boolean(saveOnSubmit)) : null;
   if(consent&&!entry&&state.account&&state.allowance.limit===1&&state.allowance.remaining){
-    select('.notice').textContent='Your first interpretation is free. No card required.';
+    select('.notice').textContent=translate('Your first interpretation is free. No card required.');
   }
   if(preview)select('.notice').replaceChildren();
   const resume=returning && fromLogin && Boolean(draft?.trim());
@@ -312,24 +312,24 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     field.readOnly = true;
     authorized.render();
     status.textContent = !state.services.ai ? 'AI readings are temporarily unavailable. You can still view the example.' :
-      state.previewId?'Your preview is ready. ':'Your free reading has been used. You can still explore the dictionary. ';
+      state.previewId?translate('Your preview is ready. '):translate('Your free reading has been used. You can still explore the dictionary. ');
     if (!state.previewId && tab.get('result') && Number(tab.get('resultUntil'))>Date.now()) {
-      const link=element('a','View your reading');
+      const link=element('a',translate('View your reading'));
       link.href=translatedPath('/dream-interpretation?view=result');
       status.append(link);
     }
     const notice=select('.notice');
-    notice.textContent='The example and dictionary are always free.';
+    notice.textContent=translate('The example and dictionary are always free.');
     if(state.previewId) {
-      const reopen=link(url('result'),'Open your preview');
+      const reopen=link(url('result'),translate('Open your preview'));
       reopen.addEventListener('click',()=>tab.put('result',state.previewId));
       notice.append(' ',reopen);
     }
     if(state.services.stripe && state.allowance.limit===1) {
-      const plans=element('a','See membership options');plans.href=url('plans');notice.append(' ',plans);
+      const plans=element('a',translate('See membership options'));plans.href=url('plans');notice.append(' ',plans);
     }
     if (state.account) {
-      const journal=element('a','Open my journal');
+      const journal=element('a',translate('Open my journal'));
       journal.href=url('journal');
       notice.append(' ',journal);
     }
@@ -341,22 +341,22 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     panel.hidden=true;
     belowEditor.after(panel);
     field.addEventListener('input',()=>{panel.hidden=true;});
-    const sample=element('a','Read the train dream example');
+    const sample=element('a',translate('Read the train dream example'));
     sample.href=translatedPath('/dream-interpretation?view=result&example=train');
     form.addEventListener('submit',async event=>{
       event.preventDefault();
-      if (!field.value.trim()) {status.textContent='Add a few details or try the example.';field.focus();return;}
+      if (!field.value.trim()) {status.textContent=translate('Add a few details or try the example.');field.focus();return;}
       const train=field.value.trim()===dialog.querySelector('p').textContent.trim();
       if (train) return go('result',{example:'train'});
       const text=field.value;
       const matches=await readingTopics(text);
       if(field.value!==text)return;
-      panel.replaceChildren(element('h2',matches.length?'Related dream meanings':'Reflect on the scene'),
-        element('p',matches.length?'Which detail felt most important when you woke up?':'No exact topic matched. What changed in the scene, and how did that change make you feel?'));
+      panel.replaceChildren(element('h2',matches.length?translate('Related dream meanings'):translate('Reflect on the scene')),
+        element('p',matches.length?translate('Which detail felt most important when you woke up?'):translate('No exact topic matched. What changed in the scene, and how did that change make you feel?')));
       for (const [,label,href] of matches) {
-        const link=element('a',label);link.href=href;panel.append(link);
+        const link=element('a',label);link.href=translatedPath(href);panel.append(link);
       }
-      const guide=element('a','How to interpret your dream');guide.href='/dream-guides/how-to-interpret-dreams';
+      const guide=element('a',translate('How to interpret your dream'));guide.href='/dream-guides/how-to-interpret-dreams';
       panel.append(guide,sample);
       panel.hidden=false;
       panel.focus();
@@ -364,7 +364,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     return;
   }
   if (sampleOnly) {
-    text.textContent = 'View sample reading';
+    text.textContent = translate('View sample reading');
     form.addEventListener('submit', event => {
       event.preventDefault();
       go('result', {example: 'train'});
@@ -372,7 +372,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     return;
   }
   const pending=tab.get('request');
-  if (authorized) authorized.render(pending ? 'Check status' : preview ? translate('Preview dream') : undefined);
+  if (authorized) authorized.render(pending ? 'Check status' : preview ? 'Preview dream' : undefined);
   async function interpret(checking, submitter) {
     if (button.disabled) return;
     if (!checking && !validDream()) return;
@@ -391,7 +391,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     status.textContent = '';
     button.setAttribute('aria-live','polite');
     text.textContent = translate('Interpreting…');
-    const slow=setTimeout(()=>{status.textContent='Still working on your reading. It will open automatically.';},12000);
+    const slow=setTimeout(()=>{status.textContent=translate('Still working on your reading. It will open automatically.');},12000);
     let retry = 'Try again';
     let opening=false;
     try {
@@ -433,7 +433,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
           : cause + ' Your description is still here. ' + (result.locked ? 'Your preview is still available.' : 'No reading was used.') + ' Try again later.';
       } else {
         retry = 'Check status';
-        status.textContent = 'Your reading hasn’t arrived yet. Check again without resubmitting your dream.';
+        status.textContent = translate('Your reading hasn’t arrived yet. Check again without resubmitting your dream.');
       }
     } catch (error) {
       if (error.code === 'network') retry = 'Check status';
@@ -447,10 +447,10 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
       }
       if (error.code === 'consent_account_changed') status.textContent=error.message;
       else if (consent && ['free_used','preview_changed','membership_changed'].includes(error.code)){
-        status.textContent='Your reading options have changed. No credit was used. ';
+        status.textContent=translate('Your reading options have changed. No credit was used. ');
         const changed=error.code!=='free_used';
-        const reopen=link('/','View your readings');
-        if(changed)reopen.textContent='Refresh to continue';
+        const reopen=link('/',translate('View your readings'));
+        if(changed)reopen.textContent=translate('Refresh to continue');
         reopen.onclick=event=>{event.preventDefault();location.reload();};
         status.append(reopen);
       }
@@ -468,7 +468,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
         button.disabled = false;
         if(mapChoice)mapChoice.disabled=Boolean(tab.get('request'));
         if (authorized) authorized.render(retry);
-        else text.textContent = retry;
+        else text.textContent = translate(retry);
         form.removeAttribute('aria-busy');
       }
     }
@@ -504,9 +504,9 @@ export async function connectResult({id, state, go, url, query}) {
   catch (error) {
     if(error.status===404 && tab.get('unlockReading')===token && state.account && state.allowance.unlimited){
       tab.drop('unlockReading');tab.drop('result');tab.drop('resultUntil');
-      select('main').replaceChildren(element('h1','Your membership is active'),
-        element('p','This preview has expired or was deleted. You can start a new reading with your membership.'),
-        link('/#interpret','Start a reading','button gold'));
+      select('main').replaceChildren(element('h1',translate('Your membership is active')),
+        element('p',translate('This preview has expired or was deleted. You can start a new reading with your membership.')),
+        link('/#interpret',translate('Start a reading'),'button gold'));
       return;
     }
     if (error.status === 404) return go('unavailable', {}, true);
@@ -519,7 +519,7 @@ export async function connectResult({id, state, go, url, query}) {
   if(result.locked){
     await previewReading(main,{state,url,go},token,result);
     if(location.hash==='#membership-options')main.querySelector('#membership-options')?.scrollIntoView();
-    if(query.get('checkout')==='retry')note(main,'Checkout could not open. Please try again.','bad');
+    if(query.get('checkout')==='retry')note(main,translate('Checkout could not open. Please try again.'),'bad');
     if(Number(tab.get('firstUntil'))>Date.now())main.append(' · ',link(url('result',{show:'first'}),translate('View my first reading')));
     return;
   }
@@ -640,28 +640,28 @@ export async function connectResult({id, state, go, url, query}) {
         status.textContent=t('正在创作梦境画作…','Creating your dream artwork…');
         setTimeout(async()=>{
           try{await show(temporary?(await api('interpretations/'+resource(token))).temporaryArt:await api('art/'+resource(job.id)),temporary);}
-          catch{status.textContent='Refresh to check your illustration.';area.append(link(location.href,'Refresh'));}
+          catch{status.textContent=translate('Refresh to check your illustration.');area.append(link(location.href,translate('Refresh')));}
         },2200);return;
       }
       tab.drop(storage);
       if(job.status!=='ready'){
-        status.textContent='Your illustration was not saved. No image credit was used.';
+        status.textContent=translate('Your illustration was not saved. No image credit was used.');
         create.disabled=false;
         area.replaceChildren(artwork,heading,status,create,info);return;
       }
       const img=element('img');
-      img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt='AI illustration of your dream';
+      img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt=translate('AI illustration of your dream');
       const actions=element('div',null,'row');
       if(temporary){
         for(const intent of ['save','share']){
-          const a=link(url('signin',{next:intent}),state.account?(intent==='save'?'Save privately':'Share'):(intent==='save'?'Sign in to save privately':'Sign in to share'),intent==='save'?'button gold':'button');
+          const a=link(url('signin',{next:intent}),state.account?(intent==='save'?translate('Save privately'):translate('Share')):(intent==='save'?translate('Sign in to save privately'):translate('Sign in to share')),intent==='save'?'button gold':'button');
           a.addEventListener('click',()=>tab.put('journalSave',token));
           actions.append(a);
         }
-        status.textContent='This image expires with your reading. Save it privately or preview what you’d like to share.';
+        status.textContent=translate('This image expires with your reading. Save it privately or preview what you’d like to share.');
         area.replaceChildren(img,status,actions);
       }else{
-        const share=element('button','Share artwork','button gold');
+        const share=element('button',translate('Share artwork'),'button gold');
         share.type='button';
         share.addEventListener('click',async()=>{
           if(share.disabled)return;
@@ -670,19 +670,19 @@ export async function connectResult({id, state, go, url, query}) {
           catch(error){note(area,error.message,'bad');}
           finally{share.disabled=false;}
         });
-        actions.append(share,link(img.src+'?download=1','Download artwork'));
+        actions.append(share,link(img.src+'?download=1',translate('Download artwork')));
         area.replaceChildren(img,actions);
         api('gallery/mine?art='+resource(job.id)).then(({items})=>{
-          if(items.some(i=>i.id===job.id&&i.post))share.textContent='Manage sharing';
+          if(items.some(i=>i.id===job.id&&i.post))share.textContent=translate('Manage sharing');
         }).catch(()=>{});
       }
       if(state.services.stripe&&state.allowance.limit===1){
-        const more=element('button','Create another image','button');
+        const more=element('button',translate('Create another image'),'button');
         more.type='button';
         more.addEventListener('click',()=>{more.remove();const offer=readingOffer({state,url,go},token,true);layout.after(offer);offer.scrollIntoView({block:'nearest'});});
         actions.append(more);
       }else if(state.account&&state.imageAllowance?.tier==='member'&&state.imageAllowance.remaining){
-        const next=element('button',temporary?'Save & create another image':'Create another image','button');
+        const next=element('button',temporary?translate('Save & create another image'):translate('Create another image'),'button');
         next.type='button';
         next.addEventListener('click',async()=>{
           if(next.disabled)return;
@@ -731,7 +731,7 @@ export async function connectResult({id, state, go, url, query}) {
         });
         area.replaceChildren(artwork,heading,element('p',t('免费生图额度已用完。','You’ve used your free image.')),more);
       }
-      else area.replaceChildren(element('p',t('本月的生图额度已用完。','No image credits remaining this month.')),link('/account?view=billing','Open billing'));
+      else area.replaceChildren(element('p',t('本月的生图额度已用完。','No image credits remaining this month.')),link('/account?view=billing',translate('Open billing')));
     }
 
   }
@@ -753,7 +753,7 @@ export async function connectResult({id, state, go, url, query}) {
       save.addEventListener('click',()=>tab.put('journalSave',token));
       return;
     }
-    if (query.get('save')==='retry') note(main,'We couldn’t save this reading. Please try again.','bad');
+    if (query.get('save')==='retry') note(main,translate('We couldn’t save this reading. Please try again.'),'bad');
     const action=element('button',t('保存至私人日记','Save to my journal'),'button save-reading');
     save.replaceWith(action);
     action.addEventListener('click',async()=>{

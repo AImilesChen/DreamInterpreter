@@ -164,6 +164,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
   function resultView(row) {
     const locked=row.quota_key.startsWith('preview:');
     const data=row.output?JSON.parse(row.output):null;
+    if(data)delete data._art;
     // Never serialize the paid sections, even on request recovery or retries.
     const result=locked && data?lockedReading(data):data;
     let reason;

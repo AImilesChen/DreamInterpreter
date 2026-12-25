@@ -1,3 +1,4 @@
+import {translate} from './zh.js';
 import {all, element, note, select} from './dom.js';
 import {basePath,translatedPath,pageLocale} from './locale.js';
 import {api, resource, tab} from './integration-api.js';
@@ -71,10 +72,10 @@ export async function setupIntegration(context) {
     if (state.account) {
       if(state.canReviewArt && state.galleryQueue){
         const count=state.galleryQueue.pending+state.galleryQueue.reports;
-        if(count)for(const a of all('header [data-target=art]'))a.textContent='Art ('+count+')';
+        if(count)for(const a of all('header [data-target=art]'))a.textContent=(pageLocale()==='zh'?'梦境艺术 (':'Art (')+count+')';
       }
       for (const anchor of all('header [data-target=signin]')) {
-        anchor.textContent = 'Account';
+        anchor.textContent = translate('Account');
         anchor.href = url(state.mode==='production'?'signin':'journal');
       }
     }
@@ -87,8 +88,8 @@ export async function setupIntegration(context) {
     if ((state.mode !== 'production' || state.services.stripe) && (billingScreens.has(id) || id.startsWith('pending-') || id.startsWith('failed-'))) {
       await connectBilling(integrated);
     } else if(state.mode==='production' && !state.services.stripe && (id==='plans'||billingScreens.has(id)||id.startsWith('pending-'))) {
-      for(const b of main.querySelectorAll('.tiers button[disabled]')) b.textContent='Checkout unavailable';
-      if(id!=='plans')main.replaceChildren(element('h1','Billing is temporarily unavailable'),element('p','Please contact support if you need help with a subscription.'));
+      for(const b of main.querySelectorAll('.tiers button[disabled]')) b.textContent=translate('Checkout unavailable');
+      if(id!=='plans')main.replaceChildren(element('h1',translate('Billing is temporarily unavailable')),element('p',translate('Please contact support if you need help with a subscription.')));
     }
     if (id === 'requested') {
       if (!tab.get('refundReceipt')) return go('refund', {}, true);
@@ -100,14 +101,14 @@ export async function setupIntegration(context) {
     if (id === 'cookies' || id === 'cookie-confirm') wirePreferences(integrated);
   } catch (error) {
     if (app.dataset.access !== 'public' && main) {
-      main.replaceChildren(element('h1', 'This page is unavailable'));
+      main.replaceChildren(element('h1', translate('This page is unavailable')));
     }
     if (main) {
       // Public symbol lookup is initialized independently and needs no account session.
       for (const control of main.querySelectorAll('form:not(#lookup) :is(button,input,textarea)')) control.disabled=true;
-      const retry=element('button','Reload page','button');
+      const retry=element('button',translate('Reload page'),'button');
       retry.addEventListener('click',()=>location.reload());
-      const feedback=note(main, error.message || 'The integration is unavailable.', 'bad', [retry]);
+      const feedback=note(main, error.message || translate('The integration is unavailable.'), 'bad', [retry]);
       if (id==='home') select('.notice')?.after(feedback);
       if (id==='art' && select('#gallery-body')) {
         select('#gallery-body').hidden=false;
@@ -129,7 +130,7 @@ function wireContact({id,go,state}) {
   }
   const form = main.querySelector('form');
   form.querySelector('input[type=email]').value = '';
-  if (!live) form.querySelector('button').textContent = 'Send test message';
+  if (!live) form.querySelector('button').textContent = translate('Send test message');
   const deletion = id === 'contact-privacy' && tab.get('privacyRequest') === 'delete';
   form.querySelector('textarea').value = deletion ? (pageLocale()==='zh'?'请处理我的账号删除申请。':'Please review my request to delete my account.') : '';
   if (deletion) tab.drop('privacyRequest');

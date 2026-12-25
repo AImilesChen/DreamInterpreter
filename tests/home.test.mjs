@@ -523,7 +523,7 @@ test('One click sends exactly one request for '+mode+' and never publishes a dre
   await connectEditor({id:'home',query:new URLSearchParams(),url:id=>'/'+id,go:id=>destinations.push(id),
     state:{mode:'production',account:guest?null:{id:'reader'},allowance:member?{unlimited:true}:{limit:1,remaining:preview?0:1},services:{ai:true,map:true},
       characterLimit:2000,previewAvailable:preview}});
-  assert.equal(submit.lastChild.textContent,preview?'Preview dream':'Interpret dream');
+  assert.equal(submit.lastChild.textContent,zh?'开始解梦':preview?'Preview dream':'Interpret dream');
   assert.equal(field.form.replacement,undefined);
   assert.equal(controls['#deepseek-consent'].hidden,false);
   const click=()=>field.form.submit({preventDefault(){},submitter:submit});

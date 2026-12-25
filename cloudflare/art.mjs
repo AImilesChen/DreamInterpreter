@@ -32,7 +32,7 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     assert(enabled&&artists.free,503,'art_disabled','Image generation is temporarily unavailable.');
     assert(body.consent===true&&body.tier==='free'&&body.style==='auto',400,'consent_required','Confirm image processing first.');
     const reading=key(body.readingId),request=key(body.requestKey),id=crypto.randomUUID(),time=now();
-    const entry=await db.one(`SELECT dream FROM interpretations WHERE id=? AND visitor_id=? AND account_id IS NULL
+    const entry=await db.one(`SELECT dream,json_extract(output,'$._art') AS scene FROM interpretations WHERE id=? AND visitor_id=? AND account_id IS NULL
       AND quota_key LIKE 'free:%' AND status='ready' AND output IS NOT NULL AND expires_at>?`,reading,identity.visitor,time);
     assert(entry,404,'result_unavailable','This free reading is unavailable.');
     const safety=artSafety(entry.dream);
@@ -55,7 +55,7 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
       assert(daily.n<artDailyLimit,429,'daily_limit','All image slots are filled today. Try after midnight UTC.');
       assert(false,429,'art_unavailable','Please wait a minute and try again.');
     }
-    const pending=finish(id,safety?.alternative||entry.dream,'auto',artists.free,true);
+    const pending=finish(id,safety?.alternative||entry.dream,'auto',artists.free,true,safety?null:entry.scene);
     if(waitUntil)waitUntil(pending);
     else await pending;
     return temporary(identity,reading);
@@ -89,10 +89,10 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     assert(row,404,'art_unavailable',unavailable);
     return row;
   }
-  async function finish(id,dream,style,artist,guest=false) {
+  async function finish(id,dream,style,artist,guest=false,scene=null) {
     const table=guest?'guest_art':'dream_art';
     try {
-      const encoded=await artist(dream,style);
+      const encoded=await artist(dream,style,scene);
       assert(typeof encoded==='string' && encoded.length>0 && encoded.length<=1250000,502,'invalid_image',unavailable);
       const changed=await db.exec(`UPDATE ${table} SET image_data=?,stored_bytes=?,status='ready'
         WHERE id=? AND status='processing' ${guest?'':'AND entry_id IS NOT NULL'} AND created_at>?
@@ -115,7 +115,11 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
     assert(body.consent===true,400,'consent_required','Confirm sharing this scene with the image provider first.');
     assert(Object.hasOwn(styles,body.style) && typeof body.style==='string',400,'invalid_style','Choose an art style.');
     assert(Number.isSafeInteger(body.version),400,'entry_changed','Reopen this dream before generating.');
-    const entry=await db.one('SELECT description,updated_at FROM journal WHERE id=? AND account_id=?',entryId,account);
+    const entry=await db.one(`SELECT description,updated_at,
+      (SELECT json_extract(i.output,'$._art') FROM interpretations i WHERE i.saved_entry_id=j.id
+        AND i.account_id=j.account_id AND i.dream=j.description AND i.status='ready'
+        AND i.quota_key NOT LIKE 'preview:%' AND i.output IS NOT NULL ORDER BY i.created_at DESC LIMIT 1) AS scene
+      FROM journal j WHERE id=? AND account_id=?`,entryId,account);
     assert(entry,404,'entry_unavailable','This dream is unavailable.');
     assert(entry.updated_at===body.version,409,'entry_changed','The dream changed. Reopen it to check the text.');
     const safety=artSafety(entry.description);
@@ -154,7 +158,7 @@ export function createArt(db,{artists={},now=Date.now,artDailyLimit=30,waitUntil
       assert(recent.n<3,429,'rate_limited','Wait a minute before trying again.');
       assert(false,409,'art_unavailable','Reopen the dream or try again later.');
     }
-    const pending=finish(id,alternative||entry.description,body.style,artist);
+    const pending=finish(id,alternative||entry.description,body.style,artist,false,alternative?null:entry.scene);
     if (waitUntil) waitUntil(pending);
     else await pending;
     return read(identity,id);

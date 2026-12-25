@@ -1,3 +1,4 @@
+import {symbolNames} from './chinese-symbols.js';
 import {api,resource,tab} from './integration-api.js';
 import {element as el,link,formatDate} from './dom.js';
 import {countries,symbolName} from './gallery-options.js';
@@ -13,18 +14,18 @@ const name=c=>names.of(c);
 const sorted=[...countries].sort((a,b)=>name(a).localeCompare(name(b)));
 const panel=get('list'),card=get('card'),input=get('find'),results=get('results');
 const mobile=matchMedia('(max-width:820px)');
-if(matchMedia('(pointer: coarse)').matches)get('hint').querySelector('span').textContent='Rotate with two fingers';
+if(matchMedia('(pointer: coarse)').matches)get('hint').querySelector('span').textContent=translate('Rotate with two fingers');
 const saved=history.state?.dreamMap;
 const initial=new URLSearchParams(location.search).get('country');
 let country=countries.includes(initial)?initial:'';
 let data,earth,version=0,request=0,previewId='',opener,nearby=saved?.nearby,offset=0,attempt=0;
 function button(text,fn,cls='dm-link'){
-  const b=el('button',text,cls);
+  const b=el('button',translate(text),cls);
   b.onclick=fn;return b;
 }
 function closeButton(fn){
   const b=button('×',fn,'dm-close');
-  b.setAttribute('aria-label','Close panel');return b;
+  b.setAttribute('aria-label',translate('Close panel'));return b;
 }
 function reveal(node){
   if(mobile.matches)node.scrollIntoView({block:'nearest'});
@@ -112,14 +113,14 @@ document.addEventListener('keydown',e=>{
 async function preview(id,from,refresh=false){
   previewId=id;opener=from;
   if(!refresh){
-    card.hidden=false;card.replaceChildren(el('p','Loading dream…'));
+    card.hidden=false;card.replaceChildren(el('p',translate('Loading dream…')));
     earth?.highlight('loading');
   }
   try{
     const item=await api('map/dreams/'+resource(id));
     if(previewId!==id)return;
     earth?.highlight(item.country);
-    const go=detailLink(id,'View dream','button gold');
+    const go=detailLink(id,translate('View dream'),'button gold');
     const dismiss=closeButton(()=>close(true));
     card.replaceChildren(dismiss,el('h3',item.title));
     if(item.hasArt){
@@ -129,7 +130,7 @@ async function preview(id,from,refresh=false){
     if(!refresh){dismiss.focus({preventScroll:true});reveal(document.querySelector('.dm-sky'));}
   }catch{
     if(previewId!==id)return;
-    card.replaceChildren(closeButton(()=>close(true)),el('p','This dream is unavailable.'));
+    card.replaceChildren(closeButton(()=>close(true)),el('p',translate('This dream is unavailable.')));
   }
 }
 function detailLink(id,label,cls){
@@ -152,26 +153,26 @@ function dreamCard(item){
   if(item.storyExcerpt)a.append(el('p',item.storyExcerpt));
   if(item.readingExcerpt){
     const reading=el('p',item.readingExcerpt,'dm-interpretation');
-    reading.prepend(el('strong','Interpretation · '));a.append(reading);
+    reading.prepend(el('strong',translate('Interpretation · ')));a.append(reading);
   }
-  a.append(el('span','View dream →'));return a;
+  a.append(el('span',translate('View dream →')));return a;
 }
 function picks(){return get('picks').content.cloneNode(true);}
 function unavailable(){
-  panel.replaceChildren(el('p',"We couldn't load shared dreams right now."),button('Try again',()=>load()),picks());
+  panel.replaceChildren(el('p',translate("We couldn't load shared dreams right now.")),button('Try again',()=>load()),picks());
 }
 function invitation(){
   const invite=el('div',null,'dm-empty');
   invite.append(
-    el('h2',country?'No shared dreams here yet':'Be the first to share a dream'),
-    el('p',country?'Choose this place when you share your dream, or explore the collection below.':'Select “Share on Dream Map” when you enter a dream. Review it before you post.'),
-    link('/#interpret','Share a dream','button gold')
+    el('h2',country?translate('No shared dreams here yet'):translate('Be the first to share a dream')),
+    el('p',country?translate('Choose this place when you share your dream, or explore the collection below.'):translate('Select “Share on Dream Map” when you enter a dream. Review it before you post.')),
+    link('/#interpret',translate('Share a dream'),'button gold')
   );
   return invite;
 }
 function ranking(rows){
   const list=el('div',null,'dm-ranking');
-  list.append(el('h2',nearby?'Nearby countries':rows.length>1?'Most shared by country':'Dreams by country'));
+  list.append(el('h2',nearby?translate('Nearby countries'):rows.length>1?translate('Most shared by country'):translate('Dreams by country')));
   for(const r of rows){
     const b=button('',()=>select(r.country),'dm-row');
     b.append(el('span',name(r.country)),el('span',r.count.toLocaleString('en')+'  ›'));list.append(b);
@@ -180,14 +181,14 @@ function ranking(rows){
 }
 function addTopics(fragment,r){
   if(r.symbols?.length){
-    const symbols=el('small','Common symbols · ');
+    const symbols=el('small',translate('Common symbols · '));
     r.symbols.forEach(({label,n},i)=>{
       if(i)symbols.append(' · ');
-      symbols.append(link('/dream-dictionary/'+label,symbolName(label)+' ('+n+')'));
+      symbols.append(link('/dream-dictionary/'+label,(locale==='zh'?symbolNames[label]||symbolName(label):symbolName(label))+' ('+n+')'));
     });
     fragment.append(symbols);
   }
-  if(r.themes?.length)fragment.append(el('small','Common themes · '+r.themes.map(t=>t.label+' ('+t.n+')').join(' · ')));
+  if(r.themes?.length)fragment.append(el('small',translate('Common themes · ')+r.themes.map(t=>translate(t.label)+' ('+t.n+')').join(' · ')));
 }
 async function feed(fragment,seq,restore,scroll,start=0){
   let next=start,more;
@@ -199,10 +200,10 @@ async function feed(fragment,seq,restore,scroll,start=0){
       for(const item of r.items)fragment.append(dreamCard(item));
       more=r.more&&r.items.length>0;next+=r.items.length;
     }while(more&&next<restore);
-    if(!next)fragment.append(el('p','These dreams are no longer available.'),button('Refresh',()=>load()));
+    if(!next)fragment.append(el('p',translate('These dreams are no longer available.')),button('Refresh',()=>load()));
     if(more){
       const b=button('Load more dreams ↓',()=>{
-        b.disabled=true;b.textContent='Loading…';
+        b.disabled=true;b.textContent=translate('Loading…');
         feed(document.createDocumentFragment(),++version,0,panel.scrollTop,next);
       });
       b.id='dm-more';fragment.append(b);
@@ -210,7 +211,7 @@ async function feed(fragment,seq,restore,scroll,start=0){
     offset=next;
   }catch{
     if(seq!==version)return;
-    fragment.append(el('p','Could not load more dreams.'),button('Try again',()=>load()));
+    fragment.append(el('p',translate('Could not load more dreams.')),button('Try again',()=>load()));
   }
   if(start){
     const first=fragment.firstElementChild;
@@ -235,8 +236,8 @@ function render(restore=0,scroll=0,refresh=false){
   }else if(nearby){
     fragment.append(ranking(data.countries.filter(r=>nearby.includes(r.country))));
   }else{
-    if(!country)fragment.append(ranking(data.countries.slice(0,5)),el('h2','Recently shared','dm-latest'));
-    if(!refresh){panel.replaceChildren(el('p','Loading dreams…'));offset=0;}
+    if(!country)fragment.append(ranking(data.countries.slice(0,5)),el('h2',translate('Recently shared'),'dm-latest'));
+    if(!refresh){panel.replaceChildren(el('p',translate('Loading dreams…')));offset=0;}
     return feed(fragment,seq,restore,scroll);
   }
   offset=0;panel.replaceChildren(fragment);panel.scrollTop=scroll;
@@ -270,7 +271,7 @@ function fallback() {
   get('hint').hidden=true;
   const status=document.getElementById('map-status');
   status.hidden=false;
-  status.replaceChildren(el('p',"The globe couldn't load. You can still browse shared dreams by country."),link('#dm-directory','Browse countries'));
+  status.replaceChildren(el('p',translate("The globe couldn't load. You can still browse shared dreams by country.")),link('#dm-directory',translate('Browse countries')));
   api('map/summary?fallback=1').catch(()=>{});
 }
 load('?load=1');

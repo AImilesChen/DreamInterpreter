@@ -1,3 +1,4 @@
+import {pageLocale} from './locale.js';
 import {element as el} from './dom.js';
 import {countryLabels} from './globe-labels.js';
 import {countries} from './gallery-options.js';
@@ -20,6 +21,7 @@ function grid(){
 export async function globe({select,preview,fallback}){
   const [lib,centres]=await Promise.all([loadEngine(),fetch('/map/centres.json').then(r=>r.json())]);
 
+  const zh=pageLocale()==='zh';
   const container=byId('earth'),marks=byId('marks'),spin=byId('spin');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let hovered='',returning=false,inView=true;
@@ -93,8 +95,8 @@ export async function globe({select,preview,fallback}){
   function label(){
     const play=paused||inspecting();
     spin.classList.toggle('play',play);
-    spin.textContent=play?'Rotate globe':'Pause';
-    spin.title=inspecting()?'Return to global view and rotate':play?'Start rotation':'Pause rotation';
+    spin.textContent=zh?(play?'旋转地球':'暂停'):play?'Rotate globe':'Pause';
+    spin.title=zh?(inspecting()?'返回全球视图并旋转':play?'开始旋转':'暂停旋转'):inspecting()?'Return to global view and rotate':play?'Start rotation':'Pause rotation';
     spin.setAttribute('aria-label',spin.title);
     spin.hidden=!!active||dead;
   }
@@ -115,7 +117,7 @@ export async function globe({select,preview,fallback}){
   byId('plus').onclick=()=>zoomBy(.75);
   byId('minus').onclick=()=>zoomBy(-.75);
   byId('reset').onclick=()=>select('');
-  const names=new Intl.DisplayNames(['en'],{type:'region'});
+  const names=new Intl.DisplayNames([zh?'zh-Hans':'en'],{type:'region'});
   const labels=countryLabels(marks,map,lib,centres,names);
   function countryAt(point){
     const code=labels.at(point)||map.queryRenderedFeatures(point,{layers:['land']})[0]?.properties.code;
@@ -169,7 +171,8 @@ export async function globe({select,preview,fallback}){
       }
       b.group=g;
       const recent=g.recentCount>0;
-      const title=multiple?'Zoom in to see '+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?'Preview recently shared dream':'Preview dream'))+' · '+names.of(key);
+      const title=zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
+        (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?'Zoom in to see '+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?'Preview recently shared dream':'Preview dream'))+' · '+names.of(key);
       if(b.title!==title||b.dataset.active!==String(g.codes.includes(active||selected))){
         b.title=title;b.setAttribute('aria-label',title);
         b.dataset.active=String(g.codes.includes(active||selected));

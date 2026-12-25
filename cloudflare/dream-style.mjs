@@ -36,7 +36,7 @@ export function artDirection(scene){
   let medium='cinema',render=fallback,best=0;
   for(const [key,description,cues] of media){
     const score=cues.filter(cue=>cue.test(scene)).length;
-    if(score>best){medium=key;render=description;best=score;}
+    if(score>best || (score===best && best>0 && medium==='memory')){medium=key;render=description;best=score;}
   }
   // Avoid imposing a single mood on a mixed or explicitly negated emotional arc.
   const feelings=moods.filter(([cue])=>cue.test(scene));

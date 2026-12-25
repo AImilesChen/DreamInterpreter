@@ -6,7 +6,7 @@ import {setupAccount} from './account.js';
 import {setupBilling} from './billing.js';
 import {setupIntegration} from './integration.js';
 import {basePath, localePath, pageLocale, translatedPath} from './locale.js';
-import {setupChineseControls} from './zh.js';
+import {setupChineseControls,translate} from './zh.js';
 
 const positionSelector='#interpret,.home-content > section,#membership-options,.source-words,.report-body';
 async function initialize() {
@@ -95,7 +95,7 @@ async function initialize() {
     if(id==='map'){
       const script=document.createElement('script');
       script.type='module';script.src=typeof MAP_MODULE_URL==='string'?MAP_MODULE_URL:'/ui/dream-map.js';
-      script.onerror=()=>{select('#map-status').textContent='We couldn’t load the map. Reload this page to try again.';};
+      script.onerror=()=>{select('#map-status').textContent=translate('We couldn’t load the map. Reload this page to try again.');};
       document.head.append(script);
     }
     setupDictionary(select, all);
@@ -122,7 +122,7 @@ async function initialize() {
 
   if (current.profile && !fixture) {
     for (const anchor of all('header [data-target=signin]')) {
-      anchor.textContent = 'Account';
+      anchor.textContent = translate('Account');
       anchor.href = url('journal');
     }
   }
@@ -195,7 +195,7 @@ function bindMenu() {
   const menu = select('#menu');
   if (!menu) return;
   const toggle = menu.querySelector('summary');
-  menu.addEventListener('toggle', () => toggle.setAttribute('aria-label', menu.open ? 'Close menu' : 'Open menu'));
+  menu.addEventListener('toggle', () => toggle.setAttribute('aria-label', menu.open ? translate('Close menu') : translate('Open menu')));
   menu.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {
       menu.open = false;
@@ -227,10 +227,10 @@ function setupSupport({demo, fixture, store, id, url, go}) {
             }
           }
           if (demo) go('cookie-confirm');
-          else note(main, 'Your preference has been saved.');
+          else note(main, translate('Your preference has been saved.'));
         });
       });
-      main.append(link('/', 'Return to the dream interpreter'));
+      main.append(link('/', translate('Return to the dream interpreter')));
     }
     return;
   }
@@ -272,5 +272,5 @@ initialize().then(()=>{
 }).catch(() => {
   select('.app-screen')?.setAttribute('data-ready','true');
   const main = select('main');
-  if (main) note(main, "The interactive controls couldn't start. Reload this page to try again.", 'bad');
+  if (main) note(main, translate("The interactive controls couldn't start. Reload this page to try again."), 'bad');
 });

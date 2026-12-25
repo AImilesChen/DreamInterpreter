@@ -1,3 +1,5 @@
+import {translate} from './zh.js';
+import {pageLocale} from './locale.js';
 import {element,link,formatDate} from './dom.js';
 import {api,resource} from './integration-api.js';
 
@@ -5,14 +7,15 @@ const styles={auto:'Dream art',moonlight:'Moonlight',watercolor:'Watercolor',sur
 const labelFor=model=>model.startsWith('@cf/')?'FLUX.1 Schnell':'FLUX.2 Pro';
 
 export function connectArt(entry,mount) {
+  const zh=pageLocale()==='zh';
   const panel=element('section',null,'dream-art');
   panel.id='art';
-  panel.setAttribute('aria-label','Private dream art');
+  panel.setAttribute('aria-label',translate('Private dream art'));
   const heading=element('div',null,'art-heading');
   const credit=element('small');
-  heading.append(element('h2','Dream art'),credit);
+  heading.append(element('h2',translate('Dream art')),credit);
   const pictures=element('div',null,'art-pictures');
-  const status=element('p','Checking image credits…','art-status');
+  const status=element('p',translate('Checking image credits…'),'art-status');
   status.setAttribute('role','status');
   const controls=element('div');
   panel.append(heading,pictures,status,controls);
@@ -21,29 +24,29 @@ export function connectArt(entry,mount) {
   let timer,active=true;
   window.addEventListener('pagehide',()=>{active=false;clearTimeout(timer);},{once:true});
   const button=(label,run,primary=false)=>{
-    const action=element('button',label,'button'+(primary?' gold':''));
+    const action=element('button',translate(label),'button'+(primary?' gold':''));
     action.type='button';
     action.addEventListener('click',run);
     return action;
   };
   function failure(error,recover) {
     controls.replaceChildren(button('Check status',recover));
-    status.textContent=error.message||'Unable to check image status.';
+    status.textContent=error.message||translate('Unable to check image status.');
   }
   function showImage(item) {
     const path='/api/art/'+resource(item.id)+'/image';
     const picture=element('figure');
     const img=element('img');
     img.src=path;
-    img.alt=styles[item.style]+' illustration of your saved dream';
+    img.alt=zh?'你的梦境配图 · '+translate(styles[item.style]):styles[item.style]+' illustration of your saved dream';
     img.loading='lazy';
-    img.addEventListener('error',()=>{img.replaceWith(element('p','Image unavailable. Refresh to try again.'));});
+    img.addEventListener('error',()=>{img.replaceWith(element('p',translate('Image unavailable. Refresh to try again.')));});
     const caption=element('figcaption');
-    const download=link(path+'?download=1','Download JPG');
+    const download=link(path+'?download=1',translate('Download JPG'));
     download.download='dream-art-ai.jpg';
-    caption.append(element('small','AI · '+labelFor(item.model)+' · '+styles[item.style]+' · '+formatDate.format(new Date(item.createdAt))),download);
+    caption.append(element('small','AI · '+labelFor(item.model)+' · '+translate(styles[item.style])+' · '+formatDate.format(new Date(item.createdAt))),download);
     picture.append(img,caption);
-    picture.append(link('/dream-art?tab=mine&art='+resource(item.id),'Sharing settings','back'));
+    picture.append(link('/dream-art?tab=mine&art='+resource(item.id),translate('Sharing settings'),'back'));
     return picture;
   }
   async function observe(job,cancel=false) {
@@ -60,23 +63,23 @@ export function connectArt(entry,mount) {
   }
   function pending(job) {
     if(!active) return;
-    status.textContent='Creating your illustration… You can leave this page and return to the journal.';
+    status.textContent=translate('Creating your illustration… You can leave this page and return to the journal.');
     controls.replaceChildren(button('Cancel generation',()=>observe(job,true)));
     timer=setTimeout(()=>observe(job),2200);
   }
   function formFor(allowance,safety) {
     if(safety?.blocked){
-      status.textContent='This scene cannot be illustrated safely. No image credit was used.';
+      status.textContent=translate('This scene cannot be illustrated safely. No image credit was used.');
       return;
     }
-    if(safety?.alternative)status.textContent='Sensitive details will be omitted from the illustration. Your original dream will stay unchanged.';
+    if(safety?.alternative)status.textContent=translate('Sensitive details will be omitted from the illustration. Your original dream will stay unchanged.');
     const provider=allowance.tier==='member'?'fal.ai':'Cloudflare Workers AI';
     const consent=element('label',null,'art-consent');
     const check=element('input');
     check.type='checkbox';
     check.autocomplete='off';
-    const text=element('span','I agree to send a description based on this dream to '+provider+' for an AI illustration. ');
-    const policy=link('/privacy-policy','Privacy Policy');
+    const text=element('span',zh?'我同意将基于这篇梦境的画面描述发送给 '+provider+'，用于生成 AI 配图。 ':'I agree to send a description based on this dream to '+provider+' for an AI illustration. ');
+    const policy=link('/privacy-policy',translate('Privacy Policy'));
     policy.target='_blank';
     policy.rel='noopener';
     text.append(policy);
@@ -92,7 +95,7 @@ export function connectArt(entry,mount) {
   }
   async function submit(payload) {
     controls.replaceChildren();
-    status.textContent='Starting your illustration…';
+    status.textContent=translate('Starting your illustration…');
     try {
       const job=await api('art','POST',payload);
       if(job.status==='processing') pending(job);
@@ -104,22 +107,23 @@ export function connectArt(entry,mount) {
     }
   }
   async function load(message='') {
+    message=translate(message);
     controls.replaceChildren();
     try {
       const {items,allowance,enabled,version,safety}=await api('art?entry='+resource(entry.id));
       const available=allowance.remaining;
-      credit.textContent=allowance.tier==='free'?(available?'1 free image left':'Free image used'):available+' / '+allowance.limit+' images left this month';
+      credit.textContent=allowance.tier==='free'?translate(available?'1 free image left':'Free image used'):zh?'本月剩余画作额度 '+available+' / '+allowance.limit:available+' / '+allowance.limit+' images left this month';
       pictures.replaceChildren(...items.filter(item=>item.status==='ready').map(showImage));
       const job=items.find(item=>item.status==='processing');
-      if(job) {credit.textContent='In progress';return pending(job);}
-      if(!enabled) {status.textContent='Image generation is temporarily unavailable.';return;}
+      if(job) {credit.textContent=translate('In progress');return pending(job);}
+      if(!enabled) {status.textContent=translate('Image generation is temporarily unavailable.');return;}
       if(!available) {
-        status.textContent=message|| (allowance.resetsAt?'Your image credits renew on '+formatDate.format(new Date(allowance.resetsAt))+'.':'Your free image has been used. Saved images remain available to download.');
-        if(!allowance.resetsAt)controls.append(link('/subscription','See membership options','button'));
+        status.textContent=message|| (allowance.resetsAt?(zh?'生图额度将于 '+formatDate.format(new Date(allowance.resetsAt))+' 重置。':'Your image credits renew on '+formatDate.format(new Date(allowance.resetsAt))+'.'):translate('Your free image has been used. Saved images remain available to download.'));
+        if(!allowance.resetsAt)controls.append(link('/subscription',translate('See membership options'),'button'));
         return;
       }
-      if(version!==entry.updatedAt) {status.textContent='This dream changed. Refresh to review it before creating art.';return;}
-      status.textContent=message||'Create a private illustration from the dream above. This uses one image credit and keeps your reading balance unchanged.';
+      if(version!==entry.updatedAt) {status.textContent=translate('This dream changed. Refresh to review it before creating art.');return;}
+      status.textContent=message||translate('Create a private illustration from the dream above. This uses one image credit and keeps your reading balance unchanged.');
       formFor(allowance,safety);
     } catch(error) {failure(error,()=>load());}
   }

@@ -1,3 +1,4 @@
+import {translate} from './zh.js';
 import {element as el,link,note,formatDate} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {rememberReading} from './reading-history.js';
@@ -58,7 +59,7 @@ function quota(title,kind,balance){
   label.prepend(icon(kind==='images'?'cloud-moon':'sparkle'));
   const value=el('span',null,'quota-number');
   if(balance?.unlimited){
-    value.append(el('strong','Unlimited'));
+    value.append(el('strong',translate('Unlimited')));
     box.append(label,value);
   }else if(balance){
     value.append(el('strong',String(balance.remaining)),' / '+balance.limit+(pageLocale()==='zh'?' 可用':' left'));
@@ -67,7 +68,7 @@ function quota(title,kind,balance){
     bar.setAttribute('aria-label',pageLocale()==='zh'?(kind==='images'?'剩余画作额度':'剩余解梦额度'):title+' remaining');
     box.append(label,value,bar);
   }else{
-    value.textContent='Unavailable';
+    value.textContent=translate('Unavailable');
     box.append(label,value);
   }
   return box;
@@ -92,35 +93,35 @@ function jumpCard(href,title,caption,name){
 }
 function settings(state,url){
   const box=el('section',null,'account-settings');
-  box.append(el('h2','Account settings'));
+  box.append(el('h2',translate('Account settings')));
   const row=(href,label,name)=>{
     const a=action(href,label,name);
     a.append(icon('chevron-right'));box.append(a);
   };
   if(state.services.stripe)row(url('billing'),'Membership & billing','credit-card');
-  const details=el('details'),toggle=el('summary','Privacy & AI consent');
+  const details=el('details'),toggle=el('summary',translate('Privacy & AI consent'));
   toggle.prepend(icon('shield-check'));toggle.append(icon('chevron-down'));
   const body=el('div',null,'privacy-controls'),consent=consentChoice(state.account);
-  const status=el('p'),withdraw=el('button','Withdraw AI consent','button');
+  const status=el('p'),withdraw=el('button',translate('Withdraw AI consent'),'button');
   status.setAttribute('role','status');
   function refresh(){
     const allowed=consent.allowed();
-    status.textContent=allowed?'You’ve agreed to send dreams to DeepSeek in China for interpretation. You can withdraw consent before your next submission.':
-      'No AI consent is stored for this account in this browser. You can review how AI processing works before submitting a dream.';
+    status.textContent=allowed?translate('You’ve agreed to send dreams to DeepSeek in China for interpretation. You can withdraw consent before your next submission.'):
+      translate('No AI consent is stored for this account in this browser. You can review how AI processing works before submitting a dream.');
     withdraw.hidden=!allowed;
   }
   withdraw.onclick=()=>{consent.withdraw();refresh();toggle.focus();};
   details.ontoggle=refresh;
   window.addEventListener('storage',refresh);
   refresh();
-  body.append(status,withdraw,link(url('privacy'),'Privacy policy'),link(url('contact-privacy'),'Privacy and account requests'));
+  body.append(status,withdraw,link(url('privacy'),translate('Privacy policy')),link(url('contact-privacy'),translate('Privacy and account requests')));
   details.append(toggle,body);box.append(details);
   row(url('contact'),'Help & support','mail');
   if(state.canReviewArt){
-    row('/dream-art?tab=review','Review artwork ('+state.galleryQueue.pending+')','eye-off');
-    row('/dream-art?tab=review&queue=reports','Reports ('+state.galleryQueue.reports+')','circle-alert');
+    row('/dream-art?tab=review',translate('Review artwork')+' ('+state.galleryQueue.pending+')','eye-off');
+    row('/dream-art?tab=review&queue=reports',translate('Reports')+' ('+state.galleryQueue.reports+')','circle-alert');
   }
-  const signout=el('button','Sign out','account-logout');
+  const signout=el('button',translate('Sign out'),'account-logout');
   signout.prepend(icon('arrow-left'));
   box.append(signout);
   return {box,signout};
@@ -140,12 +141,12 @@ function spotlight(state,url,item){
   const buttons=el('div',null,'focus-actions');
   const locked=item?.locked;
   if(item){
-    const tag=el('span',locked?'Preview':item.savedId?'Saved':'Temporary','reading-tag');
+    const tag=el('span',locked?translate('Preview'):item.savedId?translate('Saved'):translate('Temporary'),'reading-tag');
     if(locked)tag.prepend(icon('lock-keyhole'));
     meta.append(tag,stamp(item.createdAt));
     if(item.expiresAt){
       const until=el('span',null,'expires');
-      until.title='Expires '+when.format(item.expiresAt);
+      until.title=(pageLocale()==='zh'?'到期时间 ':'Expires ')+when.format(item.expiresAt);
       until.dataset.expires=String(item.expiresAt);
       meta.append(until);
     }
@@ -160,17 +161,17 @@ function spotlight(state,url,item){
     }else{
       buttons.append(resultLink(url,item,'Read interpretation','button gold'));
       if(!item.savedId){
-        const save=el('button','Save to journal','secondary-action');
+        const save=el('button',translate('Save to journal'),'secondary-action');
         save.onclick=async()=>{
           if(save.disabled)return;
-          save.disabled=true;save.textContent='Saving…';
+          save.disabled=true;save.textContent=translate('Saving…');
           try{
             const entry=await api('interpretations/'+resource(item.id)+'/save','POST',{});
             if(tab.get('result')===item.id)tab.drop('resultUntil');
             item.savedId=entry.id;item.expiresAt=null;
-            tag.textContent='Saved';meta.querySelector('.expires')?.remove();
-            save.replaceWith(link(url('entry',{entry:entry.id}),'Open journal entry','secondary-action'));
-          }catch(err){note(copy,err.message,'bad');save.disabled=false;save.textContent='Save to journal';}
+            tag.textContent=translate('Saved');meta.querySelector('.expires')?.remove();
+            save.replaceWith(link(url('entry',{entry:entry.id}),translate('Open journal entry'),'secondary-action'));
+          }catch(err){note(copy,err.message,'bad');save.disabled=false;save.textContent=translate('Save to journal');}
         };
         buttons.append(save);
       }
@@ -194,36 +195,36 @@ function spotlight(state,url,item){
 }
 function row(url,item){
   const a=resultLink(url,item,'','account-reading');
-  const copy=el('div'),title=el('strong',item.title||'Dream reading');
+  const copy=el('div'),title=el('strong',item.title||translate('Dream reading'));
   copy.append(title,el('span',item.excerpt,'dream-snippet'),stamp(item.createdAt));
-  a.append(cover(item),copy,el('span',item.locked?'Preview':item.savedId?'Saved':'Temporary','reading-tag'),icon('chevron-right'));
+  a.append(cover(item),copy,el('span',item.locked?translate('Preview'):item.savedId?translate('Saved'):translate('Temporary'),'reading-tag'),icon('chevron-right'));
   return a;
 }
 
 function populateHistory(state,url,focus,list,planLink,startLink){
-  const rows=el('div'),more=el('button','Show more dreams','button'),message=el('p');
-  const title=el('h2','Recent dreams');
+  const rows=el('div'),more=el('button',translate('Show more dreams'),'button'),message=el('p');
+  const title=el('h2',translate('Recent dreams'));
   const heading=el('div',null,'history-heading');
-  heading.append(title,link(url('journal'),'Open journal →'));
+  heading.append(title,link(url('journal'),translate('Open journal →')));
   list.append(heading,rows,more,message);
   list.hidden=true;
   focus.setAttribute('aria-busy','true');
-  focus.append(el('p','Loading your dreams…'));
+  focus.append(el('p',translate('Loading your dreams…')));
   let items=[],next=null,count=3,primary;
   function refreshTime(){
     if(items.some(i=>i.expiresAt && i.expiresAt<=Date.now())){location.reload();return;}
     const until=focus.querySelector('[data-expires]');
     if(!until)return;
     const minutes=Math.max(1,Math.ceil((Number(until.dataset.expires)-Date.now())/60000));
-    until.textContent='Expires in '+(minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes%60?minutes%60+'m':'');
+    until.textContent=pageLocale()==='zh'?(minutes>=60?Math.floor(minutes/60)+' 小时 ':'')+(minutes%60?minutes%60+' 分钟':'')+'后到期':'Expires in '+(minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes%60?minutes%60+'m':'');
   }
   function render(){
     const other=items.filter(i=>i!==primary);
     rows.replaceChildren(...other.slice(0,count).map(item=>row(url,item)));
     list.hidden=!other.length&&!next;
     more.hidden=!next&&count>=other.length;
-    more.disabled=false;more.textContent='Show more dreams';
-    message.textContent='Only temporary readings expire after 24 hours.';
+    more.disabled=false;more.textContent=translate('Show more dreams');
+    message.textContent=translate('Only temporary readings expire after 24 hours.');
     refreshTime();
   }
   async function load(initial){
@@ -250,18 +251,18 @@ function populateHistory(state,url,focus,list,planLink,startLink){
     }catch{
       if(initial){
         focus.removeAttribute('aria-busy');
-        const retry=el('button','Retry','button');
+        const retry=el('button',translate('Retry'),'button');
         retry.onclick=()=>{retry.disabled=true;load(true);};
-        focus.replaceChildren(el('p','Your readings couldn’t load.'),retry);
+        focus.replaceChildren(el('p',translate('Your readings couldn’t load.')),retry);
       }else{
-        more.disabled=false;more.textContent='Retry';
-        message.textContent='Your other dreams couldn’t load.';
+        more.disabled=false;more.textContent=translate('Retry');
+        message.textContent=translate('Your other dreams couldn’t load.');
       }
     }
   }
   more.onclick=()=>{
     count+=6;
-    if(next){more.disabled=true;more.textContent='Loading…';load(false);}
+    if(next){more.disabled=true;more.textContent=translate('Loading…');load(false);}
     else render();
   };
   load(true);
@@ -271,13 +272,13 @@ export function showAccount(main,state,url){
   main.className='account-home';
   const header=document.querySelector('header');
   for(const guide of header.querySelectorAll('[data-target=how-to-interpret-dreams]')){
-    const current=link(url('signin'),'Account','button');
+    const current=link(url('signin'),translate('Account'),'button');
     current.setAttribute('aria-current','page');
     guide.replaceWith(current);
   }
   const plan=accountPlan(state),top=el('div',null,'account-top'),who=el('div',null,'account-who');
   const headline=el('div',null,'account-headline');
-  headline.append(el('h1','My account'),el('span',plan.name,'plan-badge'));
+  headline.append(el('h1',translate('My account')),el('span',plan.name,'plan-badge'));
   const email=el('span',state.account.email,'profile-email');
   email.prepend(icon('user-round'));
   who.append(headline,email);
@@ -296,7 +297,7 @@ export function showAccount(main,state,url){
   const balances=el('div',null,'account-balances');
   balances.append(quota('Dream readings','readings',state.allowance),quota('Dream images','images',state.imageAllowance));
   const dates=el('p',plan.dates.join('   ·   '),'account-dates');
-  if(state.previewAvailable)dates.textContent='One free preview left. Membership unlocks the full reading.';
+  if(state.previewAvailable)dates.textContent=translate('One free preview left. Membership unlocks the full reading.');
   const focus=el('div',null,'focus-slot');
   const jumps=el('div',null,'account-jumps');
   jumps.append(jumpCard(url('journal'),'Dream journal','Revisit your saved dreams and reflections','book-open'));

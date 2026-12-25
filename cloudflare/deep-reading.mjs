@@ -1,3 +1,4 @@
+import {sceneGuide,validatedScene} from './art-scene.mjs';
 import {ApiError} from '../backend/policy.mjs';
 import {readingSymbols,readingContext} from './reading-context.mjs';
 import {symbolNames} from '../public/frontend/chinese-symbols.js';
@@ -27,7 +28,7 @@ function lengthTarget(dream,range){
 function languageGuide(dream){
   const lang=languageOf(dream);
   if(lang==='zh')return [
-    '请用自然的简体中文写所有内容，包括标题、小标题和问题。只有 JSON 键名用英文。用“你”称呼读者。',
+    '请用自然的简体中文写所有内容，包括标题、小标题和问题。除 JSON 键名及内部画面描述 visual.scene 外均用中文。用“你”称呼读者。',
     '第一句先说一个读者最近可能有过的真实感受。第二句说清它在生活中可能意味着什么。第三句只取梦中的一个关键细节说明理由。不要把梦中物件写成现实发生的事。',
     '按原文核对事件的先后、动作和情绪。严禁颠倒前后、夸大动作、添加物品的变化，或替梦中人物解释动机。不要将可能的感受写成已经发生的事实。避免“说明你”“暴露了”“泄露出”“潜意识告诉你”等断言。',
     '先在原文中找出情绪变化的确切时刻。evidence 引用那个时刻的一个短语，用一句话把它与近期感受连起来。每个 clues.reading 也只取原文一个短语作为依据，重点解释它如何支持或削弱对近期生活的推测。不要引用姓名、地点等个人信息。',
@@ -79,12 +80,13 @@ export function readingPlan(dream, continuing=false, answerCount=0, hasSituation
     'Before returning, check that the first three sentences contain an interpretation and its basis, each section adds an insight, and all specific biographical details are supplied or clearly hypothetical.',
     readingContext(dream,matches),
     languageGuide(dream),
+    sceneGuide,
     'Return one JSON object with only the keys and types shown. No Markdown or links. Keep the whole text under 7800 characters. Keep headings under 150 characters, each paragraph under 900 and questions under 400. Include every field.',
     JSON.stringify({
       ...(!continuing && openingShape),
       ...(!hasSituations && {situations:[{heading:'...',reading:'...',connection:'...'}]}),needs:'...',clues:[{heading:'...',reading:'...'}],
       ...(answerCount && {answers:Array(answerCount).fill('...')}),
-      overlooked:'...',takeaway:'...',questions:['...','...'],
+      overlooked:'...',takeaway:'...',questions:['...','...'],visual:{quote:'...',scene:'...'},
     }),
   ].filter(Boolean).join('\n');
   return {tokens,prompt,matches,tier};
@@ -230,5 +232,7 @@ export function parseReading(text,dream,matches,opening){
   // A complete private reading can exceed the gallery's public text limit.
   valid(readingText(result).length<=16000,'total');
   checkLanguage(dream,result,opening);
+  const scene=validatedScene(dream,input.visual);
+  if(scene)result._art=scene;
   return result;
 }

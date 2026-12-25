@@ -1,3 +1,4 @@
+import {translate} from './zh.js';
 import {element} from './dom.js';
 
 // A new recipient or purpose needs a fresh choice.
@@ -19,14 +20,14 @@ export function readingConsent(notice, form, account, preview, offerSave=false) 
   const {key,allowed,agree,withdraw:clear}=consentChoice(account);
   const submit = form.querySelector('[type=submit]');
   const status = form.querySelector('#status');
-  const withdraw = !account?.id && element('button', 'Withdraw AI consent', 'consent-settings');
+  const withdraw = !account?.id && element('button', translate('Withdraw AI consent'), 'consent-settings');
   if (withdraw) {
     withdraw.type = 'button';
     (form.querySelector('#hint') || form.querySelector('.dream-privacy')).append(withdraw);
     withdraw.onclick = () => {
       clear();
       render();
-      status.textContent = 'AI consent withdrawn for future submissions.';
+      status.textContent = translate('AI consent withdrawn for future submissions.');
     };
   }
   let action = 'Interpret dream';
@@ -53,15 +54,15 @@ export function readingConsent(notice, form, account, preview, offerSave=false) 
     notice.hidden = !offer;
     if(retention){
       retention.hidden=next==='Check status';
-      retention.firstChild.textContent=keep
+      retention.firstChild.textContent=translate(keep
         ? 'Save to your private journal.'
-        :'Keep for 24 hours.';
-      retention.lastChild.textContent=keep?'Use 24 hours only':'Save until deleted';
+        :'Keep for 24 hours.');
+      retention.lastChild.textContent=translate(keep?'Use 24 hours only':'Save until deleted');
     }
     if(retention && !retention.hidden)submit.setAttribute('aria-describedby',(offer?notice.id+' ':'')+retention.id);
     else if (offer) submit.setAttribute('aria-describedby', notice.id);
     else submit.removeAttribute('aria-describedby');
-    submit.lastChild.textContent = action;
+    submit.lastChild.textContent = translate(action);
   }
   if (account?.id) window.addEventListener('storage', event => {
     if ((event.key === key || event.key === null) && !form.hasAttribute('aria-busy')) {

@@ -1,3 +1,4 @@
+import {translate} from './zh.js';
 import {pageLocale,translatedPath} from './locale.js';
 
 export const select = selector => document.querySelector(selector);
@@ -31,4 +32,4 @@ export function note(container, message, kind = '', actions = []) {
   return status;
 }
 export const formatDate = new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':'en-US', {dateStyle:'long',timeZone:'UTC'});
-export const entryTitle = entry => entry.title.trim() || 'Untitled dream';
+export const entryTitle = entry => entry.title.trim() || translate('Untitled dream');

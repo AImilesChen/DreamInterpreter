@@ -1,3 +1,8 @@
+import {sourceScene,validatedScene} from '../cloudflare/art-scene.mjs';
+import {readingPlan,parseReading} from '../cloudflare/deep-reading.mjs';
+import {station,flight} from './recent-samples.mjs';
+import {readingText} from '../public/frontend/reading-text.js';
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {artDirection} from '../cloudflare/dream-style.mjs';
@@ -59,7 +64,7 @@ test('Both providers receive the same scene-specific direction, with privacy, sa
   }
   assert.equal(prompts.length,4);
   assert.deepEqual(prompts.slice(0,2),prompts.slice(2));
-  assert.ok(prompts[0].startsWith(artDirection(scene).direction));
+  assert.ok(prompts[0].startsWith(scene) && prompts[0].includes(artDirection(scene).direction));
   assert.ok(prompts[0].includes(scene));
   assert.doesNotMatch(prompts[0],/example|test.invalid|1234567890/);
   assert.match(prompts[1],/watercolor/);
@@ -68,4 +73,51 @@ test('Both providers receive the same scene-specific direction, with privacy, sa
   assert.match(prompts.at(-1),/hand-painted nocturne/);
   await assert.rejects(free(scene,'custom'),{code:'invalid_style'});
   assert.equal(prompts.length,5);
+});
+
+const cases=[
+  [station,'我在车站赶列车。我拍玻璃，小女孩戴着红色手套，像我小时候的那双。','小女孩戴着红色手套',
+    'At a train station, a girl wearing red gloves presses her palm against the train window as a traveler mirrors her hand from the platform.'],
+  [flight,'I dreamed I was alone on stage. My microphone sounded like rain.','My microphone sounded like rain',
+    'A single speaker holds a microphone on an empty stage, listening to the sound of rain coming from it.'],
+];
+test('A private scene accompanies the reading in the same response without changing report language or public text',()=>{
+  for(const [report,dream,quote,scene] of cases){
+    const visual={quote,scene},plan=readingPlan(dream);
+    assert.match(plan.prompt,/visual.scene must be English/);
+    const parsed=parseReading(JSON.stringify({...report,visual}),dream,plan.matches);
+    assert.equal(parsed._art,scene);
+    assert.equal(readingText(parsed),readingText(parseReading(JSON.stringify(report),dream,plan.matches)));
+    for(const bad of [null,{}, {quote:'made up',scene},{quote,scene:'A family in a sunlit sitting room.'},
+      {quote,scene:scene+' http://example.com'},{quote,scene:scene+' bloody scene'}]){
+      assert.equal(parseReading(JSON.stringify({...report,visual:bad}),dream,plan.matches)._art,undefined);
+    }
+  }
+});
+test('Both art tiers lead with the same single scene, and older entries use local visual cues',async()=>{
+  const image=btoa('\xff\xd8\xff'+'a'.repeat(1200)+'\xff\xd9'),prompts=[];
+  const free=cloudflareArtist({AI:{run:async(_,body)=>{prompts.push(body.prompt);return {image};}}});
+  const member=falArtist({FAL_KEY:'mock'},async(_,request)=>{
+    prompts.push(JSON.parse(request.body).prompt);
+    return Response.json({images:[{url:'data:image/jpeg;base64,'+image}]});
+  });
+  for(const [,dream,quote,scene] of cases){
+    for(const artist of [free,member])await artist(dream,'auto',validatedScene(dream,{quote,scene}));
+    assert.equal(prompts.at(-1),prompts.at(-2));
+    assert.ok(prompts.at(-1).startsWith(scene));
+    assert.ok(!prompts.at(-1).includes(dream));
+  }
+  assert.equal(prompts.length,4);
+  const old=cases[0][1];
+  assert.equal(artDirection(old).medium,'city');
+  assert.match(sourceScene(old),/^Scene details: .*train.*red gloves.*girl/);
+  assert.match(sourceScene('我走到舞台上。手里的话筒忽然传来雨声。'),/microphone.*stage.*rain/);
+});
+
+test('Chinese color and subject grounding also applies outside the station and theater examples',()=>{
+  const dream='我走进森林，看见一只白狼。';
+  assert.match(sourceScene(dream),/white wolf/);
+  assert.equal(validatedScene(dream,{quote:'一只白狼',scene:'A family sits together in a sunlit room.'}),undefined);
+  const scene='A white wolf stands still among the trees of a dense forest.';
+  assert.equal(validatedScene(dream,{quote:'一只白狼',scene}),scene);
 });

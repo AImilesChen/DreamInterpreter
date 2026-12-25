@@ -1,3 +1,4 @@
+import {translate} from './zh.js';
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {attachReflections} from './reflections.js';
 import {api, resource, tab, startGoogle} from './integration-api.js';
@@ -6,7 +7,7 @@ import {sharingButton,showEntrySharing} from './gallery.js';
 import {connectArt} from './integration-art.js';
 import {showJournal,journalDetail,feelingPicker} from './journal.js';
 import {showAccount} from './account-dashboard.js';
-import {translatedPath} from './locale.js';
+import {pageLocale,translatedPath} from './locale.js';
 
 function submit(form, action) {
   form.addEventListener('submit', async event => {
@@ -77,25 +78,25 @@ export async function connectGoogle({state,go,query,url}) {
           channel.close();
         }
         go('home',{},true);
-      } catch {signout.disabled=false;note(main,'We could not sign you out. Please try again.','bad');}
+      } catch {signout.disabled=false;note(main,translate('We could not sign you out. Please try again.'),'bad');}
     });
     return;
   }
   const button=select('#google-login'), status=select('#login-status');
   if(intent==='interpret'){
-    main.querySelector('h1').textContent='Sign in for your AI reading';
-    main.querySelector('.lead').textContent='Your draft stays in this tab. Sign in to preview your next reading or continue with your membership.';
+    main.querySelector('h1').textContent=translate('Sign in for your AI reading');
+    main.querySelector('.lead').textContent=translate('Your draft stays in this tab. Sign in to preview your next reading or continue with your membership.');
   }
   if (saving||returning) {
-    main.querySelector('h1').textContent=returning?(checkout?'Sign in to continue to Stripe':'Sign in to return to your reading'):intent==='share'?'Sign in to preview your share':'Sign in to save';
-    main.querySelector('.lead').textContent=returning?(checkout?'Your '+checkout+' plan is selected. Confirm payment on Stripe after sign-in.':'Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.'):
-      'Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.';
+    main.querySelector('h1').textContent=returning?(checkout?translate('Sign in to continue to Stripe'):translate('Sign in to return to your reading')):intent==='share'?translate('Sign in to preview your share'):translate('Sign in to save');
+    main.querySelector('.lead').textContent=returning?(checkout?(pageLocale()==='zh'?'已选择'+(checkout==='annual'?'年付':'月付')+'方案，登录后可在 Stripe 确认付款。':'Your '+checkout+' plan is selected. Confirm payment on Stripe after sign-in.'):translate('Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.')):
+      translate('Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.');
     const back=main.querySelector('.guest-link');
     back.href=url('result');
-    back.textContent='Back to my reading';
+    back.textContent=translate('Back to my reading');
   }
   if (!state.services.google) {
-    status.textContent='Google sign-in is temporarily unavailable. You can still explore the dictionary.';
+    status.textContent=translate('Google sign-in is temporarily unavailable. You can still explore the dictionary.');
     return;
   }
   const messages=new Map([
@@ -106,7 +107,7 @@ export async function connectGoogle({state,go,query,url}) {
     ['unavailable','Sign-in is temporarily unavailable. Try again in a moment.'],
     ['success','Your session didn’t start. Allow site cookies and try again.'],
   ]);
-  if (outcome) status.textContent=messages.get(outcome)||'We couldn’t verify this sign-in. Try again below.';
+  if (outcome) status.textContent=translate(messages.get(outcome))||translate('We couldn’t verify this sign-in. Try again below.');
   button.disabled=false;
   button.addEventListener('click',async()=>{
     if(returning||saving||intent==='interpret')tab.put('afterLogin',intent);
@@ -116,12 +117,12 @@ export async function connectGoogle({state,go,query,url}) {
     else tab.drop('afterLogin');
     if (!saving) tab.drop('journalSave');
     button.disabled=true;
-    status.textContent='Opening Google…';
+    status.textContent=translate('Opening Google…');
     try {
       await startGoogle();
     } catch (error) {
       button.disabled=false;
-      status.textContent=error.status?error.message:'Could not open Google. Please try again.';
+      status.textContent=error.status?error.message:translate('Could not open Google. Please try again.');
     }
   });
 }
@@ -141,7 +142,7 @@ export function connectAuth({id, state, go, query}) {
     if (!state.services.email) {
       email.disabled = true;
       form.querySelector('button[type=submit]').disabled = true;
-      main.append(link('/dream-dictionary', 'Explore the dictionary'));
+      main.append(link('/dream-dictionary', translate('Explore the dictionary')));
       return;
     }
     submit(form, async () => {
@@ -203,7 +204,7 @@ export async function connectJournal({id, state, go, url, query}) {
       main.querySelector('[data-target=billing]')?.closest('.row')?.previousElementSibling?.remove();
       main.querySelector('[data-target=billing]')?.remove();
     }
-    const signout = element('button', 'Sign out', 'button');
+    const signout = element('button', translate('Sign out'), 'button');
     signout.addEventListener('click', async () => {
       try {
         await api('auth/signout', 'POST', {});
@@ -221,7 +222,7 @@ export async function connectJournal({id, state, go, url, query}) {
       showJournal(main,state,url,entries,preferences);
       if(tab.get('journalDeleted')){
         tab.drop('journalDeleted');
-        const message=element('p','Dream deleted.','journal-note');
+        const message=element('p',translate('Dream deleted.'),'journal-note');
         message.setAttribute('role','status');
         main.prepend(message);
       }
@@ -232,15 +233,15 @@ export async function connectJournal({id, state, go, url, query}) {
     if (id === 'journal-empty' && state.mode === 'production') {
       const next = main.querySelector('.panel [data-target=home]');
       if (state.previewId) {
-        main.querySelector('.panel p').textContent = 'Your preview is available in My account. Unlock the full reading to save it here.';
-        next.replaceWith(link(url('signin'), 'View in My account'));
+        main.querySelector('.panel p').textContent = translate('Your preview is available in My account. Unlock the full reading to save it here.');
+        next.replaceWith(link(url('signin'), translate('View in My account')));
       } else if (state.allowance.remaining < state.allowance.limit) {
-        next.replaceWith(link(url('signin'), 'View my readings'));
+        next.replaceWith(link(url('signin'), translate('View my readings')));
       }
     }
     if (tab.get('journalDeleted')) {
       tab.drop('journalDeleted');
-      main.querySelector('h1').after(note(main,'Dream deleted.'));
+      main.querySelector('h1').after(note(main,translate('Dream deleted.')));
     }
     const list = main.querySelector('#list, .listing');
     if (!list) return;
@@ -254,20 +255,20 @@ export async function connectJournal({id, state, go, url, query}) {
       const matches = entries.filter(entry => (!withReadings?.checked || entry.interpretations>0) &&
         (entryTitle(entry)+' '+entry.description+' '+entry.date).toLowerCase().includes(query));
       if (sort?.selectedIndex === 1) matches.reverse();
-      if (count) count.textContent=matches.length+(matches.length===1?' dream':' dreams');
+      if (count) count.textContent=matches.length+(pageLocale()==='zh'?' 个梦境':matches.length===1?' dream':' dreams');
       list.replaceChildren();
       for (const entry of matches) {
         const anchor = link(url('entry', {entry: entry.id}), '', 'entry');
         const summary = element('div');
         const date=entry.date?new Date(entry.date+'T00:00:00Z'):new Date(entry.updatedAt);
-        const readings=entry.interpretations?' · '+entry.interpretations+(entry.interpretations===1?' reading':' readings'):'';
-        summary.append(element('small',(entry.date?'':'Updated ')+formatDate.format(date)+readings));
+        const readings=entry.interpretations?' · '+entry.interpretations+(pageLocale()==='zh'?' 次解读':entry.interpretations===1?' reading':' readings'):'';
+        summary.append(element('small',(entry.date?'':(pageLocale()==='zh'?'更新于 ':'Updated '))+formatDate.format(date)+readings));
         summary.append(element('h3', entryTitle(entry)), element('p', entry.description.slice(0, 86)+(entry.description.length>86?'…':'')));
         anchor.append(summary);
         list.append(anchor);
       }
       if (empty) empty.hidden = matches.length > 0;
-      else if (!matches.length) list.append(link(url('journal-empty'), 'Open my journal'));
+      else if (!matches.length) list.append(link(url('journal-empty'), translate('Open my journal')));
     };
     render();
     filter?.addEventListener('input', render);
@@ -307,7 +308,7 @@ export async function connectJournal({id, state, go, url, query}) {
     text.addEventListener('input',update);
     const requestKey=crypto.randomUUID();
     if (entry) form.querySelector('.back').href=url('entry',{entry:entry.id});
-    if (entry?.interpretations) main.querySelector('.journal-note')?.append(' Editing keeps the original text in earlier readings.');
+    if (entry?.interpretations) main.querySelector('.journal-note')?.append(translate(' Editing keeps the original text in earlier readings.'));
     submit(form, async () => {
       const payload = {title:title.value,date:date.value,description:text.value,mood:feeling?.value,requestKey,updatedAt:entry?.updatedAt,expectedOwner:state.account.id};
       const saved = entry
@@ -342,8 +343,10 @@ export async function connectJournal({id, state, go, url, query}) {
   }
   main.querySelector('h1').textContent = entryTitle(entry);
   main.querySelector(':scope > .eyebrow').textContent = entry.date
-    ? formatDate.format(new Date(entry.date + 'T00:00:00Z')) : 'Updated '+formatDate.format(new Date(entry.updatedAt));
-  main.querySelector('.lead').textContent = entry.description;
+    ? formatDate.format(new Date(entry.date + 'T00:00:00Z')) : (pageLocale()==='zh'?'更新于 ':'Updated ')+formatDate.format(new Date(entry.updatedAt));
+  const original=main.querySelector('.lead');
+  original.classList.add('source-words');
+  original.textContent=entry.description;
   main.querySelector('blockquote')?.remove();
   const historyList=select('#reading-history');
   const enhanced=state.mode==='production'&&historyList&&Array.isArray(entry.history);
@@ -362,14 +365,14 @@ export async function connectJournal({id, state, go, url, query}) {
     const mount=element('section');
     if(enhanced)(main.querySelector('#art')||historyList).after(mount);
     else historyList.before(mount);
-    attachReflections(mount,entry.id);
+    attachReflections(mount,entry.id,undefined,undefined,pageLocale()==='zh');
   }
   if (!enhanced && historyList && entry.history?.length) {
     historyList.hidden=false;
-    historyList.append(element('h2','Saved interpretations'));
-    const timestamp=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short'});
+    historyList.append(element('h2',translate('Saved interpretations')));
+    const timestamp=new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':'en-US',{dateStyle:'medium',timeStyle:'short'});
     for (const [i,reading] of entry.history.entries()) {
-      historyList.append(link(url('saved',{reading:reading.id}),'Reading '+(entry.history.length-i)+' · '+timestamp.format(new Date(reading.createdAt))));
+      historyList.append(link(url('saved',{reading:reading.id}),(pageLocale()==='zh'?'解读 ':'Reading ')+(entry.history.length-i)+' · '+timestamp.format(new Date(reading.createdAt))));
     }
   }
   const savedLink = main.querySelector('[data-target=saved]');
@@ -384,14 +387,14 @@ export async function connectJournal({id, state, go, url, query}) {
     main.querySelector('[data-target=' + target + ']').href = url(target, {entry: entry.id});
   }
   const interpret = main.querySelector('[data-target=result]');
-  interpret.textContent = entry.interpretations ? 'Reinterpret this dream' : 'Interpret this dream';
+  interpret.textContent = entry.interpretations ? translate('Reinterpret this dream') : translate('Interpret this dream');
   if (state.mode==='production') {
     if (!state.services.ai || (!state.allowance.unlimited && !state.allowance.remaining)) {
-      interpret.previousElementSibling.textContent=!state.services.ai?'AI readings are temporarily unavailable.':'Your free reading has been used. You can still write and revisit saved dreams for free.';
+      interpret.previousElementSibling.textContent=!state.services.ai?translate('AI readings are temporarily unavailable.'):translate('Your free reading has been used. You can still write and revisit saved dreams for free.');
       interpret.remove();
     } else {
       interpret.href=url('home',{journal:entry.id},'#interpret');
-      interpret.previousElementSibling.textContent='Your new reading will be saved with this dream.';
+      interpret.previousElementSibling.textContent=translate('Your new reading will be saved with this dream.');
     }
     return;
   }
