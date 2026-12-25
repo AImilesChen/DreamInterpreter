@@ -1,3 +1,4 @@
+import {reflectionGroups} from './reading-text.js';
 import {symbolNames} from './chinese-symbols.js';
 import {element as el,link} from './dom.js';
 import {originalCard} from './reading-history.js';
@@ -57,20 +58,39 @@ export function reportBody(data,item,url) {
   if(item)body.append(originalCard(item,{zh,url}));
   const summary=section(t('这个梦可能意味着什么','What your dream may mean'),'report-summary');
   readingParagraphs(summary,data.summary,true);
-  const symbols=section(data.symbolHeading||t('梦里的关键意象','How the symbols fit together'));
-  readingParagraphs(symbols,data.symbols);
-  for(const {question,answer} of data.followUps||[])readingParagraphs(section(question,'report-answer'),answer);
-  const scenes=section(t('逐幕解读','Your dream, scene by scene'),'report-scenes');
-  data.chapters.forEach((c,i)=>{
-    const scene=el('section',null,'report-scene');
-    const heading=el('h3'),number=el('span',String(i+1).padStart(2,'0'));
-    heading.append(number,document.createTextNode(c.heading));
-    scene.append(heading);
-    readingParagraphs(scene,c.reading);
-    readingParagraphs(scene,c.connection);
-    scenes.append(scene);
-  });
-  if(!data.symbolHeading && !data.followUps)body.append(symbols);
+  let symbols;
+  if(data.version===3){
+    const titles={
+      recent:t('你最近可能正在经历什么','What you may be experiencing lately'),
+      needs:t('你内心的愿望与需要','What you may want or need'),
+      clues:t('梦里值得留意的线索','Clues in your dream'),
+      overlooked:t('你可能忽略的感受','A feeling you may have missed'),
+      takeaway:t('这个梦给你的启发','What you can take from this dream'),
+    };
+    for(const {key,blocks} of reflectionGroups(data)){
+      const group=section(titles[key],'reflection-'+key);
+      if(key==='clues')symbols=group;
+      for(const {heading,paragraphs} of blocks){
+        if(heading)group.append(el('h3',heading,'reflection-heading'));
+        for(const paragraph of paragraphs)readingParagraphs(group,paragraph);
+      }
+    }
+  }else{
+    symbols=section(data.symbolHeading||t('梦里的关键意象','How the symbols fit together'));
+    readingParagraphs(symbols,data.symbols);
+    for(const {question,answer} of data.followUps||[])readingParagraphs(section(question,'report-answer'),answer);
+    const scenes=section(t('逐幕解读','Your dream, scene by scene'),'report-scenes');
+    data.chapters.forEach((c,i)=>{
+      const scene=el('section',null,'report-scene');
+      const heading=el('h3'),number=el('span',String(i+1).padStart(2,'0'));
+      heading.append(number,document.createTextNode(c.heading));
+      scene.append(heading);
+      readingParagraphs(scene,c.reading);
+      readingParagraphs(scene,c.connection);
+      scenes.append(scene);
+    });
+    if(!data.symbolHeading && !data.followUps)body.append(symbols);
+  }
   if(data.related?.length){
     const nav=el('nav',null,'report-links');
     nav.setAttribute('aria-label',t('相关梦境词条','Related dream meanings'));
@@ -80,7 +100,7 @@ export function reportBody(data,item,url) {
     }
     symbols.append(el('small',t('延伸阅读 · 梦境词典','Explore the dream dictionary')),nav);
   }
-  for(const [label,key] of [
+  if(data.version!==3)for(const [label,key] of [
     [t('情绪在哪里发生了变化','The emotional turning point'),'emotion'],
     [t('换个角度看这个梦','Another way to read it'),'perspectives'],
     [t('和现实生活的联系','Where this might show up in your life'),'life'],

@@ -11,6 +11,10 @@
 .deep-reading .report-body p{font-size:18px;line-height:1.82;margin:12px 0 0;color:#dee9f7;max-width:none}
 .deep-reading .report-summary>p{color:#f4f7fd;font-size:20px}
 .deep-reading .report-body .report-scenes{margin-top:18px}
+.report-body .reflection-heading{font:600 clamp(19px,1.6vw,23px)/1.45 var(--ui);color:var(--moon);margin:24px 0 8px;text-wrap:pretty}
+.report-body h2+.reflection-heading{margin-top:14px}
+.jr-reading .report-body>section{margin-block:24px}
+.jr-reading .report-body .reflection-heading{margin-top:16px}
 .deep-reading .report-scene{margin-top:26px}
 .deep-reading .report-scene+.report-scene{margin-top:34px}
 .deep-reading .report-scene h3{display:flex;align-items:baseline;gap:14px;color:var(--moon);font-size:clamp(21px,2vw,25px);line-height:1.35;margin:0 0 12px}

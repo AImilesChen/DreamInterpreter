@@ -1,7 +1,7 @@
 import {symbolNames} from './chinese-symbols.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource} from './integration-api.js';
-import {readingParagraphs} from './deep-reading.js';
+import {readingParagraphs,reportBody} from './deep-reading.js';
 
 import {pageLocale} from './locale.js';
 import {translate} from './zh.js';
@@ -365,6 +365,13 @@ export function journalDetail(main,state,entry,url){
       readingParagraphs(content,data.summary,true);
       const more=el('details');
       more.append(el('summary','Full interpretation'));
+      if(data.version===3){
+        const report=reportBody(data,null,url);
+        report.querySelector('.report-summary').remove();
+        more.append(report);
+        content.append(more,link(url('saved',{reading:id}),pageLocale()==='zh'?'打开解读 ↗':'Open reading ↗'));
+        return;
+      }
       if(data.symbolHeading || data.followUps){
         more.append(el('h3',data.symbolHeading||translate('Key symbols')));
         readingParagraphs(more,data.symbols);

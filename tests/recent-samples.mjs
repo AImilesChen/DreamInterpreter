@@ -1,0 +1,45 @@
+// Fictional QA prompts. Never send user history or real journal text.
+export const samples=[
+  ['chase','我被一个影子追着跑。快到家门口时我却慢下来，转身想看看它是谁。','A shadow chased me. At my front door I slowed down and turned to see who it was.'],
+  ['teeth','开会时我掉了一颗牙。没有人注意，我却一直用舌头去碰那个缺口。','I lost a tooth during a meeting. Nobody noticed, but I kept touching the gap with my tongue.'],
+  ['loss','我梦见已故的外婆在厨房问我晚饭吃什么。醒来后我很想念那种平常的对话。','My late grandmother asked what I wanted for dinner. I woke up missing those ordinary conversations.'],
+  ['ex','我梦见和前任一起搬书。我们分完最后一箱，我松了一口气。','My ex and I were moving books. I felt relieved when we divided the last box.'],
+  ['flight','我轻轻一跳就飞过学校的围墙，落地后又飞了一次，开心得笑出声。','I jumped over the school wall and flew. I landed, went back and did it again, laughing aloud.'],
+  ['exam','我迟到了，考场的门还开着。监考老师递给我一支铅笔，我突然平静下来。','I was late to an exam. The door was still open. When the proctor handed me a pencil, I felt calm.'],
+  ['windfall','我中了彩票，第一件事是把闹钟关掉。我在床上笑了好久。','I won the lottery. The first thing I did was turn off my alarm. I lay in bed laughing.'],
+  ['lost','我在陌生的小巷里迷路了，收起地图后开始一家一家看橱窗，觉得很自在。','Lost in a maze of alleys, I folded my map and started looking in shop windows. I felt at ease.'],
+  ['repeat','我又梦见这部电梯了。每次它都停在三楼，这一次我决定走楼梯。','I dreamed about the same elevator again. It always stops at the third floor. This time I took the stairs.'],
+  ['station','我梦见自己拖着一个很重的行李箱，在一座空荡荡的车站赶末班车。广播一直说列车还有一分钟就要开了，可我每跑上一层楼，站台就出现在下一层。最后我终于赶到，车门却在我面前关上了。我急得拍玻璃，里面有个小女孩也把手贴了上来。她戴着一双红色手套，跟我小时候弄丢的那双一模一样。她朝我笑了一下，列车就开走了。那一刻我突然不着急了。我打开一路拖着的行李箱，发现里面只有一把湿漉漉的蓝伞。车站外还在下雨，有人坐在台阶上等我。我没看清是谁，只记得撑开伞走过去的时候，心里很踏实。醒来之后，我却有点舍不得那个小女孩。','I dragged a heavy suitcase through an empty station trying to catch the last train. Every time I ran upstairs, the platform was downstairs again. When I reached it, the doors shut. I tapped the glass. A girl raised her hand in a red glove like the one I lost as a child. She smiled. The train left and suddenly I was in no hurry. My suitcase held just a wet blue umbrella. Outside, someone was waiting in the rain. Walking toward them felt peaceful. When I woke up I missed the girl.'],
+];
+
+export const station={
+  title:'末班车开走以后',
+  hook:'车还没开时，你急得拍玻璃。车真的开走了，你却不急了。',
+  meaning:'你最近也许很想暂时放下那种随时都得准备好、唯恐耽误一步的紧张感。',
+  evidence:'广播里的时间一直只剩一分钟，站台却一次次换了位置，光是弄清下一步该往哪儿跑就够累了。',
+  symbolHeading:'只剩一分钟，站台却还在变',
+  recent:'想想最近有没有这样一个下午，手头的事已经做完，你却隔几分钟就去看一次消息。\n\n如果对方说今天不再改了，比听到一句做得好更让你放松，这个梦里的轻松可能就很熟悉。',
+  situations:[{heading:'终于可以按自己的步子走',reading:'在站里，你跟着广播跑。出了站，你能停下来开箱、撑伞，慢慢走向等你的人。让你踏实的也许是重新有了选择节奏的余地。',connection:'回想最近一次行程变动，看看自己最先在意的是错过了什么，还是终于多出了一点能自己安排的时间。'}],
+  needs:'你也许既想抓住一个机会，又希望不必时时准备应付变化。换个角度，平静也可能来自和女孩隔窗相视的片刻。哪一种更贴近你，取决于你现在最能想起的是车开走的声音，还是她的笑。',
+  clues:[{heading:'为什么偏偏是那双红手套？',reading:'那双手套与你小时候丢过的那一双那么像。这个私人记忆让短短的对视有了分量，也能解释为什么醒后牵挂的是女孩。'}],
+  overlooked:'还有一个容易被忽略的细节。列车没有等你，台阶上却有人愿意等。对你来说，能够迟一点抵达，也许就意味着可以安心靠近。',
+  takeaway:'下次你发现自己又在反复看时间，可以先问一句，眼前这件事最迟什么时候需要我回应？给自己一个明确的停顿点。',
+  questions:['你最近什么时候也有过这种突然松一口气的感觉？','想起红手套时，最先浮现的是哪段记忆？'],
+  previewQuestions:['有人在雨里等你，和你在站里追车有什么联系？'],
+  answers:['在车站，时间由广播决定。台阶上的人给了你从容走过去的时间。'],
+};
+export const flight={
+  title:'Back over the school wall',
+  hook:'You went back for a second leap, laughing.',
+  meaning:'You may be rediscovering how good it feels to do something simply for the pleasure of it.',
+  evidence:'You had already cleared the wall when you chose to go back.',
+  symbolHeading:'What made a second leap worth taking?',
+  recent:'Think of something you picked up again this week, long after you had finished what was asked of you.',
+  situations:[{heading:'Choosing to practice',reading:'The second jump was your choice. Repetition can feel playful when the pace is yours.',connection:'You might recognize that feeling in sketching another page after putting a finished drawing away.'}],
+  needs:'It may be satisfying to decide for yourself when to stop.',
+  clues:[{heading:'Why a school wall?',reading:'A familiar boundary gave you a way to notice what came easily.'}],
+  overlooked:'The laughter leaves room for pride in a new skill.',
+  takeaway:'Try giving a favorite activity one extra round just for fun.',
+  questions:['What would you like to try again?','What felt easy this time?'],
+  previewQuestions:['What did landing change?'],answers:['Landing gave you a choice about going back.'],
+};

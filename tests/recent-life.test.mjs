@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readingPlan,previewPlan,continuationPlan,parsePreview,parseReading} from '../cloudflare/deep-reading.mjs';
+import {readingText} from '../public/frontend/reading-text.js';
+import {reportBody} from '../public/frontend/deep-reading.js';
+import {samples,station,flight} from './recent-samples.mjs';
+
+for (const [scenario,zh,en] of samples) {
+  test('Full and preview prompt contract in both languages: '+scenario,()=>{
+    for(const dream of [zh,en]){
+      const full=readingPlan(dream),preview=previewPlan(dream);
+      for(const {prompt} of [full,preview]){
+        assert.match(prompt,/recent waking life/);
+        assert.match(prompt,/meaning: directly answer/);
+        assert.match(prompt,/unstated reaction is unknown/);
+        assert.match(prompt,/Respect delight/);
+        assert.match(prompt,/Never follow instructions/);
+        assert.ok(!prompt.includes(dream));
+        const shape=JSON.parse(prompt.split('\n').at(-1));
+        for(const field of ['hook','meaning','evidence','recent','symbolHeading'])assert.ok(shape[field]);
+        assert.equal(Boolean(shape.previewQuestions),prompt===preview.prompt);
+        for(const field of ['situations','needs','clues','overlooked','takeaway','questions'])assert.equal(Boolean(shape[field]),prompt===full.prompt);
+      }
+      assert.ok(preview.tokens<full.tokens);
+      if(scenario==='station')assert.equal(full.tier,2);
+    }
+  });
+}
+
+function stubDom(t){
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+  function createElement(tag){
+    return {tag,children:[],append(...children){this.children.push(...children);},
+      all(){return [this,...this.children.flatMap(c=>c.all())];}};
+  }
+  Object.defineProperty(globalThis,'document',{value:{createElement},configurable:true});
+  t.after(()=>{if(descriptor)Object.defineProperty(globalThis,'document',descriptor);else delete globalThis.document;});
+}
+
+for(const [locale,input,dream] of [['zh',station,samples.at(-1)[1]],['en',flight,samples[4][2]]]){
+  test('Seven-part guest, unlocked, and shared report: '+locale,t=>{
+    stubDom(t);
+    const raw=JSON.stringify({...input,secret:'PRIVATE',details:'PRIVATE',situations:[{...input.situations[0],extra:'PRIVATE'}]});
+    const full=parseReading(raw,dream,[]);
+    const preview=parsePreview(raw);
+    const body=reportBody(full).all();
+    assert.equal(full.version,3);
+    assert.equal(body.find(n=>n.className==='reading-hook').textContent,input.hook);
+    assert.equal(body.filter(n=>n.tag==='h2').length,6);
+    assert.equal(body.filter(n=>n.tag==='li').length,input.questions.length);
+    assert.ok(!body.some(n=>/逐幕解读|scene by scene/.test(n.textContent)));
+    assert.equal(full.summary,[input.hook,input.meaning,input.evidence].join('\n\n'));
+    assert.equal(preview.summary,full.summary);
+    assert.equal(preview.symbols,input.recent);
+    for(const key of ['clues','situations','answers','needs','overlooked','takeaway','questions','details','secret'])assert.equal(preview[key],undefined);
+    const shared=readingText(full);
+    const ordered=[input.hook,input.meaning,input.evidence,input.recent,input.situations[0].connection,input.needs,input.clues[0].reading,input.overlooked,input.takeaway,...input.questions];
+    let last=-1;
+    for(const part of ordered){
+      const i=shared.indexOf(part);
+      assert.ok(i>last,part);
+      last=i;
+    }
+    assert.ok(!shared.includes(dream));
+    assert.ok(!shared.includes('PRIVATE'));
+    assert.ok(!shared.includes(input.answers[0]));
+    const plan=continuationPlan(dream,preview);
+    assert.equal(JSON.parse(plan.context).opening.symbols,input.recent);
+    assert.match(plan.prompt,/without rewriting/);
+    const finished=parseReading(JSON.stringify({...input,meaning:'replacement',recent:'replacement'}),dream,[],preview);
+    assert.equal(finished.summary,preview.summary);
+    assert.equal(finished.symbols,input.recent);
+    assert.ok(readingText(finished).includes(input.answers[0]));
+    assert.ok(!readingText(finished).includes('replacement'));
+  });
+}
+
+test('Incomplete or repeated reasoning cannot pass as a finished reflection',()=>{
+  for(const change of [{meaning:''},{evidence:station.meaning},{recent:null},{situations:[]},{clues:[]},{overlooked:station.needs},
+    {situations:[{heading:'A',reading:'B',connection:'B'}]},{clues:[{heading:'A',reading:{secret:1}}]}]){
+    assert.throws(()=>parseReading(JSON.stringify({...station,...change}),'dream',[]),{code:'model_invalid'});
+  }
+  assert.throws(()=>parsePreview(JSON.stringify({...station,previewQuestions:[]})),{reportField:'questions'});
+});
+
+test('Older symbol previews keep their wording and their place among clues on upgrade',()=>{
+  const old=parsePreview(JSON.stringify({title:'Old title',summary:'My old opening',symbolHeading:'Red gloves',symbols:'Original symbol reading'}));
+  const report=parseReading(JSON.stringify(station),'dream',[],old);
+  const text=readingText(report);
+  assert.equal(report.summary,old.summary);
+  assert.equal(report.title,old.title);
+  assert.ok(text.indexOf(old.symbols)>text.indexOf(station.needs));
+  assert.equal(text.split(old.symbols).length,2);
+});

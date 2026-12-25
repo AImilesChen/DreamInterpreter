@@ -453,7 +453,7 @@ export async function connectResult({id, state, go, url, query}) {
     preview.onclick=()=>{tab.put('result',state.previewId);tab.drop('resultUntil');};
     main.append(preview);
   }
-  const deep=result.result.version===2;
+  const deep=[2,3].includes(result.result.version);
   const zh=pageLocale()==='zh'||(deep && isChinese(result.result.summary));
   const t=(cn,en)=>zh?cn:en;
   const full=state.mode==='production'&&state.account;

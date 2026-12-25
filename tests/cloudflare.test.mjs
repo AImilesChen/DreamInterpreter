@@ -1296,13 +1296,15 @@ test('Guest network limits count new model calls only, leaving signed-in account
   assert.equal(calls,5);
 });
 
-test('Staged reading preserves the opening, blocks concurrent completions and spends one credit only on success',async t=>{
+for(const recent of [false,true])test('Staged reading preserves the opening, blocks concurrent completions and spends one credit only on success (v'+(recent?3:2)+')',async t=>{
   const requests=[],time=Date.now();
   const busy=Promise.withResolvers(),resume=Promise.withResolvers();
   const model=deepSeekModel({DREAM_AI_MODEL:'deepseek-flash',DREAM_AI_ENABLED:'1',DEEPSEEK_API_KEY:'fixture'},async(_,request)=>{
     requests.push(JSON.parse(request.body));
-    const opening={title:'The silver wolf',hook:'You followed a wolf.',summary:'Following the wolf',symbolHeading:'The guide',symbols:'A guide',previewQuestions:['Why a silver lake?']};
-    const rest={answers:['The silver light echoes the wolf.'],emotion:'Relief',perspectives:'Curiosity',life:'A new friendship',takeaway:'Pause',questions:['What changed?'],
+    const opening=recent?{title:'The silver wolf',hook:'You chose to follow.',meaning:'Uncertainty may feel welcome.',evidence:'You approached the wolf.',
+      symbolHeading:'Taking a chance',recent:'A new route may seem inviting.',previewQuestions:['Why a silver lake?']}:{title:'The silver wolf',hook:'You followed a wolf.',summary:'Following the wolf',symbolHeading:'The guide',symbols:'A guide',previewQuestions:['Why a silver lake?']};
+    const rest=recent?{answers:['The silver light echoes the wolf.'],situations:[{heading:'Choice',reading:'Making time',connection:'An invitation'}],
+      needs:'Freedom',clues:[{heading:'The wolf',reading:'A guide'}],overlooked:'Relief',takeaway:'Pause',questions:['What changed?']}:{answers:['The silver light echoes the wolf.'],emotion:'Relief',perspectives:'Curiosity',life:'A new friendship',takeaway:'Pause',questions:['What changed?'],
       chapters:[{heading:'The lake',reading:'The wolf waited.',connection:'A moment of trust.'}]};
     if(requests.length===4){busy.resolve();await resume.promise;}
     const report=[null,{...opening,...rest},{...opening,...rest},{...rest,answers:[]},rest][requests.length];
@@ -1314,12 +1316,12 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   await service.interpret(owner,{...dream(),consent:true});
   const {id}=await service.interpret(owner,input);
   assert.ok(requests[1].max_tokens<requests[0].max_tokens);
-  assert.deepEqual(Object.keys(JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',id)).output)).sort(),['previewQuestions','stage','summary','symbolHeading','symbols','title']);
+  assert.deepEqual(Object.keys(JSON.parse((await db.one('SELECT output FROM interpretations WHERE id=?',id)).output)).sort(),['previewQuestions','stage','summary','symbolHeading','symbols','title',...(recent?['version']:[])]);
   const view=await service.getResult(owner,id);
   assert.equal(view.needsCompletion,true);
   assert.equal(view.originalDream,input.dream);
   assert.equal(view.title,'The silver wolf');
-  assert.deepEqual(view.result,{summary:'You followed a wolf.\n\nFollowing the wolf',symbolHeading:'The guide',symbols:'A guide',previewQuestions:['Why a silver lake?']});
+  assert.deepEqual(view.result,recent?{summary:'You chose to follow.\n\nUncertainty may feel welcome.\n\nYou approached the wolf.',symbolHeading:'Taking a chance',symbols:'A new route may seem inviting.',previewQuestions:['Why a silver lake?']}:{summary:'You followed a wolf.\n\nFollowing the wolf',symbolHeading:'The guide',symbols:'A guide',previewQuestions:['Why a silver lake?']});
   assert.equal((await service.interpret(owner,input)).id,id);
   const again=(await login(await guest())).identity;
   assert.equal((await service.status(again)).previewId,id);
@@ -1351,7 +1353,8 @@ test('Staged reading preserves the opening, blocks concurrent completions and sp
   assert.deepEqual(finished.result.followUps,[{question:'Why a silver lake?',answer:'The silver light echoes the wolf.'}]);
   assert.deepEqual(JSON.parse(requests[3].messages[1].content).opening.previewQuestions,view.result.previewQuestions);
   assert.equal(finished.result.previewQuestions,undefined);
-  assert.equal(finished.result.chapters.length,1);
+  assert.equal(finished.result.version,recent?3:2);
+  assert.equal((recent?finished.result.situations:finished.result.chapters).length,1);
   assert.equal(finished.result.details,input.dream);
   assert.equal(JSON.parse(requests[3].messages[1].content).opening.title,view.title);
   assert.equal((await service.unlock(owner,id,consent)).locked,false);

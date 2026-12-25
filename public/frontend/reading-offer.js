@@ -213,7 +213,7 @@ function previousFull(item,url){
   card.append(bar,originalCard(item,{zh,heading:true,url}));
   const more=el('details');
   more.append(el('summary',t('完整解读','Full interpretation')));
-  if(data.version===2){
+  if([2,3].includes(data.version)){
     const body=reportBody(data,null,url);
     card.append(body.querySelector('.report-summary'));
     more.append(body);

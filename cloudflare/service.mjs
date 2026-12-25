@@ -266,6 +266,7 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
       const failure = error instanceof ApiError && /^(provider_http_[1-5]\d\d|model_(invalid|incomplete|unavailable))$/.test(error.code)
         ? error.code : ['TimeoutError','AbortError','SyntaxError','TypeError','ReferenceError'].includes(error?.name) ? error.name : 'unknown';
       const field=failure==='model_invalid' && ['json','title','summary','chapters','heading','reading','connection','symbols',
+        'meaning','evidence','recent','situations','needs','clues','overlooked','answers',
         'emotion','perspectives','life','takeaway','questions','total'].includes(error.reportField)?error.reportField:undefined;
       await db.exec("UPDATE interpretations SET status='failed',usage=? WHERE id=? AND status='processing'",JSON.stringify({failure,field}),id);
       return resultView(await db.one('SELECT * FROM interpretations WHERE id=?',id));
@@ -482,7 +483,12 @@ export function createD1Service(db, {local = false, model = local ? sampleInterp
     }
     try {
       const full=staged?await model(row.dream,{opening}):null;
-      if(staged)assert(full?.result?.version===2 && full.result.chapters?.length,502,'model_invalid','Incomplete report.');
+      if(staged){
+        const report=full?.result;
+        const complete=report?.version===3 ? report.situations?.length && report.clues?.length
+          : report?.version===2 && report.chapters?.length;
+        assert(complete,502,'model_invalid','Incomplete report.');
+      }
       const end=now();
       // Swap the reservation for the completed reading and preserve an expired,
       // content-free preview marker, even if the membership subsequently ends.
