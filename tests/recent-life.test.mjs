@@ -110,3 +110,14 @@ test('A mixed-language saved opening cannot block a valid continuation',()=>{
   assert.equal(report.summary,opening.summary);
   assert.throws(()=>parseReading(JSON.stringify({...flight,needs:'错误语言'}),dream,[],opening),{reportField:'language'});
 });
+
+test('Evidence stays grounded in the source throughout a full report, preview and unlock',()=>{
+  for(const dream of samples.at(-1).slice(1)){
+    for(const {prompt} of [readingPlan(dream),previewPlan(dream),continuationPlan(dream,station)]){
+      assert.match(prompt,/Avoid exclusivity claims/);
+      assert.match(prompt,/size, capacity, limitations/);
+      assert.match(prompt,/everyday examples explicitly as hypothetical/);
+      if(dream===samples.at(-1)[1])assert.match(prompt,/原文一个短语/);
+    }
+  }
+});
