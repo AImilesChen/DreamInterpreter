@@ -370,8 +370,8 @@ for(const zh of [false,true]){
       const reading=['ready','recent-only'].includes(mode)?{id:'second',locked:true,status:'ready',
         originalDream:'A lighthouse on an island.',title:'Lighthouse',result:{summary:'A safe place.',symbols:'A beacon.'}}:null;
       if(mode==='ready')Object.assign(reading.result,zh?
-        {summary:'海上只有一点光。\n\n你停在了岸边。',symbolHeading:'岸边的光',previewQuestions:['灯塔为什么在岛上？']}:
-        {summary:'Just one light at sea.\n\nYou paused on the shore.',symbolHeading:'Light at the shore',previewQuestions:['Why an island?']});
+        {summary:'海上只有一点光。\n\n你停在了岸边。',symbolHeading:'岸边的光',symbols:'灯光在远处。\n\n你却停在了岸边。',previewQuestions:['灯塔为什么在岛上？']}:
+        {summary:'Just one light at sea.\n\nYou paused on the shore.',symbolHeading:'Light at the shore',symbols:'The light is distant.\n\nYou stay on land.',previewQuestions:['Why an island?']});
       const {controls,field,posts,destinations,gets}=editorFixture(t,zh,reading);
       const state={mode:'production',account:{id:'reader'},allowance:{limit:1,remaining:0},previewAvailable:false,
         previewId:mode==='ready'?reading.id:null,previewPending:mode==='pending',characterLimit:2000,
@@ -392,8 +392,11 @@ for(const zh of [false,true]){
       if(reading){
         assert.equal(nodes.find(n=>n.textContent===reading.originalDream)?.className,'source-words expanded');
         const {summary,symbolHeading,symbols,previewQuestions}=reading.result;
+        const fade=nodes.find(n=>n.className==='preview-symbols');
+        assert.deepEqual(fade.children.map(n=>n.textContent),symbols.split('\n\n'));
+        assert.ok(nodes.find(n=>n.className==='preview-card').flatten().includes(fade));
         assert.equal(nodes.find(n=>n.className==='reading-hook')?.textContent,summary.split('\n')[0]);
-        const order=[reading.originalDream,...summary.split('\n\n'),symbolHeading,symbols,...(previewQuestions||[])].filter(Boolean).map(s=>nodes.findIndex(n=>n.textContent===s));
+        const order=[reading.originalDream,...summary.split('\n\n'),symbolHeading,...symbols.split('\n\n'),...(previewQuestions||[])].filter(Boolean).map(s=>nodes.findIndex(n=>n.textContent===s));
         assert.equal(nodes.some(n=>n.textContent===(zh?'完整解读会继续探索':'What your full reading explores')),mode==='ready');
         order.push(nodes.findIndex(n=>n.id==='membership-options'));
         assert.ok(order.every((p,i)=>p>=0&&(!i||p>order[i-1])));

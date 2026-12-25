@@ -143,7 +143,9 @@ export async function previewReading(main,context,token,item){
   text.append(el('h2',zh?'这个梦可能意味着什么':'What your dream may mean'));
   readingParagraphs(text,result.summary,true);
   text.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':'Key symbols')));
-  readingParagraphs(text,result.symbols);
+  const symbols=el('div',null,'preview-symbols');
+  readingParagraphs(symbols,result.symbols);
+  text.append(symbols);
   main.replaceChildren(text);
   if(!state.account){
     const panel=el('section',null,'first-reading-gate');
