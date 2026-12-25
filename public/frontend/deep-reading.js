@@ -45,8 +45,8 @@ export function renderDeepReading(main, data, saved, item, url) {
   if(footer)main.append(footer);
 }
 
-export function reportBody(data,item,url) {
-  const zh=pageLocale()==='zh'||isChinese(data.summary);
+export function reportBody(data,item,url,{publicCopy=false}={}) {
+  const zh=pageLocale()==='zh'||(!publicCopy && isChinese(data.summary));
   const t=(cn,en)=>zh?cn:en;
   const body=el('div',null,'report-body');
   function section(title,cls=''){

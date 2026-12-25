@@ -32,3 +32,59 @@ export function readingText(r) {
     : [...scenes,r.symbols];
   return [r.title,r.summary,...body,r.emotion,r.perspectives,r.life,r.takeaway,...r.questions].join('\n\n');
 }
+
+// The public API can describe the layout with lengths, never private field values.
+// Read in readingText order, including the two historical positions of symbols.
+function mapReading(r,part){
+  const report={version:r.version,title:part(r.title),summary:part(r.summary)};
+  const symbols=()=>{
+    if(r.symbolHeading)report.symbolHeading=part(r.symbolHeading);
+    report.symbols=part(r.symbols);
+  };
+  const answers=()=>{
+    if(r.followUps)report.followUps=r.followUps.map(q=>({question:part(q.question),answer:part(q.answer)}));
+  };
+  const scene=c=>({heading:part(c.heading),reading:part(c.reading),connection:part(c.connection)});
+  if(r.version===3){
+    if(r.legacyOpening)report.legacyOpening=true;
+    else symbols();
+    report.situations=r.situations.map(scene);
+    report.needs=part(r.needs);
+    if(r.legacyOpening)symbols();
+    answers();
+    report.clues=r.clues.map(c=>({heading:part(c.heading),reading:part(c.reading)}));
+    report.overlooked=part(r.overlooked);
+  }else{
+    const early=r.symbolHeading||r.followUps;
+    if(early){symbols();answers();}
+    report.chapters=r.chapters.map(scene);
+    if(!early)symbols();
+    for(const key of ['emotion','perspectives','life'])report[key]=part(r[key]);
+  }
+  report.takeaway=part(r.takeaway);
+  report.questions=r.questions.map(part);
+  return report;
+}
+
+export function readingLayout(report,text){
+  if(!text || ![2,3].includes(report?.version) || report.stage==='opening')return null;
+  try{
+    if(readingText(report).trim()!==text)return null;
+    return mapReading(report,value=>typeof value==='string'?value.length:0);
+  }catch{return null;}
+}
+
+export function restoreReading(text,layout){
+  if(!text || ![2,3].includes(layout?.version))return null;
+  let cursor=0;
+  try{
+    const report=mapReading(layout,length=>{
+      while(text[cursor]==='\n')cursor++;
+      if(!Number.isSafeInteger(length)||length<1||cursor+length>text.length)throw Error('Invalid section');
+      const start=cursor;
+      cursor+=length;
+      return text.slice(start,cursor);
+    });
+    return cursor===text.length && readingText(report)===text?report:null;
+  }catch{return null;}
+}

@@ -2,7 +2,7 @@ import {assert, cleanText, key, day} from '../backend/policy.mjs';
 import {countries, reasons, themes} from '../public/frontend/gallery-options.js';
 import {symbolSlugs as symbols} from '../backend/dictionary.mjs';
 import {Buffer} from 'node:buffer';
-import {readingText} from '../public/frontend/reading-text.js';
+import {readingLayout,readingText} from '../public/frontend/reading-text.js';
 import {artModels} from './fal.mjs';
 
 // This is a local publication screen, not an image classifier. We accept
@@ -82,8 +82,8 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
   }
   // Private lookup only. A map copy made from a preview has a deterministic
   // journal key. Matching text alone is never proof of a link to a report.
-  async function source(account,entry){
-    const fields="id,quota_key LIKE 'preview:%' AS locked";
+  async function source(account,entry,withOutput=false){
+    const fields="id,quota_key LIKE 'preview:%' AS locked"+(withOutput?',output':'');
     const ready="status='ready' AND output IS NOT NULL AND (expires_at IS NULL OR expires_at>?)";
     const saved=await db.one(`SELECT ${fields} FROM interpretations WHERE account_id=? AND saved_entry_id=?
       AND ${ready} ORDER BY created_at DESC,id DESC LIMIT 1`,account,entry,now());
@@ -190,12 +190,18 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     return {removed:true};
   }
   async function detail(i,id) {
-    const row=found(await db.one(`SELECT `+fields+`,p.story,p.reading,p.symbols,p.themes,p.gallery_country AS galleryCountry,p.on_map AS map,p.in_gallery AS gallery,p.art_id IS NOT NULL AS hasArt,
+    const {account_id:account,entry_id:entry,...row}=found(await db.one(`SELECT `+fields+`,p.account_id,p.entry_id,p.story,p.reading,p.symbols,p.themes,p.gallery_country AS galleryCountry,p.on_map AS map,p.in_gallery AS gallery,p.art_id IS NOT NULL AS hasArt,
       EXISTS(SELECT 1 FROM shared_likes WHERE post_id=p.id AND account_id=?) AS liked
       FROM shared_posts p WHERE p.id=? AND p.status='published' AND (p.in_gallery=1 OR ?=1)`,i.account?.id||null,key(id),+mapEnabled));
-    if(i.account){
-      const own=await db.one("SELECT entry_id FROM shared_posts WHERE id=? AND account_id=? AND status='published'",id,i.account.id);
-      if(own)row.owner={entryId:own.entry_id,reading:await source(i.account.id,own.entry_id)};
+    const own=i.account?.id===account;
+    if(own || row.reading){
+      const linked=await source(account,entry,!!row.reading);
+      if(own)row.owner={entryId:entry,reading:linked?{id:linked.id,locked:linked.locked}:null};
+      // A published copy can outlive its source. Never substitute newer private prose.
+      if(row.reading && linked?.output){
+        try{row.readingLayout=readingLayout(JSON.parse(linked.output),row.reading);}
+        catch{row.readingLayout=null;}
+      }
     }
     if(!mapEnabled&&row.map){row.map=0;if(!row.galleryCountry)row.country=null;}
     return {...row,themes:JSON.parse(row.themes),symbols:JSON.parse(row.symbols),liked:!!row.liked};

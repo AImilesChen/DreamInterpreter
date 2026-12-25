@@ -4,8 +4,8 @@ import {countries,symbolName,reasons,themes} from './gallery-options.js';
 import {loadDictionary} from './dictionary.js';
 import {updateArtLinks} from './art-collection.js';
 import {connectArt} from './integration-art.js';
-import {readingText} from './reading-text.js';
-import {reportBody} from './deep-reading.js';
+import {readingText,restoreReading} from './reading-text.js';
+import {reportBody,readingParagraphs} from './deep-reading.js';
 import {rememberReading} from './reading-history.js';
 import {basePath,pageLocale,translatedPath} from './locale.js';
 import {translate} from './zh.js';
@@ -49,13 +49,44 @@ function countryList(all=false){
   for(const pair of names)select.add(new Option(...pair));
   return select;
 }
-function textParts(item){
+// Older snapshots can remain public after the original report expires.
+// Preserve all paragraphs even when exact section boundaries are unavailable.
+export function publicReport(item,data){
+  const section=el('section',null,'public-reading deep-reading');
+  section.append(el('p',translate('AI-generated interpretation'),'owner-label'));
+  if(data){
+    if(data.title!==item.title)section.append(el('h2',data.title));
+    section.append(reportBody(data,null,null,{publicCopy:true}));
+    return section;
+  }
+  const body=el('div',null,'report-body');
+  const blocks=item.reading.trim().split(/\n{2,}/);
+  if(blocks.length>1 && blocks[0]===item.title)blocks.shift();
+  const questions=[];
+  while(blocks.length>1 && /^[^\n]+[?？]$/u.test(blocks.at(-1)))questions.unshift(blocks.pop());
+  for(const [index,block] of blocks.entries()){
+    const [head,...lines]=block.split('\n');
+    if(index && lines.length && head.length<=100 && !/[。.!！]$/u.test(head)){
+      body.append(el('h3',head,'reflection-heading'));
+      readingParagraphs(body,lines.join('\n'));
+    }else readingParagraphs(body,block,index===0);
+  }
+  if(questions.length){
+    const box=el('blockquote'),list=el('ol');
+    for(const q of questions)list.append(el('li',q));
+    box.append(el('small',pageLocale()==='zh'?'留给自己的问题':'Questions to sit with'),list);
+    body.append(box);
+  }
+  section.append(body);
+  return section;
+}
+function textParts(item,detail=false){
   const parts=[];
   if(item.country){
     const place=regionNames.of(item.country);
     parts.push(el('p',pageLocale()==='zh'?`分享自${place}`:`Shared from ${place}`,'art-meta'));
   }
-  if(item.story)parts.push(el('h3',translate('Dream as shared')),el('p',item.story,'art-text'));
+  if(item.story)parts.push(el(detail?'h2':'h3',translate('Dream as shared')),el('p',item.story,'art-text'));
   if(item.reading)parts.push(el('h3',translate('AI-generated interpretation')),el('p',item.reading,'art-text'));
   if(item.symbols?.length)parts.push(el('h3',translate('Dream symbols')),box(...item.symbols.map(s=>link('/dream-dictionary/'+s,displaySymbol(s),'art-tag'))));
   if(item.themes?.length)parts.push(el('h3',translate('Dream themes')),el('p',item.themes.map(theme=>translate(theme)).join(' · ')));
@@ -208,8 +239,10 @@ async function detail(state,url){
   const own=state.account && item.owner;
   const actions=box(like,likes);
   const session=el('section',null,'owner-reading deep-reading');
-  const published=el('div');
-  published.append(...textParts(item));
+  const published=el('div',null,'published-dream');
+  const structured=restoreReading(item.reading,item.readingLayout);
+  published.append(...textParts({...item,reading:null},true));
+  if(item.reading)published.append(publicReport(item,structured));
   if(own){
     const manage=action('Manage sharing',b=>showEntrySharing(own.entryId,b,undefined,section==='map'?'map':undefined));
     actions.append(manage,el('span',translate(shareReceipt(item)),'art-meta'));
@@ -225,10 +258,11 @@ async function detail(state,url){
     root.append(link(url('entry',{entry:own.entryId}),translate('View journal entry'),'button'));
     return;
   }
+  if(structured && reading.locked)return;
   const open=link(url('result'),translate(reading.locked?'View preview':'Open report'),'button');
   open.onclick=()=>rememberReading(reading);
   root.append(open);
-  if(reading.locked)return;
+  if(reading.locked || structured)return;
   // Keep private text out of the public snapshot. Read the owner's existing
   // result via the normal authenticated GET, never a generation endpoint.
   try{
@@ -236,7 +270,7 @@ async function detail(state,url){
     if(saved.locked || !saved.result || saved.status!=='ready')return;
     const data=saved.result,copy=readingText(data).trim();
     const same=copy===item.reading;
-    if(same)published.replaceChildren(...textParts({...item,reading:null}));
+    if(same)published.replaceChildren(...textParts({...item,reading:null},true));
     session.append(el('p',translate(same?'Shared interpretation':'Your interpretation · Only you can see this section'),'owner-label'));
     if([2,3].includes(data.version))session.append(reportBody(data,null,url));
     else session.append(el('p',copy,'art-text'));

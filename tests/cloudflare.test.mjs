@@ -10,7 +10,7 @@ import {deepSeekModel,openAiModel,cloudflareMailer} from '../cloudflare/provider
 import {agreementVersion,trialAgreement} from '../backend/policy.mjs';
 import {parsePreview} from '../cloudflare/deep-reading.mjs';
 import {station,flight} from './recent-samples.mjs';
-import {readingText} from '../public/frontend/reading-text.js';
+import {readingText,restoreReading} from '../public/frontend/reading-text.js';
 import {sampleInterpretation} from '../backend/fixtures.mjs';
 import {googleProvider} from '../cloudflare/google.mjs';
 import {makeHandler} from '../backend/http.mjs';
@@ -321,6 +321,31 @@ for(const [locale,text] of [['zh','梦见月光下的小船。'],['en','A boat i
     assert.equal(calls,1);
   });
 }
+
+test('Only an identical public snapshot receives section lengths, never private fields',async t=>{
+  const report={version:3,title:'Lake',summary:'A pause.\n\nIn the rain.',symbols:'Rain',symbolHeading:'Listen',
+    situations:[{heading:'Silence',reading:'A moment.',connection:'A choice.',extra:'PRIVATE'}],
+    needs:'Rest',clues:[{heading:'Water',reading:'Ripples.'}],overlooked:'Light',takeaway:'Wait',
+    questions:['What changed?'],visual:{scene:'PRIVATE'},related:[{title:'PRIVATE'}]};
+  const {db,service:s,guest,login}=setup(t,{artists:{},model:async()=>({result:report,model:'fixture'})});
+  const a=(await login(await guest())).identity,anon=await guest();
+  const result=await s.interpret(a,{...dream(),consent:true});
+  const e=await s.saveResult(a,result.id);
+  const text=readingText(report),post=await s.gallery.submit(a,{...storyPost(e),shareReading:true,reading:text});
+  for(const viewer of [anon,a]){
+    const p=await s.gallery.detail(viewer,post.id);
+    assert.equal(readingText(restoreReading(p.reading,p.readingLayout)),text);
+    assert.doesNotMatch(JSON.stringify(p),/PRIVATE|account_id|entry_id|output/);
+    assert.equal(p.readingLayout.summary,report.summary.length);
+    if(viewer===anon)assert.equal(p.owner,undefined);
+  }
+  await db.exec('UPDATE interpretations SET output=? WHERE id=?',JSON.stringify({...report,takeaway:'PRIVATE'}),result.id);
+  const unchanged=await s.gallery.detail(anon,post.id);
+  assert.equal(unchanged.reading,text);
+  assert.equal(unchanged.readingLayout,null);
+  await db.exec('UPDATE interpretations SET output=NULL WHERE id=?',result.id);
+  assert.equal((await s.gallery.detail(anon,post.id)).reading,text);
+});
 
 const proseLength=parts=>Array.from(parts.join('').replace(/\s/gu,'')).length;
 for(const [language,report,text] of [['zh',station,'我梦见在车站等末班车。'],['en',flight,'I dreamed I flew over a wall.']]){

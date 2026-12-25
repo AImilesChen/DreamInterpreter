@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readingPlan,continuationPlan,parsePreview,parseReading} from '../cloudflare/deep-reading.mjs';
-import {readingText} from '../public/frontend/reading-text.js';
+import {readingText,readingLayout,restoreReading} from '../public/frontend/reading-text.js';
+import {publicReport} from '../public/frontend/gallery.js';
 import {reportBody} from '../public/frontend/deep-reading.js';
 import {samples,station,flight} from './recent-samples.mjs';
 
@@ -132,5 +133,31 @@ test('Evidence stays grounded in the source throughout a full report, preview an
       assert.match(prompt,/everyday examples explicitly as hypothetical/);
       if(dream===samples.at(-1)[1])assert.match(prompt,/原文一个短语/);
     }
+  }
+});
+
+test('Both shared report formats round trip headings, multiline prose, follow-ups and final questions',t=>{
+  stubDom(t);
+  const current=parseReading(JSON.stringify(flight),samples[4][2],[]);
+  const old={version:2,title:'🌙',summary:'Listen.\n\nThe rain.',symbols:'A door.\n\nA key.',
+    chapters:[{heading:'Together',reading:'Open.\n\nWalk in.',connection:'Room.'}],
+    emotion:'Relief.',perspectives:'A path.',life:'Here.',takeaway:'Pause.',questions:['Where?','Why?']};
+  const followUps=[{question:'How?',answer:'Slowly.'}];
+  for(const report of [old,{...old,symbolHeading:'A door',followUps},current,{...current,legacyOpening:true,followUps}]){
+    const text=readingText(report),layout=readingLayout(report,text);
+    const data=restoreReading(text,layout);
+    assert.equal(readingText(data),text);
+    assert.equal(data.related,undefined);
+    assert.equal(restoreReading(text+' extra',layout),null);
+    assert.equal(restoreReading(text,{...layout,title:99999}),null);
+    assert.equal(readingLayout({...report,stage:'opening'},text),null);
+  }
+  const item={title:current.title,reading:readingText(current)};
+  for(const data of [restoreReading(item.reading,readingLayout(current,item.reading)),null]){
+    const nodes=publicReport(item,data).all();
+    assert.equal(nodes.filter(n=>n.className==='reading-hook').length,1);
+    assert.ok(nodes.some(n=>n.tag==='h3'&&n.textContent===current.symbolHeading));
+    assert.equal(nodes.filter(n=>n.tag==='li').length,current.questions.length);
+    assert.ok(!nodes.some(n=>n.tag==='button'||n.tag==='form'));
   }
 });
