@@ -102,14 +102,37 @@ test('French dictionary names, synonyms and folded accents resolve to the correc
   assert.match(articles.dog.details[3][0],/collier/);
 });
 
+test('French dictionary terms preserve the meaning of the scene and its questions',()=>{
+  assert.match(articles.adoption.details[0][0],/lit déjà fait/);
+  assert.match(articles.tree.details[2][0],/écorce/);
+  assert.match(articles['washing-machine'].faq[0][0],/essorage/);
+  assert.match(articles.hammer.faq[2][0],/clou/);
+  assert.match(articles.kangaroo.faq[3][0],/son petit/);
+  assert.match(articles.elephant.details[1][0],/éléphanteau/);
+  assert.match(articles.whale.scenes[4][0],/baleineau/);
+  assert.match(articles.umbrella.details[1][1],/tout en voyant qui approche/);
+  assert.match(articles['wedding-dress'].faq[3][1],/robe de mariée.*voile/);
+  assert.match(articles.key.faq[0][1],/pensez rarement à utiliser/);
+  assert.match(articles.baptism.scenes[4][0],/fonts baptismaux/);
+  assert.match(articles.egg.scenes[1][0],/Casser un œuf/);
+  assert.match(articles.egg.details[3][0],/au chaud/);
+  assert.match(articles.salt.scenes[3][0],/sel pour du sucre/);
+});
+
 test('Every French article has distinct text, matched destinations and a full case study at the station',()=>{
   assert.equal(new Set(Object.values(articles).map(a=>a.lead)).size,entries.length);
   for(const {slug} of entries){
     const {links,...visible}=articles[slug];
     assert.equal(visible.scenes.length,6,slug);
     assert.ok(visible.faq.length>=2&&links.every(id=>bySlug.has(id)),slug);
+    for(const [question,answer] of visible.faq){
+      assert.match(question,/\?$/u,slug);
+      assert.ok(answer.trim(),slug);
+    }
     for(const text of Object.values(visible).flat(4).filter(Boolean)){
       assert.doesNotMatch(text,/(?<!\p{L})(?:your|you|the|when|what|with|from|dreams?|which|this|toi|tes|tu)(?!\p{L})/iu,slug);
+      assert.doesNotMatch(text,/(?<!\p{L})(?:bark|awe|twin|joey|pouch|spinning|duckweed|handoff|blackout|wonder|tornado|pollen-like|cracking|trading|lifting|monitoring)(?!\p{L})/iu,slug);
+      assert.doesNotMatch(text,/(?<!\p{L})(?:la intimité|le étage|c’objet|prochain étape|son carapace)(?!\p{L})/iu,slug);
     }
   }
   const entry=bySlug.get('railway-station');
