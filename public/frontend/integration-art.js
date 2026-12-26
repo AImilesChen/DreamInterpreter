@@ -1,10 +1,10 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {translate} from './zh.js';
 import {pageLocale} from './locale.js';
 import {element,link,formatDate} from './dom.js';
 import {api,resource} from './integration-api.js';
 
-const styles={auto:esLabel('Dream art'),moonlight:esLabel('Moonlight'),watercolor:esLabel('Watercolor'),surreal:esLabel('Surreal')};
+const styles={auto:uiLabel('Dream art'),moonlight:uiLabel('Moonlight'),watercolor:uiLabel('Watercolor'),surreal:uiLabel('Surreal')};
 const labelFor=model=>model==='openai-imagegen'?'OpenAI':model.startsWith('@cf/')?'FLUX.1 Schnell':'FLUX.2 Pro';
 
 export function connectArt(entry,mount) {
@@ -31,7 +31,7 @@ export function connectArt(entry,mount) {
     return action;
   };
   function failure(error,recover) {
-    controls.replaceChildren(button(esLabel('Check status'),recover));
+    controls.replaceChildren(button(uiLabel('Check status'),recover));
     status.textContent=error.message||translate('Unable to check image status.');
   }
   function showImage(item) {
@@ -39,7 +39,7 @@ export function connectArt(entry,mount) {
     const picture=element('figure');
     const img=element('img');
     img.src=path;
-    img.alt=pageLocale()==='es'?'Imagen de tu sueño · '+styles[item.style]:zh?'你的梦境配图 · '+translate(styles[item.style]):styles[item.style]+' illustration of your saved dream';
+    img.alt=pageLocale()==='de'?'Dein Traumbild · '+translate(styles[item.style]):pageLocale()==='es'?'Imagen de tu sueño · '+styles[item.style]:zh?'你的梦境配图 · '+translate(styles[item.style]):styles[item.style]+' illustration of your saved dream';
     img.loading='lazy';
     img.addEventListener('error',()=>{img.replaceWith(element('p',translate('Image unavailable. Refresh to try again.')));});
     const caption=element('figcaption');
@@ -56,16 +56,16 @@ export function connectArt(entry,mount) {
     try {
       const item=await api('art/'+resource(job.id),cancel?'DELETE':'GET');
       if (item.status==='processing') return pending(item);
-      if(item.status==='ready') return load(esLabel('Saved privately with this dream.'));
-      if(item.status==='cancelled') return load(esLabel('Cancelled. No image credit was used.'));
-      return load(item.failure==='filtered'?esLabel('This scene did not pass the safety check. Try another dream.'):
-        esLabel('Your image could not be saved. No image credit was used. Please try again.'));
+      if(item.status==='ready') return load(uiLabel('Saved privately with this dream.'));
+      if(item.status==='cancelled') return load(uiLabel('Cancelled. No image credit was used.'));
+      return load(item.failure==='filtered'?uiLabel('This scene did not pass the safety check. Try another dream.'):
+        uiLabel('Your image could not be saved. No image credit was used. Please try again.'));
     } catch(error) {failure(error,()=>observe(job));}
   }
   function pending(job) {
     if(!active) return;
     status.textContent=translate('Creating your illustration… You can leave this page and return to the journal.');
-    controls.replaceChildren(button(esLabel('Cancel generation'),()=>observe(job,true)));
+    controls.replaceChildren(button(uiLabel('Cancel generation'),()=>observe(job,true)));
     timer=setTimeout(()=>observe(job),2200);
   }
   function formFor(allowance,safety) {
@@ -74,18 +74,18 @@ export function connectArt(entry,mount) {
       return;
     }
     if(safety?.alternative)status.textContent=translate('Sensitive details will be omitted from the illustration. Your original dream will stay unchanged.');
-    const provider=allowance.tier==='member'?'fal.ai':esLabel('Cloudflare Workers AI');
+    const provider=allowance.tier==='member'?'fal.ai':uiLabel('Cloudflare Workers AI');
     const consent=element('label',null,'art-consent');
     const check=element('input');
     check.type='checkbox';
     check.autocomplete='off';
-    const text=element('span',pageLocale()==='es'?'Acepto enviar a '+provider+' una descripción basada en este sueño para crear una imagen con IA. ':zh?'我同意将基于这篇梦境的画面描述发送给 '+provider+'，用于生成 AI 配图。 ':esLabel('I agree to send a description based on this dream to ')+provider+' for an AI illustration. ');
+    const text=element('span',pageLocale()==='de'?'Ich stimme zu, dass eine Beschreibung dieses Traums zur Bilderstellung mit KI an '+provider+' übermittelt wird. ':pageLocale()==='es'?'Acepto enviar a '+provider+' una descripción basada en este sueño para crear una imagen con IA. ':zh?'我同意将基于这篇梦境的画面描述发送给 '+provider+'，用于生成 AI 配图。 ':uiLabel('I agree to send a description based on this dream to ')+provider+' for an AI illustration. ');
     const policy=link('/privacy-policy',translate('Privacy Policy'));
     policy.target='_blank';
     policy.rel='noopener';
     text.append(policy);
     consent.append(check,text);
-    const create=button(esLabel('Create dream art'),()=>{
+    const create=button(uiLabel('Create dream art'),()=>{
       if (!check.checked || create.disabled) return;
       create.disabled=true;
       submit({entryId:entry.id,version:entry.updatedAt,style:'auto',consent:true,tier:allowance.tier,requestKey:crypto.randomUUID()});
@@ -113,13 +113,13 @@ export function connectArt(entry,mount) {
     try {
       const {items,allowance,enabled,version,safety}=await api('art?entry='+resource(entry.id));
       const available=allowance.remaining;
-      credit.textContent=allowance.tier==='free'?translate(available?esLabel('1 free image left'):esLabel('Free image used')):zh?'本月剩余画作额度 '+available+' / '+allowance.limit:available+' / '+allowance.limit+esLabel(' images left this month');
+      credit.textContent=allowance.tier==='free'?translate(available?uiLabel('1 free image left'):uiLabel('Free image used')):zh?'本月剩余画作额度 '+available+' / '+allowance.limit:available+' / '+allowance.limit+uiLabel(' images left this month');
       pictures.replaceChildren(...items.filter(item=>item.status==='ready').map(showImage));
       const job=items.find(item=>item.status==='processing');
       if(job) {credit.textContent=translate('In progress');return pending(job);}
       if(!enabled) {status.textContent=translate('Image generation is temporarily unavailable.');return;}
       if(!available) {
-        status.textContent=message|| (allowance.resetsAt?(zh?'生图额度将于 '+formatDate.format(new Date(allowance.resetsAt))+' 重置。':esLabel('Your image credits renew on ')+formatDate.format(new Date(allowance.resetsAt))+'.'):translate('Your free image has been used. Saved images remain available to download.'));
+        status.textContent=message|| (allowance.resetsAt?(zh?'生图额度将于 '+formatDate.format(new Date(allowance.resetsAt))+' 重置。':uiLabel('Your image credits renew on ')+formatDate.format(new Date(allowance.resetsAt))+'.'):translate('Your free image has been used. Saved images remain available to download.'));
         if(!allowance.resetsAt)controls.append(link('/subscription',translate('See membership options'),'button'));
         return;
       }

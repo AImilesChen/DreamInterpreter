@@ -1,4 +1,5 @@
-import {esLabel} from './es.js';
+import {deHeading,lookupGerman} from './german-symbols.js';
+import {uiLabel} from './ui-label.js';
 import {esHeading,lookupSpanish} from './spanish-symbols.js';
 import {symbolNames} from './chinese-symbols.js';
 import {element,link} from './dom.js';
@@ -28,6 +29,7 @@ function icon(name){
 export function setupDictionary(select){
   const form=select('#lookup');
   if(!form)return;
+  const de=pageLocale()==='de';
   const es=pageLocale()==='es';
   const zh=pageLocale()==='zh';
   const input=select('#symbol');
@@ -66,31 +68,31 @@ export function setupDictionary(select){
     }
     const current=++revision;
     if(explore)explore.hidden=true;
-    output.replaceChildren(element('p',zh?'正在搜索词典…':esLabel('Searching the dictionary…')));
+    output.replaceChildren(element('p',zh?'正在搜索词典…':uiLabel('Searching the dictionary…')));
     let items;
     try{
       items=await loadDictionary();
     }catch{
       if(current!==revision)return;
-      output.replaceChildren(element('p',zh?'词典暂时无法加载。':esLabel('We couldn’t load the dictionary.')),
-        button(esLabel('Try again'),()=>search(page,true)),link(dictionaryPath+'?page=1#matches',esLabel('Browse all symbols'),'button'),
-        button(esLabel('Clear search'),reset,'clear-symbol'));
+      output.replaceChildren(element('p',zh?'词典暂时无法加载。':uiLabel('We couldn’t load the dictionary.')),
+        button(uiLabel('Try again'),()=>search(page,true)),link(dictionaryPath+'?page=1#matches',uiLabel('Browse all symbols'),'button'),
+        button(uiLabel('Clear search'),reset,'clear-symbol'));
       return;
     }
     if(current!==revision)return;
-    const matches=(es?lookupSpanish:zh?lookupChinese:lookup)(items,query);
+    const matches=(de?lookupGerman:es?lookupSpanish:zh?lookupChinese:lookup)(items,query);
     const note=element('div','','note');
-    const message=element('div',es?(matches.length?'Resultados: '+matches.length:'No hay resultados. Prueba con «agua» o «casa».'):zh
+    const message=element('div',de?(matches.length?'Treffer: '+matches.length:'Keine Treffer. Versuche es mit „Wasser“ oder „Haus“.'):es?(matches.length?'Resultados: '+matches.length:'No hay resultados. Prueba con «agua» o «casa».'):zh
       ? (matches.length?'找到 '+matches.length+' 个词条':'没有找到「'+query+'」。试试更短的词，比如「水」或「房子」。')
-      : matches.length?(query?esLabel('Results for “')+query+'”':esLabel('All symbols'))+' · '+matches.length
-        :esLabel('No symbols match “')+query+esLabel('”. Try a shorter word, like “water” or “house”.'));
-    message.append(' ',button(esLabel('Clear search'),reset,'clear-symbol'));
+      : matches.length?(query?uiLabel('Results for “')+query+'”':uiLabel('All symbols'))+' · '+matches.length
+        :uiLabel('No symbols match “')+query+uiLabel('”. Try a shorter word, like “water” or “house”.'));
+    message.append(' ',button(uiLabel('Clear search'),reset,'clear-symbol'));
     note.append(icon('moon'),message);
     const list=element('div','','listing');
     for(const {slug,title,path:topicPath} of matches.slice((page-1)*pageSize,page*pageSize)){
       const path=topicPath||dictionaryPath+'/'+slug;
       const english=translatedPath(path)===path;
-      const label=es?esHeading(slug):zh ? '梦见'+(symbolNames[slug]||title)+(english?' · 英文版':'') : title+esLabel(' Dream Meaning');
+      const label=de?deHeading(slug):es?esHeading(slug):zh ? '梦见'+(symbolNames[slug]||title)+(english?' · 英文版':'') : title+uiLabel(' Dream Meaning');
       const item=link(path,label);
       item.append(icon('arrow-up-right'));
       list.append(item);
@@ -99,9 +101,9 @@ export function setupDictionary(select){
     const pages=Math.ceil(matches.length/pageSize);
     if(pages>1){
       const actions=element('div','','row symbol-pages');
-      if(page>1)actions.append(button(zh?'上一页':esLabel('Previous'),()=>search(page-1,true)));
-      actions.append(element('span',es?'Página '+page+' de '+pages:zh?'第 '+page+' / '+pages+' 页':esLabel('Page ')+page+' of '+pages));
-      if(page<pages)actions.append(button(zh?'下一页':esLabel('Next'),()=>search(page+1,true)));
+      if(page>1)actions.append(button(zh?'上一页':uiLabel('Previous'),()=>search(page-1,true)));
+      actions.append(element('span',de?'Seite '+page+' von '+pages:es?'Página '+page+' de '+pages:zh?'第 '+page+' / '+pages+' 页':uiLabel('Page ')+page+' of '+pages));
+      if(page<pages)actions.append(button(zh?'下一页':uiLabel('Next'),()=>search(page+1,true)));
       output.append(actions);
     }
     if(focus){
@@ -115,6 +117,6 @@ export function setupDictionary(select){
     if(!event.persisted && input.value.trim())search();
     else if(!input.value.trim() && explore?.hidden)restore();
   });
-  if((zh||es) && !input.value) input.value=(new URLSearchParams(location.search).get('q')||'').slice(0,100);
+  if((zh||es||de) && !input.value) input.value=(new URLSearchParams(location.search).get('q')||'').slice(0,100);
   if(input.value.trim())search();
 }

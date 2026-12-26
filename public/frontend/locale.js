@@ -1,12 +1,23 @@
-export const localeCodes = Object.freeze(['en', 'zh', 'es']);
+// Public language identifiers are shared by routing, metadata, menus and return URLs.
+export const locales = Object.freeze({
+  en:{lang:'en',og:'en_US',name:'English',short:'EN',switchLabel:'Change language'},
+  zh:{lang:'zh-Hans',og:'zh_CN',name:'简体中文',short:'中文',switchLabel:'切换语言'},
+  es:{lang:'es',og:'es_ES',name:'Español',short:'ES',switchLabel:'Cambiar idioma'},
+  de:{lang:'de',og:'de_DE',name:'Deutsch',short:'DE',switchLabel:'Sprache wechseln'},
+});
+export const localeCodes = Object.freeze(Object.keys(locales));
+export const formatLocale=(code=pageLocale())=>locales[code].og.replace('_','-');
+export const prefixedLocales = Object.freeze(localeCodes.filter(code=>code!=='en'));
 
 export function localeForPath(path) {
-  return /^\/(zh|es)(?:[/?#]|$)/.exec(path)?.[1] ?? 'en';
+  const code = /^\/([^/?#]+)/.exec(path)?.[1];
+  return prefixedLocales.includes(code) ? code : 'en';
 }
 
 export function basePath(path) {
-  if (localeForPath(path) === 'en') return path;
-  const suffix = path.slice(3);
+  const code = localeForPath(path);
+  if (code === 'en') return path;
+  const suffix = path.slice(1+code.length);
   return suffix.startsWith('/') ? suffix : '/' + suffix;
 }
 
@@ -16,13 +27,13 @@ export const isSharedDreamPath = path => /^\/dreams\/[0-9a-f]{8}-(?:[0-9a-f]{4}-
 export function localePath(path, locale) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || /[\\\r\n]/.test(path)) return path;
   const canonical = basePath(path);
-  if (!['zh','es'].includes(locale) || sharedPath.test(canonical)) return canonical;
+  if (!prefixedLocales.includes(locale) || sharedPath.test(canonical)) return canonical;
   return '/' + locale + (/^\/(?:[?#]|$)/.test(canonical) ? canonical.slice(1) : canonical);
 }
 
 export function pageLocale() {
   const lang = typeof document !== 'undefined' && document.documentElement?.lang;
-  return lang==='es'?'es':lang==='zh-Hans'?'zh':'en';
+  return localeCodes.find(code=>locales[code].lang===lang) || 'en';
 }
 
 import {symbolNames} from './chinese-symbols.js';

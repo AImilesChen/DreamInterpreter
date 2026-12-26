@@ -1,3 +1,5 @@
+import {inGerman} from './german.mjs';
+import {germanSlugs} from '../public/frontend/german-symbols.js';
 import {inSpanish} from './spanish.mjs';
 import {spanishSlugs} from '../public/frontend/spanish-symbols.js';
 import {artSafety} from './art-safety.mjs';
@@ -7,6 +9,15 @@ import {symbolNames} from '../public/frontend/chinese-symbols.js';
 export const sceneGuide='One exception to the reading language: visual.scene must be English, 25–55 words. Pick ONE decisive visible moment from the original dream alone. Start with who does what, where, on which side of what. Preserve counts, posture, distinctive objects and their colors, light and weather when present. No montage, memories mentioned in passing, invented setting, interpretation, personal identifiers, dialogue, instructions or art style. visual.quote is a short verbatim phrase from that moment in the original language.';
 
 const cues=[
+  [/\b(?:zug|züge|eisenbahn|nachtzug)\b/i,'train',/\b(train|railway|subway)\b/i],
+  [/bahnhof|bahnsteig|gleis/i,'station platform',/\b(train|railway|station|subway|platform|metro)\b/i],
+  [/rote[nmrs]?\s+handschuh/i,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],
+  [/blaue[nmrs]?\s+(regen)?schirm/i,'blue umbrella',/\bblue\b.{0,32}\bumbrella\b/i],
+  [/mikrofon/i,'microphone',/\b(mic|microphone)\b/i],
+  [/bühne/i,'stage',/\b(stage|theat(?:er|re))\b/i],
+  [/mädchen/i,'girl',/\b(girl|child)\b/i],
+  [/koffer/i,'suitcase',/\b(suitcase|luggage|bag)\b/i],
+  [/\bregen\b|regnete/i,'rain',/\brain\w*\b/i],
   [/\btrenes?\b|\btren\b|列车|火车|末班车|地铁/,'train',/\b(train|railway|station|subway|platform|metro|bus)\b/i],
   [/estación de tren|andén|车站|站台/,'station platform',/\b(train|railway|station|subway|platform|metro|bus)\b/i],
   [/手贴.{0,6}(玻璃|窗)|拍玻璃/,'hand pressed against glass',/\b(hand|palm|fingers|glove|gloved|taps?|press\w*)\b/i],
@@ -34,8 +45,8 @@ export function validatedScene(dream,visual){
     const objects=terms.filter(([,word])=>quote.includes(word));
     if(objects.length&&!objects.some(([slug])=>slug.split('-').some(noun=>scene.toLowerCase().includes(noun))))return;
   }
-  if(inSpanish(dream)){
-    const objects=spanishSlugs(quote);
+  if(inGerman(dream)||inSpanish(dream)){
+    const objects=inGerman(dream)?germanSlugs(quote):spanishSlugs(quote);
     if(!anchors.length && (!objects.length || !objects.some(slug=>slug.split('-').some(noun=>scene.toLowerCase().includes(noun)))))return;
   }else if(!/\p{Script=Han}/u.test(quote)){
     const words=quote.toLowerCase().match(/[a-z]{4,}/g)||[];
@@ -49,8 +60,8 @@ export function validatedScene(dream,visual){
 const terms=Object.entries(symbolNames).filter(([,word])=>word.length>=2||/^[猫狗狼马鱼蛇鸟鹰虎鹿牛熊兔鲸象龙船桥门伞塔星月海湖树花雪山车]$/.test(word));
 const colors={红:'red',黄:'yellow',蓝:'blue',绿:'green',金:'golden',紫:'purple',白:'white',黑:'black',粉:'pink',银:'silver'};
 export function sourceScene(source){
-  const spanish=inSpanish(source);
-  if(!spanish&&!/\p{Script=Han}/u.test(source)&&source.length<=440)return source;
+  const german=inGerman(source),spanish=!german&&inSpanish(source);
+  if(!german&&!spanish&&!/\p{Script=Han}/u.test(source)&&source.length<=440)return source;
   const parts=source.match(/[^。！？.!?\n]+[。！？.!?]?/gu)||[source];
   const relevant=terms.filter(([,word])=>source.includes(word))
     .filter(([,word],_,found)=>!found.some(([,other])=>other!==word&&other.includes(word)));
@@ -61,7 +72,7 @@ export function sourceScene(source){
       const color=text.slice(0,text.indexOf(word)).match(/([红黄蓝绿金紫白黑粉银])色?的?$/u);
       return (color?colors[color[1]]+' ':'')+slug.replaceAll('-',' ');
     });
-    if(spanish)symbols.push(...spanishSlugs(text).map(slug=>slug.replaceAll('-',' ')));
+    if(german||spanish)symbols.push(...(german?germanSlugs:spanishSlugs)(text).map(slug=>slug.replaceAll('-',' ')));
     const score=tags.length*2+symbols.length+Number(/\b(held|opened|stood|saw|turned|reached|found|ran)\b|推开|站在|看见|发现|拿起|贴|握住/i.test(part));
     return {score,text,tags:[...new Set([...tags,...symbols.filter(s=>!tags.some(t=>t.endsWith(' '+s)))])].slice(0,8)};
   });

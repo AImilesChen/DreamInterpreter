@@ -1,4 +1,5 @@
-import {esLabel} from './es.js';
+import {prefixedLocales} from './locale.js';
+import {uiLabel} from './ui-label.js';
 import {select, all, element, link, note} from './dom.js';
 import {createDemoStore} from './demo-store.js';
 import {setupDictionary} from './dictionary.js';
@@ -64,7 +65,7 @@ async function initialize() {
   const order=query.get('order');
   if(basePath(location.pathname)==='/subscription' && /^[\da-f-]{36}$/i.test(order||'') &&
       ['left','pending-monthly','pending-annual'].includes(query.get('view')) && pageLocale()==='en' &&
-      ['es','zh'].includes(sessionStorage.getItem('dreamintegration.order-locale-'+order))){
+      prefixedLocales.includes(sessionStorage.getItem('dreamintegration.order-locale-'+order))){
     const targetLocale=sessionStorage.getItem('dreamintegration.order-locale-'+order);
     sessionStorage.removeItem('dreamintegration.order-locale-'+order);
     location.replace(localePath(location.pathname+location.search+location.hash,targetLocale));
@@ -111,12 +112,12 @@ async function initialize() {
     return go(location.pathname.slice(1).replace('/', '-'), {}, true);
   }
   if (demo && !fixture && id === 'admin-denied') {
-    const enter = element('button', esLabel('Open staff demo'), 'button gold');
+    const enter = element('button', uiLabel('Open staff demo'), 'button gold');
     enter.addEventListener('click', () => {
       store.update(state => {state.staff = true;});
       go(location.pathname.slice(1).replace('/', '-'));
     });
-    note(main, esLabel('Use fictional records to review the staff interface.'), '', [enter]);
+    note(main, uiLabel('Use fictional records to review the staff interface.'), '', [enter]);
   } else if (demo && !fixture && app.dataset.staff === 'true' && !current.staff) {
     const target = location.pathname + '?view=admin-denied';
     return location.replace(target);
@@ -160,12 +161,12 @@ async function initialize() {
   }
 
   if (demo && current.profile && id === 'account-privacy' && !fixture) {
-    const clear = element('button', esLabel('Clear local demo data'), 'button');
+    const clear = element('button', uiLabel('Clear local demo data'), 'button');
     const confirmation = element('dialog');
-    confirmation.append(element('h2', esLabel('Clear local demo data?')), element('p', esLabel('This removes the sample account, drafts, diary and billing state from this tab.')));
+    confirmation.append(element('h2', uiLabel('Clear local demo data?')), element('p', uiLabel('This removes the sample account, drafts, diary and billing state from this tab.')));
     const actions = element('div', '', 'row');
-    const keep = element('button', esLabel('Keep demo data'), 'button');
-    const remove = element('button', esLabel('Clear demo data'), 'button danger');
+    const keep = element('button', uiLabel('Keep demo data'), 'button');
+    const remove = element('button', uiLabel('Clear demo data'), 'button danger');
     actions.append(keep, remove);
     confirmation.append(actions);
     main.append(clear, confirmation);
@@ -240,18 +241,18 @@ function setupSupport({demo, fixture, store, id, url, go}) {
   if (basePath(location.pathname) !== '/contact') return;
   if (id === 'received' && !fixture) {
     if (!demo || !store.read().contactAccepted) return go('contact', {}, true);
-    main.querySelector('h1').textContent = esLabel('Demo message reviewed.');
-    main.querySelector('p').textContent = esLabel('No message was sent.');
+    main.querySelector('h1').textContent = uiLabel('Demo message reviewed.');
+    main.querySelector('p').textContent = uiLabel('No message was sent.');
     return;
   }
   const form = main.querySelector('form');
   if (!form || fixture) return;
   form.querySelector('input[type=email]').value = '';
-  if (demo) form.querySelector('button').textContent = esLabel('Preview message');
+  if (demo) form.querySelector('button').textContent = uiLabel('Preview message');
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!demo) {
-      note(main, esLabel('Contact submissions will be available after a support channel is configured.'), 'bad');
+      note(main, uiLabel('Contact submissions will be available after a support channel is configured.'), 'bad');
       return;
     }
     if (!form.reportValidity()) return;

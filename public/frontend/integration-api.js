@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {pageLocale} from './locale.js';
 import {translate} from './zh.js';
 
@@ -12,15 +12,15 @@ export async function api(path, method = 'GET', data) {
       signal: AbortSignal.timeout(method === 'POST' && (path === 'interpretations'||path.endsWith('/unlock')||path.endsWith('/expand-preview')) ? 95_000 : 15_000),
     });
   } catch {
-    const error = new Error(pageLocale()==='zh'?'暂时无法连接服务器，请先查看进度。':esLabel('We could not reach the server. Check the status before trying again.'));
+    const error = new Error(pageLocale()==='zh'?'暂时无法连接服务器，请先查看进度。':uiLabel('We could not reach the server. Check the status before trying again.'));
     error.code = 'network';
     throw error;
   }
   const output = await response.json();
   if (!response.ok) {
-    const fallback=esLabel('This action is temporarily unavailable.');
+    const fallback=uiLabel('This action is temporarily unavailable.');
     const message=translate(output.message || fallback);
-    const error=new Error(pageLocale()==='es' && message===output.message?fallback:pageLocale()==='zh' && !/\p{Script=Han}/u.test(message)?translate(fallback):message);
+    const error=new Error(['de','es'].includes(pageLocale()) && message===output.message?fallback:pageLocale()==='zh' && !/\p{Script=Han}/u.test(message)?translate(fallback):message);
     error.code = output.code;
     error.status = response.status;
     throw error;

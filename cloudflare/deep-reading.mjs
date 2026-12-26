@@ -1,3 +1,4 @@
+import {inGerman,germanReport} from './german.mjs';
 import {inSpanish,spanishReport} from './spanish.mjs';
 import {sceneGuide,validatedScene} from './art-scene.mjs';
 import {ApiError} from '../backend/policy.mjs';
@@ -18,6 +19,7 @@ function languageOf(dream){
   const han=dream.match(/\p{Script=Han}/gu)?.length||0;
   const latin=dream.match(/\p{Script=Latin}+/gu)?.length||0;
   if(han && han>=latin)return 'zh';
+  if(inGerman(dream))return 'de';
   if(inSpanish(dream))return 'es';
   if(/\b(?:I|my|me|the|was|dreamed|dreamt|saw|felt|and|of|then|with)\b/i.test(dream) && latin>han)return 'en';
   return 'auto';
@@ -25,7 +27,7 @@ function languageOf(dream){
 function lengthTarget(dream,range){
   const lang=languageOf(dream);
   const [zh,en]=range.split(' or ');
-  return lang==='zh'?zh:lang==='es'?en.replace('English','Spanish'):lang==='en'?en:range;
+  return lang==='zh'?zh:lang==='de'?en.replace('English','German'):lang==='es'?en.replace('English','Spanish'):lang==='en'?en:range;
 }
 function languageGuide(dream){
   const lang=languageOf(dream);
@@ -37,6 +39,7 @@ function languageGuide(dream){
     '全文包括小标题都要逐处核对。禁用“唯一”“最早”“全梦只有”之类的比较，不推断物件的尺寸、容量、用途限制或人的后续动作。某个形象出现在梦里，不能证明现实中存在这样的人或事。',
     '每个小节都要多给读者一条可验证的新发现。用具体的日常经验替代抽象比喻。生活例子以“如果”“比如”等引入，不能预设职业和经历。用一条相反的现实信号帮读者判断这条解释是否适合自己。'
   ].join('\n');
+  if(lang==='de')return 'Output language: German. Schreibe in natürlichem Deutsch und sprich die Person mit du an, auch in Überschriften, Beispielen und Fragen. Beginne mit einem Gefühl, das aus dem Alltag vertraut sein könnte. Erkläre dann, was es bedeuten könnte und welches konkrete Detail des Traums dafür spricht. Begründe jede Vermutung nur mit dem Traum und vermeide Gewissheiten. Übernimm visual.quote wörtlich und verfasse visual.scene auf Englisch.';
   if(lang==='es')return 'Output language: Spanish. Escribe en español natural y cercano, de tú, incluidos títulos, preguntas y ejemplos. Abre con una emoción que el lector podría reconocer en su vida reciente, luego explica qué podría significar y qué detalle concreto del sueño apoya esa hipótesis. Evita certezas. Usa el sueño original como única evidencia. Conserva visual.quote literal y redacta visual.scene en inglés.';
   if(lang==='en')return 'Output language: English only. Write every title, sentence, question and example in idiomatic English, addressing the reader as you. Use only the original dream as evidence.';
   return 'Every text value must follow the original language of the dream, including the headings.';
@@ -61,7 +64,7 @@ const openingShape={title:'...',hook:'...',meaning:'...',evidence:'...',symbolHe
 
 function depth(dream){
   const length=(dream.match(/\p{Script=Han}/gu)||[]).length + 2*(dream.replace(/\p{Script=Han}/gu,' ').match(/\p{L}+/gu)||[]).length;
-  const turns=(dream.match(/然后|但是|突然|最后|接着|却|醒来|回头|\b(?:then|but|suddenly|finally|until|afterwards)\b|[。！？.!?]/giu)||[]).length;
+  const turns=(dream.match(/然后|但是|突然|最后|接着|却|醒来|回头|\b(?:dann|aber|plötzlich|schließlich|danach|davor|then|but|suddenly|finally|until|afterwards)\b|[。！？.!?]/giu)||[]).length;
   return length>=350 && turns>=7?3:length>=145 && turns>=4?2:length>=48?1:0;
 }
 
@@ -117,6 +120,7 @@ function checkLanguage(dream,report,opening){
     : readingText(opening ? {...report,title:'',summary:'',symbolHeading:'',symbols:'',
         followUps:report.followUps?.map(({answer})=>({answer}))} : report);
   if(lang==='en' && !/\p{Script=Han}/u.test(dream))valid(!/\p{Script=Han}/u.test(text),'language');
+  if(lang==='de')valid(germanReport(text),'language');
   if(lang==='es')valid(spanishReport(text),'language');
   if(lang==='zh')valid(/\p{Script=Han}/u.test(opening?text:report.summary),'language');
 }

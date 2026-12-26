@@ -1,0 +1,284 @@
+{
+  "animal-dreams": {
+    "scenes": [
+      [
+        "Ein Wolf folgt dir",
+        "Ein [wolf|Wolf] hält immer denselben Abstand und bleibt vor deinem Gartentor stehen. Wie oft hast du dich umgedreht? Vielleicht beschäftigt dich weniger die Nähe des Tieres als die Frage, ob es deine Grenze respektiert."
+      ],
+      [
+        "Du rennst los und die Jagd beginnt",
+        "Der [bear|Bär] suchte nach Futter, bis du losgerannt bist. Was hast du kurz vor der Flucht wahrgenommen? Versuche zu unterscheiden, wann du Angst bekamst und wann das Tier sich tatsächlich bewegte."
+      ],
+      [
+        "Ein verstorbenes Haustier kehrt zurück",
+        "Dein [dog|Hund] springt auf das Sofa und nimmt genau so viel Platz ein wie früher. Oft steckt in dieser kleinen Gewohnheit die ganze Vertrautheit, die dir heute fehlt."
+      ],
+      [
+        "Du versorgst ein verletztes Tier",
+        "Du wickelst ein zitterndes [rabbit|Kaninchen] in deinen Mantel und verpasst den Bus. War die Entscheidung für dich selbstverständlich oder hast du dich innerlich zwischen zwei Pflichten hin- und hergerissen gefühlt?"
+      ],
+      [
+        "Ein Tier spricht mit dir",
+        "Ein [parrot|Papagei] wiederholt deine eigenen Worte. Wie klingen sie, wenn du sie von jemand anderem hörst? Eine unerwartete Antwort des Tieres würde der Szene eine andere Richtung geben."
+      ],
+      [
+        "Du wirst selbst zum Tier",
+        "Als [deer|Reh] hörst du jeden Zweig knacken, lange bevor andere etwas bemerken. Fühlt sich diese Wachsamkeit nach einer besonderen Fähigkeit an oder kannst du dich keinen Augenblick entspannen?"
+      ]
+    ]
+  },
+  "dreams-about-people": {
+    "scenes": [
+      [
+        "Ein alter Freund erscheint bei der Arbeit",
+        "Ein alter [friend|Freund] hält dir kurz vor einer Präsentation einen Platz frei. Vielleicht fehlt dir gerade diese Selbstverständlichkeit, mit der dich jemand unterstützt, ohne dass du erst darum bitten musst."
+      ],
+      [
+        "Ein Fremder kennt deinen Spitznamen",
+        "Ein [stranger|Fremder] ruft dich am Bahnhof bei deinem Spitznamen aus Kindertagen. Hast du dich wiedererkannt und willkommen gefühlt oder war dir diese Vertrautheit vor so vielen Menschen unangenehm?"
+      ],
+      [
+        "Ein Elternteil braucht deine Hilfe",
+        "Du führst deine [mother|Mutter] durch eine fremde Stadt. Sie wartet darauf, dass du die Richtung angibst. Wie fühlt es sich an, wenn sich eure vertrauten Rollen umkehren?"
+      ],
+      [
+        "Du wirst noch immer bewertet",
+        "Ein früherer [teacher|Lehrer] liest einen Bericht, den du als erwachsener Mensch geschrieben hast. Wartest du noch auf seine Zustimmung? Wessen Urteil wäre dir heute wichtig?"
+      ],
+      [
+        "Du suchst ein bestimmtes Gesicht",
+        "Beim [reunion|Wiedersehen] sind alle freundlich. Trotzdem blickst du den ganzen Abend über die Schultern der Gäste zur Tür. Welche Begegnung hast du dir erhofft?"
+      ],
+      [
+        "Eine Person verwandelt sich",
+        "Dein [brother|Bruder] beginnt eine Geschichte, ein Kollege erzählt sie mit derselben Stimme zu Ende. Welche Erwartung oder Gewohnheit verbindet die beiden für dich?"
+      ]
+    ]
+  },
+  "water-dreams": {
+    "scenes": [
+      [
+        "Jemand schwimmt neben dir",
+        "Beim [swimming|Schwimmen] allein überquerst du den ganzen [lake|See] ohne Pause. Sobald jemand neben dir auftaucht, ändert sich dein Rhythmus. Versuchst du mitzuhalten oder freust du dich über die Begleitung?"
+      ],
+      [
+        "Wasser dringt unter der Tür durch",
+        "Unter der [door|Tür] erscheint ein dünner Wasserstreifen, gerade als du schlafen gehen willst. Was unterbricht im Alltag immer wieder deine Ruhe, obwohl du glaubst, alles erledigt zu haben?"
+      ],
+      [
+        "Eine Welle erreicht dein Fenster",
+        "Hoch über dem [ocean|Meer] vertraust du darauf, dass die Scheibe dich schützt. Wann hast du gemerkt, dass die Welle bis zu dir reicht? Vielleicht überrascht dich, wie nah dir eine scheinbar ferne Sache geht."
+      ],
+      [
+        "Die Strömung trägt dich weiter",
+        "Du siehst den Anleger am [river|Fluss], erreichst ihn aber nicht rechtzeitig. Fehlte dir die Kraft, ein Hinweis oder einfach ein wenig Zeit, um den Kurs zu ändern?"
+      ],
+      [
+        "Du kannst unter Wasser atmen",
+        "Zuerst hast du Angst vor dem [drowning|Ertrinken]. Dann atmest du ein und merkst, dass du unter Wasser Luft bekommst. Was hat dich am meisten überrascht, als aus Angst plötzlich Neugier wurde?"
+      ],
+      [
+        "Das Hochwasser zieht sich zurück",
+        "Endlich siehst du wieder den [floor|Boden]. Erst jetzt bemerkst du den Schlamm. Vielleicht erkennst du gerade nach einer anstrengenden Zeit, was noch aufgeräumt werden muss."
+      ]
+    ],
+    "intro": "Was hat das [water|Wasser] in deinem Traum verändert? Achte auf seine Bewegung, deine Entfernung zum Ufer und den Moment, in dem sich dein Gefühl verändert hat."
+  },
+  "nightmares": {
+    "scenes": [
+      [
+        "Jemand holt dich ein",
+        "Beim [running|Laufen] durch eine belebte Straße fällt dir auf, wie ruhig alle anderen bleiben. Hättest du dir gewünscht, dass jemand die Gefahr erkennt und dir hilft?"
+      ],
+      [
+        "Ein vertrauter Raum hat keinen Ausgang",
+        "Dein [bedroom|Schlafzimmer] sieht aus wie immer, doch der Türgriff fehlt. Überlege, wann du zuletzt an einem eigentlich sicheren Ort das Gefühl hattest, nicht selbst gehen zu können."
+      ],
+      [
+        "Du rufst lautlos um Hilfe",
+        "Du öffnest den [mouth|Mund], aber die Person neben dir liest ungestört weiter. Was wolltest du ihr sagen? Konntest du keinen Laut hervorbringen oder hattest du das Gefühl, überhört zu werden?"
+      ],
+      [
+        "Etwas steht im Dunkeln",
+        "Ein [shadow|Schatten] sieht aus wie ein Mensch, bis sich das Licht verändert. Was bleibt von deiner Angst, wenn du plötzlich einen Mantel am Haken erkennst?"
+      ],
+      [
+        "Im letzten Moment greift jemand nach dir",
+        "Als du von einer [cliff|Klippe] rutschst, kommt eine Hand in Reichweite. Was ist dir stärker in Erinnerung geblieben, der Sturz oder der Augenblick, in dem Hilfe fast möglich war?"
+      ],
+      [
+        "Du kehrst nach der Flucht um",
+        "Die Straße ist frei, doch du gehst zurück, um ein [child|Kind] zu finden. Vielleicht wird an diesem Wendepunkt deutlich, wie schwer es dir fällt, dich sicher zu fühlen, solange jemand anderes noch in Gefahr ist."
+      ]
+    ]
+  },
+  "relationship-dreams": {
+    "scenes": [
+      [
+        "Dein Ex möchte zurückkommen",
+        "Ein [former-partner|früherer Partner] steht vor deiner Tür und sagt endlich, worauf du jahrelang gewartet hast. Wünschst du dir die Beziehung zurück oder tut es gut, diese Worte einmal zu hören?"
+      ],
+      [
+        "Dein Partner ist mit jemand anderem zusammen",
+        "Auf einer [party|Party] scheinen alle vor dir Bescheid gewusst zu haben. Der Traum belegt keine Untreue. Vielleicht schmerzt die Vorstellung, als letzte Person von etwas Wichtigem zu erfahren."
+      ],
+      [
+        "Du verliebst dich in einen Fremden",
+        "Du und ein [stranger|Fremder] versteht euch einen ganzen Abend lang mühelos. Vielleicht musstest du nichts erklären und wusstest, dass du willkommen warst. Wo kannst du dich im Alltag ebenso ungezwungen zeigen?"
+      ],
+      [
+        "Bei der Hochzeit fehlt jemand",
+        "Die Musik beginnt, die Gäste stehen auf, doch du suchst immer noch den [groom|Bräutigam]. Was beunruhigt dich mehr, die Ungewissheit oder der Blick der wartenden Gäste?"
+      ],
+      [
+        "Immer wieder derselbe Streit",
+        "Beim [fighting|Streit] geht es scheinbar um eine Tasse auf der Arbeitsplatte. Welche Bitte steckt hinter deiner Erklärung, warum die Tasse dort nicht stehen soll? Wann hast du dich zuletzt damit gehört gefühlt?"
+      ],
+      [
+        "Der Abschied fühlt sich friedlich an",
+        "Am [railway-station|Bahnhof] verabschiedest du dich mit einer [hugging|Umarmung]. Vielleicht ist der Abschied traurig und zugleich stimmig. Was konntest du in diesem Augenblick loslassen?"
+      ]
+    ]
+  },
+  "dreams-about-death": {
+    "scenes": [
+      [
+        "Im Traum stirbt ein Mensch, der noch lebt",
+        "Du erfährst, dass ein [friend|Freund] gestorben ist, und greifst sofort zum Telefon, um ihn anzurufen. Der Traum sagt seinen Tod nicht voraus. Was hättest du ihm am liebsten gesagt?"
+      ],
+      [
+        "Eine vertraute Alltagsszene kehrt zurück",
+        "Deine [grandmother|Großmutter] schält einen Apfel in einem langen Streifen. Niemand scheint überrascht. Vielleicht liegt der Trost darin, für einen Augenblick wieder an ihrem Alltag teilzuhaben."
+      ],
+      [
+        "Ein Geschenk zum Abschied",
+        "Dein [grandfather|Großvater] reicht dir einen Schlüssel und geht, bevor du fragen kannst, wozu er passt. Was möchtest du aus eurer gemeinsamen Zeit bewahren?"
+      ],
+      [
+        "Du kommst zu spät zur Beerdigung",
+        "Die [funeral|Beerdigung] ist vorbei, Angehörige klappen die Stühle zusammen. Wenn du dich schämst, frag dich, von welchem Moment du dir gewünscht hättest, dabei gewesen zu sein."
+      ],
+      [
+        "Du erlebst deine eigene Abwesenheit",
+        "Du siehst deinen leeren [chair|Stuhl] und hörst zu, wie die anderen den nächsten Tag planen. Was würdest du ihnen gern sagen? Woran hättest du gemerkt, dass du ihnen fehlst?"
+      ],
+      [
+        "Du musst noch einmal Abschied nehmen",
+        "Schon bei der [hugging|Umarmung] weißt du, dass der Besuch enden wird. Vielleicht berührt dich gerade das Nebeneinander von Nähe und Abschied."
+      ]
+    ]
+  },
+  "travel-dreams": {
+    "scenes": [
+      [
+        "Du verpasst den Flug um eine Minute",
+        "Am [airport|Flughafen] springt die Anzeige auf „Geschlossen“, obwohl du das Flugzeug noch siehst. Was hättest du selbst beeinflussen können und worüber haben andere entschieden?"
+      ],
+      [
+        "Ein fremdes Passfoto",
+        "Bei der Kontrolle schlägst du deinen [passport|Reisepass] auf und siehst ein fremdes Gesicht. Wie wolltest du beweisen, wer du bist?"
+      ],
+      [
+        "Immer mehr Gepäck",
+        "Kaum ist dein [suitcase|Koffer] zu, reicht dir jemand noch etwas. Überlege, welche Dinge du selbst einpacken wolltest und welche du für andere mitnehmen sollst."
+      ],
+      [
+        "Du lenkst vom Rücksitz aus",
+        "Im [car|Auto] sitzt du hinten und versuchst trotzdem zu lenken. Wer könnte das Steuer besser erreichen? Vielleicht trägst du gerade Verantwortung, ohne die nötige Übersicht zu haben."
+      ],
+      [
+        "Du fährst an deiner Haltestelle vorbei",
+        "Im [train|Zug] öffnen sich kurz die Türen und du bleibst sitzen. Warst du abgelenkt, unsicher oder wolltest du insgeheim weiterfahren?"
+      ],
+      [
+        "Du kommst allein an",
+        "Das Zimmer im [hotel|Hotel] ist fertig und dein Gepäck ausgepackt. Das zweite Bett bleibt leer. Auf wen hast du dich bei der Ankunft gefreut?"
+      ]
+    ]
+  },
+  "house-dreams": {
+    "scenes": [
+      [
+        "Jemand anderes wohnt in deinem Elternhaus",
+        "Du betrittst dein [childhood-home|Elternhaus] und kennst jeden Winkel. Erst drinnen fällt dir auf, dass hier jetzt andere Menschen leben. Wo hast du dich noch zu Hause gefühlt?"
+      ],
+      [
+        "Ein verborgenes Zimmer ist schon eingerichtet",
+        "Hinter einem Bücherregal findest du ein [secret-room|geheimes Zimmer] mit Sessel, Büchern und warmem Licht. Wer könnte hier Zeit verbracht haben und was würdest du selbst darin tun?"
+      ],
+      [
+        "Alle kommen in die Küche",
+        "Du gehst in die [kitchen|Küche], um noch einen Teller zu holen. Alle Gäste sind dir gefolgt. Freust du dich über die Nähe oder fehlt dir ein ruhiger Augenblick für dich?"
+      ],
+      [
+        "Ein Geräusch aus dem Keller",
+        "Du gehst mit einer Lampe in den [basement|Keller]. Sofort verstummt das Geräusch. Hat es dich beruhigt, selbst nachzusehen, oder beschäftigt dich weiterhin, woher der Laut kam?"
+      ],
+      [
+        "Die Tür lässt sich nicht schließen",
+        "Das [bathroom|Badezimmer] führt auf einen belebten Flur. Du bist so damit beschäftigt, die Tür zuzuhalten, dass du kaum zu dem kommst, was du eigentlich vorhattest."
+      ],
+      [
+        "Ein undichtes Dach",
+        "Du stellst Eimer unter das tropfende [roof|Dach]. Sonst scheint es niemand zu bemerken. Welche Arbeit bleibt für andere unsichtbar, solange du alles rechtzeitig auffängst?"
+      ]
+    ],
+    "intro": "An welches [house|Haus] erinnert dich der Ort? Geh im Kopf deinen Weg durch die Zimmer noch einmal ab. Wo hast du innegehalten und welche Tür konntest du öffnen?"
+  },
+  "spiritual-dreams": {
+    "scenes": [
+      [
+        "Eine Gestalt weist dir den Weg",
+        "Ein [angel|Engel] wartet an einer Kreuzung, während du dich entscheidest. Wie fühlte es sich an, begleitet zu werden und die Richtung trotzdem selbst zu bestimmen?"
+      ],
+      [
+        "Du bist allein an einem heiligen Ort",
+        "Der [temple|Tempel] ist leer und du kannst so lange sitzen bleiben, wie du möchtest. Was bedeutet diese Stille vor dem Hintergrund deiner eigenen Erfahrungen?"
+      ],
+      [
+        "Ein vertrauter Brauch verändert sich",
+        "Bei einer [baptism|Taufe] fehlt das Wasser und alle schauen dich an. Was möchtest du von der Tradition bewahren und was könnte sich für dich ändern?"
+      ],
+      [
+        "Ein kleines Licht hält dem Wind stand",
+        "Du schützt eine [candle|Kerze] mit beiden Händen. Was ist dir gerade so wichtig, dass du es auch unter schwierigen Bedingungen bewahren möchtest?"
+      ],
+      [
+        "Ein Tier bringt eine Botschaft",
+        "Eine [snake|Schlange] flößt dir wider Erwarten Vertrauen ein. Was hat dich beruhigt? Deine eigene Reaktion kann hier besonders aufschlussreich sein."
+      ],
+      [
+        "Der Himmel verändert sich",
+        "Eine [eclipse|Finsternis] unterbricht den Nachmittag. Vielleicht ist dir besonders in Erinnerung geblieben, wie alle gleichzeitig innehielten und nach oben schauten."
+      ]
+    ]
+  },
+  "recurring-dreams": {
+    "scenes": [
+      [
+        "Eine vergessene Prüfung",
+        "Jahre nach dem Abschluss erfährst du, dass du in der [school|Schule] einen ganzen Kurs verpasst hast. Wann taucht diese Sorge auf und welche Aufgabe steht dann gerade an?"
+      ],
+      [
+        "Immer eine Station zu weit",
+        "Im [train|Zug] verpasst du jedes Mal deinen Halt, obwohl die Stationen wechseln. Was geschieht in den Sekunden davor? Achte auch darauf, ob du inzwischen anders reagierst."
+      ],
+      [
+        "Ein Haus, das nur im Traum existiert",
+        "In diesem [house|Haus] betrittst du jedes Mal ein anderes Zimmer und weißt trotzdem genau, wo du bist. Welche Räume sind neu hinzugekommen?"
+      ],
+      [
+        "Die Verfolger wechseln",
+        "Erst ist es ein Hund, später ein Mensch, dann nur ein Geräusch. Beim [hiding|Verstecken] wählst du immer denselben Platz. Was könnte dir dort mehr Sicherheit geben?"
+      ],
+      [
+        "Etwas Wichtiges geht verloren",
+        "Diese Woche fehlt ein [key|Schlüssel], letzte Woche war es das Telefon. Was hattest du jeweils kurz vor der Suche vor?"
+      ],
+      [
+        "Das Ende verändert sich",
+        "Im selben [maze|Labyrinth] biegst du gewöhnlich links ab. Eines Nachts kletterst du über eine Mauer. Was hat dir diesmal eine neue Möglichkeit eröffnet?"
+      ]
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {translate} from './zh.js';
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {attachReflections} from './reflections.js';
@@ -8,7 +8,7 @@ import {sharingButton} from './gallery.js';
 import {connectArt} from './integration-art.js';
 import {showJournal,journalDetail,feelingPicker} from './journal.js';
 import {showAccount} from './account-dashboard.js';
-import {pageLocale,translatedPath} from './locale.js';
+import {formatLocale,pageLocale,translatedPath} from './locale.js';
 
 function submit(form, action) {
   form.addEventListener('submit', async event => {
@@ -92,14 +92,14 @@ export async function connectGoogle({state,go,query,url}) {
   }
   if (saving||returning) {
     main.querySelector('h1').textContent=returning?(checkout?translate('Sign in to continue to Stripe'):translate('Sign in to return to your reading')):intent==='share'?translate('Sign in to preview your share'):translate('Sign in to save');
-    main.querySelector('.lead').textContent=returning?(checkout?(pageLocale()==='zh'?'已选择'+(checkout==='annual'?'年付':'月付')+'方案，登录后可在 Stripe 确认付款。':esLabel('Your ')+checkout+' plan is selected. Confirm payment on Stripe after sign-in.'):translate('Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.')):
+    main.querySelector('.lead').textContent=returning?(checkout?(pageLocale()==='zh'?'已选择'+(checkout==='annual'?'年付':'月付')+'方案，登录后可在 Stripe 确认付款。':pageLocale()==='de'?'Du hast das '+(checkout==='annual'?'Jahresabo':'Monatsabo')+' gewählt. Bestätige die Zahlung nach dem Anmelden bei Stripe.':uiLabel('Your ')+checkout+' plan is selected. Confirm payment on Stripe after sign-in.'):translate('Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.')):
       translate('Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.');
     const back=main.querySelector('.guest-link');
     if(returning && action){
       const zh=pageLocale()==='zh';
       main.querySelector('.lead').textContent=action==='reflect'
-        ? (zh?'登录后即可为这个梦添加私人反思。':esLabel('Sign in to add a private reflection to this dream.'))
-        : (zh?'登录后可查看配图或为这个梦生成图片。':esLabel('Sign in to view or create an image for this dream.'));
+        ? (zh?'登录后即可为这个梦添加私人反思。':uiLabel('Sign in to add a private reflection to this dream.'))
+        : (zh?'登录后可查看配图或为这个梦生成图片。':uiLabel('Sign in to view or create an image for this dream.'));
     }
     back.href=url('result');
     back.textContent=translate('Back to my reading');
@@ -109,12 +109,12 @@ export async function connectGoogle({state,go,query,url}) {
     return;
   }
   const messages=new Map([
-    ['cancelled',esLabel('Sign-in cancelled. You can try again below.')],
-    ['expired',esLabel('This sign-in request expired. Start again below.')],
-    ['restart',esLabel('Your sign-in request is missing or expired. Try again in this browser.')],
-    ['exchange',esLabel('Google couldn’t complete sign-in. Start again below.')],
-    ['unavailable',esLabel('Sign-in is temporarily unavailable. Try again in a moment.')],
-    ['success',esLabel('Your session didn’t start. Allow site cookies and try again.')],
+    ['cancelled',uiLabel('Sign-in cancelled. You can try again below.')],
+    ['expired',uiLabel('This sign-in request expired. Start again below.')],
+    ['restart',uiLabel('Your sign-in request is missing or expired. Try again in this browser.')],
+    ['exchange',uiLabel('Google couldn’t complete sign-in. Start again below.')],
+    ['unavailable',uiLabel('Sign-in is temporarily unavailable. Try again in a moment.')],
+    ['success',uiLabel('Your session didn’t start. Allow site cookies and try again.')],
   ]);
   if (outcome) status.textContent=translate(messages.get(outcome))||translate('We couldn’t verify this sign-in. Try again below.');
   button.disabled=false;
@@ -145,9 +145,9 @@ export function connectAuth({id, state, go, query}) {
     email.value = '';
     const info = main.querySelector('.note > div');
     if (info) info.textContent = state.mode === 'local'
-      ? esLabel('Use a fictional email address for local testing.')
-      : state.services.email ? esLabel('Open the sign-in email in this browser within 15 minutes.')
-        : esLabel('Email sign-in is not connected in this preview. You can still explore the dictionary.');
+      ? uiLabel('Use a fictional email address for local testing.')
+      : state.services.email ? uiLabel('Open the sign-in email in this browser within 15 minutes.')
+        : uiLabel('Email sign-in is not connected in this preview. You can still explore the dictionary.');
     if (!state.services.email) {
       email.disabled = true;
       form.querySelector('button[type=submit]').disabled = true;
@@ -169,13 +169,13 @@ export function connectAuth({id, state, go, query}) {
   const localToken = tab.get('login');
   const verify = main.querySelector('.gold');
   main.querySelector('p').textContent = localToken
-    ? esLabel('The local email adapter issued a one-time sign-in link for this browser.')
-    : esLabel('Open your sign-in message in this browser.');
+    ? uiLabel('The local email adapter issued a one-time sign-in link for this browser.')
+    : uiLabel('Open your sign-in message in this browser.');
   if (!localToken && !linkToken) {
     verify.hidden = true;
     return true;
   }
-  verify.textContent = localToken ? esLabel('Verify local sign-in') : esLabel('Verify sign-in');
+  verify.textContent = localToken ? uiLabel('Verify local sign-in') : uiLabel('Verify sign-in');
   verify.addEventListener('click', async event => {
     event.preventDefault();
     if (verify.getAttribute('aria-disabled') === 'true') return;
@@ -271,7 +271,7 @@ export async function connectJournal({id, state, go, url, query}) {
         const summary = element('div');
         const date=entry.date?new Date(entry.date+'T00:00:00Z'):new Date(entry.updatedAt);
         const readings=entry.interpretations?' · '+entry.interpretations+(pageLocale()==='zh'?' 次解读':entry.interpretations===1?' reading':' readings'):'';
-        summary.append(element('small',(entry.date?'':(pageLocale()==='zh'?'更新于 ':esLabel('Updated ')))+formatDate.format(date)+readings));
+        summary.append(element('small',(entry.date?'':(pageLocale()==='zh'?'更新于 ':uiLabel('Updated ')))+formatDate.format(date)+readings));
         summary.append(element('h3', entryTitle(entry)), element('p', entry.description.slice(0, 86)+(entry.description.length>86?'…':'')));
         anchor.append(summary);
         list.append(anchor);
@@ -352,7 +352,7 @@ export async function connectJournal({id, state, go, url, query}) {
   }
   main.querySelector('h1').textContent = entryTitle(entry);
   main.querySelector(':scope > .eyebrow').textContent = entry.date
-    ? formatDate.format(new Date(entry.date + 'T00:00:00Z')) : (pageLocale()==='zh'?'更新于 ':esLabel('Updated '))+formatDate.format(new Date(entry.updatedAt));
+    ? formatDate.format(new Date(entry.date + 'T00:00:00Z')) : (pageLocale()==='zh'?'更新于 ':uiLabel('Updated '))+formatDate.format(new Date(entry.updatedAt));
   const original=main.querySelector('.lead');
   original.classList.add('source-words');
   original.textContent=entry.description;
@@ -364,7 +364,7 @@ export async function connectJournal({id, state, go, url, query}) {
   if(state.services.map && historyList && !entry.history?.length){
     try{
       const {items}=await api('gallery/sharing?entry='+resource(entry.id));
-      if(items.length)historyList.before(sharingButton(()=>entry.id,esLabel('Manage sharing')));
+      if(items.length)historyList.before(sharingButton(()=>entry.id,uiLabel('Manage sharing')));
     }catch(error){note(main,error.message,'bad');}
   }
   if (state.services.art && historyList) connectArt(entry,historyList);
@@ -377,9 +377,9 @@ export async function connectJournal({id, state, go, url, query}) {
   if (!enhanced && historyList && entry.history?.length) {
     historyList.hidden=false;
     historyList.append(element('h2',translate('Saved interpretations')));
-    const timestamp=new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':pageLocale()==='es'?'es':'en-US',{dateStyle:'medium',timeStyle:'short'});
+    const timestamp=new Intl.DateTimeFormat(formatLocale(),{dateStyle:'medium',timeStyle:'short'});
     for (const [i,reading] of entry.history.entries()) {
-      historyList.append(link(url('saved',{reading:reading.id}),(pageLocale()==='zh'?'解读 ':esLabel('Reading '))+(entry.history.length-i)+' · '+timestamp.format(new Date(reading.createdAt))));
+      historyList.append(link(url('saved',{reading:reading.id}),(pageLocale()==='zh'?'解读 ':uiLabel('Reading '))+(entry.history.length-i)+' · '+timestamp.format(new Date(reading.createdAt))));
     }
   }
   const savedLink = main.querySelector('[data-target=saved]');

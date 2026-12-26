@@ -3,6 +3,39 @@ export const railwayExampleId = 'waiting-for-a-train-example';
 export const railwayExamplePath = railwayStationPath + '#' + railwayExampleId;
 
 export const railwayExample = {
+  de: {
+    intro:'Ein Bahnhof im Traum kann mit einem bevorstehenden Wechsel zu tun haben. Wartest du auf deinen Zug oder auf jemanden, der mit dir fahren soll? Je nachdem geht es vielleicht um eine Gelegenheit, die du verpassen könntest, oder um jemanden, den du ungern zurücklassen würdest.',
+    label:'Beispiel einer Traumdeutung',
+    title:'Ich wartete auf einen Zug, doch ständig änderte sich das Gleis',
+    description:'Was bedeutet es, im Traum am Bahnhof zu warten und das richtige Gleis nicht zu finden? Eine vollständige Beispieldeutung zeigt, warum die Stille Erleichterung bringen kann.',
+    hook:'Der Zug war immer noch nicht da. Trotzdem konntest du aufatmen. Vielleicht kostet dich gerade das ständige Bereitsein besonders viel Kraft.',
+    originalLabel:'Der Traum',
+    original:'Ich wartete am Bahnhof auf einen Zug. Mit jeder Durchsage änderte sich das Gleis. Ich schaute immer wieder auf meine Fahrkarte, konnte die Schrift aber nicht entziffern. Alle anderen schienen zu wissen, wohin sie mussten. Ich überlegte, ob ich ihnen folgen sollte. Plötzlich wurde es ganz still. Der Zug war noch immer nicht da, aber ich konnte endlich durchatmen.',
+    sections:[
+      {heading:'Was dein Traum bedeuten könnte',paragraphs:[
+        'Vielleicht wartest du seit einigen Tagen auf eine Zusage. Du hast deinen Teil erledigt und würdest gern loslegen. Doch jemand anders legt fest, wann, wo und unter welchen Bedingungen es weitergeht. Bei jeder Nachricht musst du neu überlegen, was du tun kannst. Diese ständige Aufmerksamkeit kann dich selbst an einem ruhigen Tag erschöpfen.',
+        'Im Traum lässt die Anspannung nach, sobald die Durchsagen aufhören. Dabei stehst du immer noch am selben Bahnhof. Hast du in letzter Zeit etwas Ähnliches erlebt, als du dein Handy lautlos gestellt hast, obwohl du auf eine Antwort gewartet hast?'
+      ]},
+      {heading:'Drei Details, die zusammen ein Bild ergeben',details:[
+        ['Das wechselnde Gleis','Du kennst das Ziel. Der Weg dorthin ändert sich immer wieder. Vielleicht kennst du das Gefühl, gerade alles organisiert zu haben, wenn der Plan schon wieder geändert wird.'],
+        ['Die unleserliche Fahrkarte','Du hältst etwas in der Hand, das dir Orientierung geben sollte. Hast du kürzlich eine Bestätigung bekommen, in der ausgerechnet die wichtigste Angabe fehlte?'],
+        ['Die anderen Reisenden','Zu deiner Unsicherheit kommt ein Vergleich. Nachzufragen kann besonders schwerfallen, wenn alle anderen die Anweisung scheinbar sofort verstanden haben.']
+      ]},
+      {heading:'Warum die Stille so wohltuend sein könnte',paragraphs:[
+        'Stell dir vor, jemand zeigt dir das richtige Gleis. Willst du sofort los? Dann wünschst du dir vielleicht vor allem eine klare Auskunft und ein paar Minuten, um dich zu orientieren.',
+        'Und wenn du für heute nach Hause gehen dürftest? Falls dich das stärker erleichtert, frag dich, wie lange du noch warten möchtest und welchen Teil deines Plans du selbst ändern könntest.'
+      ]},
+      {heading:'Eine Verbindung zu deinem Alltag',paragraphs:[
+        'Denk an eine Antwort, auf die du gerade wartest. Was weißt du schon, was fehlt dir und wie lange möchtest du dich festlegen? Vor einem Vorstellungsgespräch könntest du zum Beispiel nach dem genauen Termin fragen, bevor du dir das ganze Wochenende freihältst.',
+        'Geh in Gedanken noch einmal zum Bahnhof. Die nächste Durchsage nennt endgültig dein Gleis. Rennst du los oder würdest du gern noch einen Moment auf der Bank sitzen bleiben? Deine erste Reaktion kann dir zeigen, ob du gerade Klarheit oder eine Pause brauchst.'
+      ]}
+    ],
+    questions:[
+      ['Ist das Warten auf einen Zug dasselbe wie das Verpassen des Zuges?','Beim Warten ist noch offen, wie es weitergeht. Ist der Zug schon weg, achte darauf, was dich daran am meisten trifft. Vermisst du eine Begleitung, siehst du dein Ziel in Gefahr oder scheust du die neue Planung?'],
+      ['Was ist, wenn ich vor Kurzem mit dem Zug gefahren bin?','Der Traum kann Einzelheiten deiner Reise aufgreifen. Bleibt dir vor allem die Erleichterung in der Stille in Erinnerung, überlege, wann du zuletzt im Alltag einen ähnlichen Wechsel erlebt hast.']
+    ],
+    cta:'Meinen Traum deuten'
+  },
   es: {
     intro: 'Soñar con una estación de tren puede tener que ver con un cambio próximo. ¿Esperabas tu tren o a alguien que iba a viajar contigo? La misma espera puede despertar miedo a perder una oportunidad o preocupación por dejar a alguien atrás.',
     label: 'Ejemplo de interpretación',

@@ -1,17 +1,17 @@
+import {deName} from './german-symbols.js';
 import {esName} from './spanish-symbols.js';
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {symbolNames} from './chinese-symbols.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource} from './integration-api.js';
 import {readingSharing} from './reading-sharing.js';
 import {readingParagraphs,reportBody} from './deep-reading.js';
 
-import {pageLocale} from './locale.js';
+import {formatLocale,pageLocale} from './locale.js';
 import {translate} from './zh.js';
 
-const dateLabel=(day,options={dateStyle:'medium'})=>new Date(day+'T12:00:00Z').toLocaleDateString(pageLocale()==='zh'?'zh-CN':pageLocale()==='es'?'es':'en-US',{...options,timeZone:'UTC'});
-const uiLocale=()=>pageLocale()==='zh'?'zh-CN':pageLocale()==='es'?'es':'en-US';
-const dreamCount=count=>pageLocale()==='es'?count+(count===1?' sueño':' sueños'):pageLocale()==='zh'?`${count} 条梦境`:count+(count===1?' dream':' dreams');
+const dateLabel=(day,options={dateStyle:'medium'})=>new Date(day+'T12:00:00Z').toLocaleDateString(formatLocale(),{...options,timeZone:'UTC'});
+const dreamCount=count=>pageLocale()==='de'?count+(count===1?' Traum':' Träume'):pageLocale()==='es'?count+(count===1?' sueño':' sueños'):pageLocale()==='zh'?`${count} 条梦境`:count+(count===1?' dream':' dreams');
 const dayOf=e=>e.date||new Date(e.recordedAt||e.updatedAt).toISOString().slice(0,10);
 const titleOf=e=>e.title.trim()||e.description.trim().split(/[.!?。！？\n]/)[0].slice(0,54)||translate('Untitled dream');
 function button(text,run,cls='jr-link'){
@@ -82,7 +82,7 @@ function settings(state,preferences,entries){
   if(entries.length){
     const exportBox=el('details');
     exportBox.append(el('summary',translate('Export journal')),el('p',translate('Download all dream texts, dates, moods and favorites as a private file. Download art and complete readings from each entry.')));
-    exportBox.append(button(esLabel('Download JSON'),()=>download('dream-journal.json',JSON.stringify(entries.map(e=>({
+    exportBox.append(button(uiLabel('Download JSON'),()=>download('dream-journal.json',JSON.stringify(entries.map(e=>({
       date:dayOf(e),title:e.title,dream:e.description,mood:e.mood,favorite:e.favorite
     })),null,2),'application/json')));
     section.append(exportBox);
@@ -100,9 +100,9 @@ function calendar(month,entries,selected,changeMonth,chooseDay){
     d.setUTCMonth(d.getUTCMonth()+n);
     changeMonth(d.toISOString().slice(0,7));
   };
-  header.append(labelled(button('‹',()=>move(-1)),esLabel('Previous month')),el('h2',label),labelled(button('›',()=>move(1)),esLabel('Next month')));
+  header.append(labelled(button('‹',()=>move(-1)),uiLabel('Previous month')),el('h2',label),labelled(button('›',()=>move(1)),uiLabel('Next month')));
   const grid=el('div',null,'jr-days');
-  const weekdays=pageLocale()==='es'?['Do','Lu','Ma','Mi','Ju','Vi','Sá']:pageLocale()==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa'];
+  const weekdays=pageLocale()==='de'?['So','Mo','Di','Mi','Do','Fr','Sa']:pageLocale()==='es'?['Do','Lu','Ma','Mi','Ju','Vi','Sá']:pageLocale()==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa'];
   for(const day of weekdays)grid.append(el('small',day));
   for(let i=0;i<start.getUTCDay();i++)grid.append(el('span'));
   const dates=new Map();
@@ -122,6 +122,7 @@ function calendar(month,entries,selected,changeMonth,chooseDay){
 }
 
 async function review(target,month,entries,url,state){
+  const german=pageLocale()==='de';
   const spanish=pageLocale()==='es';
   const chinese=pageLocale()==='zh';
   const heading=dateLabel(month+'-01',{month:'long',year:'numeric'});
@@ -140,7 +141,7 @@ async function review(target,month,entries,url,state){
       return;
     }
     const {total,nights,moods,symbols,patterns}=report;
-    const summary=spanish?dreamCount(total)+' en '+nights+(nights===1?' noche':' noches'):chinese?`${nights} 晚记录了 ${dreamCount(total)}`:dreamCount(total)+' across '+nights+(nights===1?' night':' nights');
+    const summary=german?dreamCount(total)+' in '+nights+(nights===1?' Nacht':' Nächten'):spanish?dreamCount(total)+' en '+nights+(nights===1?' noche':' noches'):chinese?`${nights} 晚记录了 ${dreamCount(total)}`:dreamCount(total)+' across '+nights+(nights===1?' night':' nights');
     const lines=[heading,summary];
     target.append(el('p',summary,'jr-total'));
     const previous=new Date(month+'-01T00:00:00Z');
@@ -149,17 +150,17 @@ async function review(target,month,entries,url,state){
     const older=entries.filter(e=>dayOf(e).startsWith(prior)).length;
     if(older){
       const difference=Math.abs(total-older);
-      const trend=spanish?(total===older?'El mismo número de sueños que el mes pasado.':dreamCount(difference)+(total>older?' más':' menos')+' que el mes pasado.'):chinese
+      const trend=german?(total===older?'Genauso viele Träume wie im Vormonat.':dreamCount(difference)+(total>older?' mehr':' weniger')+' als im Vormonat.'):spanish?(total===older?'El mismo número de sueños que el mes pasado.':dreamCount(difference)+(total>older?' más':' menos')+' que el mes pasado.'):chinese
         ? total===older?'梦境记录数与上月相同。':`比上个月${total>older?'多':'少'}记录了 ${dreamCount(difference)}。`
-        : total===older?esLabel('Same number of dreams as last month.'):difference+(total>older?' more':' fewer')+' than in '+dateLabel(prior+'-01',{month:'long'})+'.';
+        : total===older?uiLabel('Same number of dreams as last month.'):difference+(total>older?' more':' fewer')+' than in '+dateLabel(prior+'-01',{month:'long'})+'.';
       target.append(el('small',trend));lines.push(trend);
     }
     const tagged=moods.reduce((n,[,count])=>n+count,0);
     const byId=new Map(entries.map(e=>[e.id,e]));
     function group(title){const label=translate(title);target.append(el('h3',label));lines.push('',label);}
-    group(esLabel('Feelings'));
+    group(uiLabel('Feelings'));
     if(!tagged)target.append(el('p',translate('Tag a feeling when writing or editing a dream to see it here.')));
-    else if(tagged<total)target.append(el('small',spanish?tagged+' de '+total+' sueños con etiquetas':chinese?`${total} 条梦境中有 ${tagged} 条标记了感受`:tagged+' of '+total+' dreams tagged'));
+    else if(tagged<total)target.append(el('small',german?tagged+' von '+total+' Träumen mit Gefühlsangabe':spanish?tagged+' de '+total+' sueños con etiquetas':chinese?`${total} 条梦境中有 ${tagged} 条标记了感受`:tagged+' of '+total+' dreams tagged'));
     for(const [mood,n] of moods){
       const row=el('div',null,'jr-bar'),bar=el('meter');
       const label=translate(mood);
@@ -167,18 +168,18 @@ async function review(target,month,entries,url,state){
       row.append(el('span',label),bar,el('span',String(n)));target.append(row);
       lines.push(label+' · '+n);
     }
-    group(esLabel('Frequent symbols'));
+    group(uiLabel('Frequent symbols'));
     if(!symbols.length)target.append(el('p',translate('No dictionary matches yet.')));
     const tags=el('div',null,'jr-tags');
     for(const item of symbols){
-      const label=(spanish?esName(item.slug):chinese?symbolNames[item.slug]||item.title:item.title)+' · '+item.ids.length;
+      const label=(german?deName(item.slug):spanish?esName(item.slug):chinese?symbolNames[item.slug]||item.title:item.title)+' · '+item.ids.length;
       tags.append(link('/dream-dictionary/'+resource(item.slug),label));lines.push(label);
     }
     target.append(tags);
-    group(esLabel('Recurring scenes'));
+    group(uiLabel('Recurring scenes'));
     function related(ids){
       const details=el('details');
-      details.append(el('summary',spanish?'Comparar '+dreamCount(ids.length):chinese?`比较这 ${dreamCount(ids.length)}`:esLabel('Compare ')+ids.length+' dreams'));
+      details.append(el('summary',german?dreamCount(ids.length)+' vergleichen':spanish?'Comparar '+dreamCount(ids.length):chinese?`比较这 ${dreamCount(ids.length)}`:uiLabel('Compare ')+ids.length+' dreams'));
       for(const id of ids){
         const e=byId.get(id);
         if(!e)continue;
@@ -190,42 +191,42 @@ async function review(target,month,entries,url,state){
     }
     if(!patterns.length){
       const repeat=symbols.find(item=>item.ids.length>1);
-      const text=spanish?(repeat?esName(repeat.slug)+' aparece en '+dreamCount(repeat.ids.length)+'. ¿Qué cambió cada vez?':'No hay pares de símbolos repetidos este mes.'):chinese?(repeat?'有 '+dreamCount(repeat.ids.length)+'出现了「'+symbolNames[repeat.slug]+'」。每一次有什么不同？':'本月暂未发现反复一起出现的意象。'):repeat?repeat.title+' appears in '+repeat.ids.length+' dreams. What changed each time it appeared?':esLabel('No pair of symbols repeated this month.');
+      const text=german?(repeat?'„'+deName(repeat.slug)+'“ kommt in '+repeat.ids.length+' Träumen vor. Was war jedes Mal anders?':'Diesen Monat gab es keine wiederkehrenden Symbolpaare.'):spanish?(repeat?esName(repeat.slug)+' aparece en '+dreamCount(repeat.ids.length)+'. ¿Qué cambió cada vez?':'No hay pares de símbolos repetidos este mes.'):chinese?(repeat?'有 '+dreamCount(repeat.ids.length)+'出现了「'+symbolNames[repeat.slug]+'」。每一次有什么不同？':'本月暂未发现反复一起出现的意象。'):repeat?repeat.title+' appears in '+repeat.ids.length+' dreams. What changed each time it appeared?':uiLabel('No pair of symbols repeated this month.');
       target.append(el('p',text));lines.push(text);
       if(repeat)related(repeat.ids);
     }
     for(const {names,ids,slugs=[]} of patterns){
       const taggedEntries=ids.map(id=>byId.get(id)).filter(e=>e?.mood);
       const first=taggedEntries[0],last=taggedEntries.at(-1);
-      const text=spanish?slugs.map(esName).join(' y ')+' aparecen juntos en '+dreamCount(ids.length)+'. ¿Qué cambió en cada escena?':chinese?('「'+(slugs.length?slugs.map(slug=>symbolNames[slug]):names).join('」和「')+'」在 '+dreamCount(ids.length)+'中一起出现。'+
+      const text=german?(slugs.map(deName).join(' und ')+' kommen in '+ids.length+' Träumen gemeinsam vor. Was hat sich jeweils verändert?'):spanish?slugs.map(esName).join(' y ')+' aparecen juntos en '+dreamCount(ids.length)+'. ¿Qué cambió en cada escena?':chinese?('「'+(slugs.length?slugs.map(slug=>symbolNames[slug]):names).join('」和「')+'」在 '+dreamCount(ids.length)+'中一起出现。'+
         (first&&last.mood!==first.mood?'最早标记的感受是「'+translate(first.mood)+'」，最近一次是「'+translate(last.mood)+'」。这期间，梦里的情景发生了什么变化？':'哪些细节一直没变？结局有什么不同？')):names.join(' and ')+' appear together in '+ids.length+' dreams. '+
-        (first&&last.mood!==first.mood?esLabel('You marked the first tagged dream ')+first.mood.toLowerCase()+' and the last '+last.mood.toLowerCase()+'. What changed in the scene?':
-        esLabel('What stayed the same, and how did the ending change?'));
+        (first&&last.mood!==first.mood?uiLabel('You marked the first tagged dream ')+first.mood.toLowerCase()+' and the last '+last.mood.toLowerCase()+'. What changed in the scene?':
+        uiLabel('What stayed the same, and how did the ending change?'));
       target.append(el('p',text));lines.push(text);related(ids);
     }
     if(report.recurring?.length){
-      group(esLabel('Also last month'));
+      group(uiLabel('Also last month'));
       for(const {names,ids,slugs=[]} of report.recurring){
-        const text=spanish?(slugs.length?slugs.map(esName).join(' y ')+' vuelven a aparecer este mes. ¿Qué hiciste esta vez?':'La misma escena en ambos meses. ¿Cómo te sentiste en cada ocasión?'):chinese?(slugs.length?'这个月又梦到了「'+slugs.map(slug=>symbolNames[slug]).join('」和「')+'」。这次你的做法有什么不同？':'连续两个月都记录了相同的场景。两次感受有什么不同？'):names.length?names.join(' and ')+' came back this month. Did you do something different this time?':
-          esLabel('You recorded the same scene in both months. How did you feel each time?');
+        const text=german?(slugs.length?'Auch diesen Monat taucht dieses Motiv auf: '+slugs.map(deName).join(' und ')+'. Was hast du diesmal getan?':'Dieselbe Szene in beiden Monaten. Wie hast du dich jeweils gefühlt?'):spanish?(slugs.length?slugs.map(esName).join(' y ')+' vuelven a aparecer este mes. ¿Qué hiciste esta vez?':'La misma escena en ambos meses. ¿Cómo te sentiste en cada ocasión?'):chinese?(slugs.length?'这个月又梦到了「'+slugs.map(slug=>symbolNames[slug]).join('」和「')+'」。这次你的做法有什么不同？':'连续两个月都记录了相同的场景。两次感受有什么不同？'):names.length?names.join(' and ')+' came back this month. Did you do something different this time?':
+          uiLabel('You recorded the same scene in both months. How did you feel each time?');
         target.append(el('p',text));lines.push(text);related(ids);
       }
     }
-    target.append(el('small',spanish?'Según tus etiquetas y las coincidencias con el diccionario. Cada símbolo se cuenta una vez por sueño.':translate('Based on your tags and English or Chinese dictionary matches. Each symbol counts once per dream.')),
-      button(esLabel('Download review'),()=>download('dream-review-'+month+'.txt',lines.join('\n'))));
-  }catch(err){status.textContent=err.message;target.append(button(esLabel('Retry'),()=>{target.replaceChildren();review(target,month,entries,url,state);}));}
+    target.append(el('small',german?'Grundlage sind deine Angaben und Treffer im Traumlexikon. Jedes Symbol zählt einmal pro Traum.':spanish?'Según tus etiquetas y las coincidencias con el diccionario. Cada símbolo se cuenta una vez por sueño.':translate('Based on your tags and English or Chinese dictionary matches. Each symbol counts once per dream.')),
+      button(uiLabel('Download review'),()=>download('dream-review-'+month+'.txt',lines.join('\n'))));
+  }catch(err){status.textContent=err.message;target.append(button(uiLabel('Retry'),()=>{target.replaceChildren();review(target,month,entries,url,state);}));}
 }
 
 export function showJournal(main,state,url,entries,preferences){
   main.classList.add('jr-home');
   const header=el('div',null,'jr-head'),intro=el('div');
   intro.append(el('h1',translate('Dream Journal')),el('p',translate('Your dreams, readings and private reflections.')));
-  header.append(intro,link(url('new'),esLabel('+  New dream'),'button gold'));
+  header.append(intro,link(url('new'),uiLabel('+  New dream'),'button gold'));
   const columns=el('div',null,'jr-columns'),library=el('section',null,'jr-library'),aside=el('aside');
   main.replaceChildren(header,columns);
   columns.append(library,aside);
   const tools=settings(state,preferences,entries);
-  const settingsButton=button(esLabel('Journal settings'),()=>{
+  const settingsButton=button(uiLabel('Journal settings'),()=>{
     tools.hidden=!tools.hidden;
     settingsButton.setAttribute('aria-expanded',String(!tools.hidden));
   });
@@ -245,12 +246,12 @@ export function showJournal(main,state,url,entries,preferences){
   }
   const controls=el('div',null,'jr-tools'),search=el('input'),filters=el('div',null,'jr-filters');
   search.type='search';search.autocomplete='off';search.placeholder=translate('Search your dreams');labelled(search,search.placeholder);
-  const order=select(esLabel('Sort dreams'),[['new',esLabel('Newest first')],['old',esLabel('Oldest first')]]);
-  const mood=select(esLabel('Filter by feeling'),[['',esLabel('All feelings')],...preferences.moods.map(m=>[m,m])]);
+  const order=select(uiLabel('Sort dreams'),[['new',uiLabel('Newest first')],['old',uiLabel('Oldest first')]]);
+  const mood=select(uiLabel('Filter by feeling'),[['',uiLabel('All feelings')],...preferences.moods.map(m=>[m,m])]);
   const list=el('div',null,'jr-list'),counter=el('div',null,'jr-count');
   counter.setAttribute('role','status');
   const calendarMount=el('div',null,'jr-calendar-mount');
-  const mobile=button(esLabel('Calendar'),()=>{const open=calendarMount.classList.toggle('is-open');mobile.setAttribute('aria-expanded',String(open));},'jr-link jr-toggle');
+  const mobile=button(uiLabel('Calendar'),()=>{const open=calendarMount.classList.toggle('is-open');mobile.setAttribute('aria-expanded',String(open));},'jr-link jr-toggle');
   mobile.setAttribute('aria-expanded','false');
   controls.append(search,order,mood);
   library.append(controls,filters,counter,list);
@@ -269,7 +270,7 @@ export function showJournal(main,state,url,entries,preferences){
   let filter='All',day='',month=dayOf(entries[0]).slice(0,7),amount=12;
   const tests={All:()=>true,'With art':e=>!!e.artId,'With readings':e=>e.interpretations>0,Favorites:e=>e.favorite};
   const chips=Object.keys(tests).map(key=>{
-    const chip=button(esLabel(key),()=>{filter=key;render();},'jr-chip');
+    const chip=button(uiLabel(key),()=>{filter=key;render();},'jr-chip');
     chip.dataset.filter=key;
     return chip;
   });
@@ -285,7 +286,7 @@ export function showJournal(main,state,url,entries,preferences){
     if(day)counter.append(button(dateLabel(day)+' ×',()=>{day='';drawMonth();render();}));
     list.replaceChildren();
     if(!matches.length){
-      list.append(el('p',translate('No dreams match these filters.')),button(esLabel('Clear filters'),()=>{filter='All';day=search.value=mood.value='';drawMonth();render();}));
+      list.append(el('p',translate('No dreams match these filters.')),button(uiLabel('Clear filters'),()=>{filter='All';day=search.value=mood.value='';drawMonth();render();}));
     }
     for(const e of matches.slice(0,amount)){
       const card=el('article',null,'jr-card'),a=link(url('entry',{entry:e.id}),'','jr-open'),copy=el('div');
@@ -296,12 +297,12 @@ export function showJournal(main,state,url,entries,preferences){
       const info=el('div',null,'jr-meta');
       info.append(el('time',dateLabel(dayOf(e))));
       if(e.mood)info.append(el('span',translate(e.mood),'jr-mood'));
-      copy.append(info,el('h2',titleOf(e)),el('p',e.description),el('small',e.interpretations?e.interpretations+(pageLocale()==='zh'?' 次解读':pageLocale()==='es'?(e.interpretations===1?' interpretación':' interpretaciones'):e.interpretations===1?' reading':' readings'):pageLocale()==='zh'?'梦境日记':esLabel('Journal entry')));
+      copy.append(info,el('h2',titleOf(e)),el('p',e.description),el('small',e.interpretations?e.interpretations+(pageLocale()==='zh'?' 次解读':pageLocale()==='de'?(e.interpretations===1?' Deutung':' Deutungen'):pageLocale()==='es'?(e.interpretations===1?' interpretación':' interpretaciones'):e.interpretations===1?' reading':' readings'):pageLocale()==='zh'?'梦境日记':uiLabel('Journal entry')));
       a.append(cover,copy);
       card.append(a,favorite(e,state,library,()=>{if(filter==='Favorites')render(false);}));
       list.append(card);
     }
-    if(matches.length>amount)list.append(button(esLabel('Show more dreams'),()=>{amount+=12;render(false);},'button'));
+    if(matches.length>amount)list.append(button(uiLabel('Show more dreams'),()=>{amount+=12;render(false);},'button'));
   }
   function drawMonth(){
     calendarMount.replaceChildren(calendar(month,entries,day,m=>{month=m;day='';drawMonth();report();render();},value=>{day=value;drawMonth();render();}));
@@ -317,7 +318,7 @@ export function showJournal(main,state,url,entries,preferences){
 
 export function feelingPicker(form,entry,choices){
   const label=el('label',translate('How did you feel?'));
-  const picker=select(esLabel('How did you feel?'),[['',esLabel('Choose a feeling (optional)')],...choices.map(m=>[m,m])]);
+  const picker=select(uiLabel('How did you feel?'),[['',uiLabel('Choose a feeling (optional)')],...choices.map(m=>[m,m])]);
   picker.value=entry?.mood||'';
   label.append(picker);
   form.querySelector('button[type=submit]').before(label);
@@ -333,7 +334,7 @@ export function journalDetail(main,state,entry,url){
   actions.prepend(favorite(entry,state,main));
   const privacy=el('p',translate('Your notes and feelings stay private. Only items you choose to share can appear publicly.'),'jr-privacy');
   actions.after(privacy);
-  const exportEntry=button(esLabel('Export entry'),async()=>{
+  const exportEntry=button(uiLabel('Export entry'),async()=>{
     exportEntry.disabled=true;
     try{
       const notes=await api('journal/'+resource(entry.id)+'/reflections');
@@ -372,7 +373,7 @@ export function journalDetail(main,state,entry,url){
       function finish(){
         const sharing=state.services.map && readingSharing(item,null,state.account.id);
         if(sharing)more.append(sharing.panel);
-        content.append(more,link(url('saved',{reading:id}),pageLocale()==='zh'?'打开解读 ↗':esLabel('Open reading ↗')));
+        content.append(more,link(url('saved',{reading:id}),pageLocale()==='zh'?'打开解读 ↗':uiLabel('Open reading ↗')));
       }
       if(data.version===3){
         const report=reportBody(data,null,url);
@@ -389,20 +390,20 @@ export function journalDetail(main,state,entry,url){
         }
       }
       for(const c of data.chapters||[])more.append(el('h3',c.heading),el('p',c.reading),el('p',c.connection));
-      for(const [field,label] of [['symbols',esLabel('Key symbols')],['scenes',esLabel('Scenes')],['emotion',esLabel('Feelings')],['perspectives',esLabel('Another perspective')],['life',esLabel('Daily life')],['takeaway',esLabel('A next step')],['questions',esLabel('Reflection')]]){
+      for(const [field,label] of [['symbols',uiLabel('Key symbols')],['scenes',uiLabel('Scenes')],['emotion',uiLabel('Feelings')],['perspectives',uiLabel('Another perspective')],['life',uiLabel('Daily life')],['takeaway',uiLabel('A next step')],['questions',uiLabel('Reflection')]]){
         if(field==='symbols' && (data.symbolHeading || data.followUps))continue;
         if(data[field])more.append(el('h3',translate(label)),el('p',Array.isArray(data[field])?data[field].join('\n'):data[field]));
       }
       finish();
     }catch(error){
-      if(sequence===pending)content.replaceChildren(el('p',error.message),button(esLabel('Retry'),()=>show(id)));
+      if(sequence===pending)content.replaceChildren(el('p',error.message),button(uiLabel('Retry'),()=>show(id)));
     }
   }
   if(entry.history.length>1){
-    const picker=select(esLabel('Saved interpretations'),entry.history.map((r,i)=>{
+    const picker=select(uiLabel('Saved interpretations'),entry.history.map((r,i)=>{
       const number=entry.history.length-i;
-      const label=pageLocale()==='es'?'Interpretación '+number:pageLocale()==='zh'?`第 ${number} 次解读`:`Reading ${number}`;
-      return [r.id,label+' · '+new Date(r.createdAt).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'})];
+      const label=pageLocale()==='de'?'Deutung '+number:pageLocale()==='es'?'Interpretación '+number:pageLocale()==='zh'?`第 ${number} 次解读`:`Reading ${number}`;
+      return [r.id,label+' · '+new Date(r.createdAt).toLocaleString(formatLocale(),{dateStyle:'medium',timeStyle:'short'})];
     }));
     content.before(picker);
     picker.onchange=()=>show(picker.value);

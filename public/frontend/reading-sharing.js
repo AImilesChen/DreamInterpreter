@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {element as el,note} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {rememberReading} from './reading-history.js';
@@ -34,14 +34,14 @@ export function readingSharing(result,save,accountId,url){
   let busy=false,sequence=0;
   const messages={
     private:'',
-    pending:t('正在审核，暂未公开',esLabel('Under review · Not public yet')),
-    hidden:t('分享已隐藏',esLabel('Sharing hidden')),
-    loading:t('正在确认分享状态…',esLabel('Checking sharing status…')),
-    error:t('暂时无法确认分享状态',esLabel('Sharing status unavailable')),
+    pending:t('正在审核，暂未公开',uiLabel('Under review · Not public yet')),
+    hidden:t('分享已隐藏',uiLabel('Sharing hidden')),
+    loading:t('正在确认分享状态…',uiLabel('Checking sharing status…')),
+    error:t('暂时无法确认分享状态',uiLabel('Sharing status unavailable')),
   };
   function display(state){
     const active=['map','gallery','both'].includes(state);
-    title.textContent=t('公开分享',esLabel('Public sharing'));
+    title.textContent=t('公开分享',uiLabel('Public sharing'));
     control.setAttribute('aria-label',title.textContent);
     control.setAttribute('aria-checked',String(active));
     control.hidden=state==='loading'||state==='error';
@@ -49,7 +49,7 @@ export function readingSharing(result,save,accountId,url){
     status.textContent=messages[state]||'';
     retry.hidden=state!=='error';
   }
-  const retry=el('button',t('重试',esLabel('Retry')),'text-action');
+  const retry=el('button',t('重试',uiLabel('Retry')),'text-action');
   retry.type='button';
   copy.append(retry);
   function update(items){

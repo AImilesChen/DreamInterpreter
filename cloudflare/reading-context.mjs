@@ -1,3 +1,5 @@
+import {inGerman} from './german.mjs';
+import {germanSlugs} from '../public/frontend/german-symbols.js';
 import {inSpanish} from './spanish.mjs';
 import {spanishSlugs} from '../public/frontend/spanish-symbols.js';
 import {bySlug,matchSymbols} from '../backend/dictionary.mjs';
@@ -22,7 +24,8 @@ export function readingSymbols(dream) {
     const slug=aliases.get(match[0]);
     add(slug,slug==='tea'||slug==='window'?0.5:1);
   }
-  if(inSpanish(dream))for(const slug of spanishSlugs(dream))add(slug,1);
+  if(inGerman(dream))for(const slug of germanSlugs(dream))add(slug,1);
+  else if(inSpanish(dream))for(const slug of spanishSlugs(dream))add(slug,1);
   else for(const entry of matchSymbols(dream,16))add(entry.slug,1);
   if(hits.has('childhood-home'))hits.delete('house');
   return [...hits].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([slug])=>bySlug.get(slug));

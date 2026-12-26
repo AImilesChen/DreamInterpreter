@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {translate} from './zh.js';
 import {element} from './dom.js';
 
@@ -56,9 +56,9 @@ export function readingConsent(notice, form, account, preview, offerSave=false) 
     if(retention){
       retention.hidden=next==='Check status';
       retention.firstChild.textContent=translate(keep
-        ? esLabel('Save to your private journal.')
-        :esLabel('Keep for 24 hours.'));
-      retention.lastChild.textContent=translate(keep?esLabel('Use 24 hours only'):esLabel('Save until deleted'));
+        ? uiLabel('Save to your private journal.')
+        :uiLabel('Keep for 24 hours.'));
+      retention.lastChild.textContent=translate(keep?uiLabel('Use 24 hours only'):uiLabel('Save until deleted'));
     }
     if(retention && !retention.hidden)submit.setAttribute('aria-describedby',(offer?notice.id+' ':'')+retention.id);
     else if (offer) submit.setAttribute('aria-describedby', notice.id);

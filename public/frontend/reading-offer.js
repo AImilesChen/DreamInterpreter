@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel,formatUSD as usd} from './ui-label.js';
 import {isChinese,readingParagraphs,reportBody} from './deep-reading.js';
 import {element as el,link,note} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
@@ -6,30 +6,35 @@ import {openCheckout,trialNotice} from './stripe-billing.js';
 import {originalCard,recentHistory,rememberReading} from './reading-history.js';
 import {readingTools} from './reading-tools.js';
 import {consentChoice} from './reading-consent.js';
-import {pageLocale} from './locale.js';
+import {formatLocale,pageLocale} from './locale.js';
 import {translate} from './zh.js';
 
-const usd=cents=>'US$'+(cents/100).toFixed(2);
 export function readingOffer(context,token,art=false){
   const {state,url,go}=context;
   const zh=pageLocale()==='zh', t=value=>translate(value);
   const panel=el('section',null,'reading-offer');
-  panel.setAttribute('aria-label',t(esLabel('Membership options')));
+  panel.setAttribute('aria-label',t(uiLabel('Membership options')));
   const copy=el('div'),benefits=el('ul');
-  copy.append(el('h2',t(art?esLabel('Create more dream art'):token?esLabel('Read the rest of your dream'):esLabel('Keep exploring your dreams'))),benefits);
+  copy.append(el('h2',t(art?uiLabel('Create more dream art'):token?uiLabel('Read the rest of your dream'):uiLabel('Keep exploring your dreams'))),benefits);
   const {annual,monthly}=state.plans;
   const trialDays=annual.trialDays;
-  const perks=[el('li',t(esLabel('Unlimited dream readings'))),el('li',t(esLabel('30 dream images per month')))];
+  const perks=[el('li',t(uiLabel('Unlimited dream readings'))),el('li',t(uiLabel('30 dream images per month')))];
   if(art)perks.reverse();
-  benefits.append(...perks,el('li',t(esLabel('Your private dream journal'))));
+  benefits.append(...perks,el('li',t(uiLabel('Your private dream journal'))));
   const form=el('form'),choices=el('fieldset');
-  choices.append(el('legend',t(esLabel('Choose a billing period'))));
+  choices.append(el('legend',t(uiLabel('Choose a billing period'))));
   const saving=Math.round(100*(1-annual.amount/(12*monthly.amount)));
   const submit=el('button',null,'button gold'),terms=el('p',null,'offer-terms');
   terms.setAttribute('aria-live','polite');
   function choose(plan){
     const {amount}=state.plans[plan];
     const trial=plan==='annual' && trialDays;
+    if(pageLocale()==='de'){
+      submit.textContent=!state.account?'Anmelden und fortfahren':trial?trialDays+' Tage kostenlos testen':'Weiter zu Stripe';
+      terms.textContent=trial?(state.account?'Heute 0 US$. ':'Nur beim ersten Jahresabo. Heute 0 US$. ')+trialNotice(annual,false)
+        :'Automatische Verlängerung für '+usd(amount)+(plan==='annual'?' pro Jahr':' pro Monat')+' inkl. Steuern. Du kannst vor der Verlängerung im Konto kündigen.';
+      return;
+    }
     if(pageLocale()==='es'){
       submit.textContent=!state.account?'Iniciar sesión y continuar':trial?'Probar gratis '+trialDays+' días':'Continuar a Stripe';
       terms.textContent=trial?(state.account?'Hoy pagas US$0. ':'Solo para la primera suscripción anual. Hoy pagas US$0. ')+trialNotice(annual,false):'Renovación automática por '+usd(amount)+(plan==='annual'?' al año':' al mes')+', impuestos incluidos. Puedes cancelar en tu cuenta antes de la renovación.';
@@ -42,10 +47,10 @@ export function readingOffer(context,token,art=false){
         : '含税价格 '+usd(amount)+(plan==='annual'?'/年':'/月')+'，到期自动续订。可在续订前到个人中心取消。';
       return;
     }
-    submit.textContent=!state.account?esLabel('Sign in & continue'):trial?esLabel('Start ')+trialDays+esLabel('-day free trial'):esLabel('Continue to Stripe');
+    submit.textContent=!state.account?uiLabel('Sign in & continue'):trial?uiLabel('Start ')+trialDays+uiLabel('-day free trial'):uiLabel('Continue to Stripe');
     terms.textContent=trial
-      ? (state.account?esLabel('US$0 today. '):esLabel('First annual membership only · US$0 today. '))+trialNotice(annual,false)
-      : esLabel('Auto-renews at ')+usd(amount)+(plan==='annual'?' per year':' per month')+esLabel(', tax included. Cancel in Account before renewal.');
+      ? (state.account?uiLabel('US$0 today. '):uiLabel('First annual membership only · US$0 today. '))+trialNotice(annual,false)
+      : uiLabel('Auto-renews at ')+usd(amount)+(plan==='annual'?' per year':' per month')+uiLabel(', tax included. Cancel in Account before renewal.');
   }
   const selected=tab.get('offerPlan')==='monthly'?'monthly':'annual';
   const direct=Boolean(state.account);
@@ -53,15 +58,15 @@ export function readingOffer(context,token,art=false){
     const annualPlan=plan==='annual',row=el('div',null,'offer-plan'),label=el('label'),radio=el('input'),amount=el(direct?'button':'strong');
     radio.type='radio';radio.name='period';radio.value=plan;radio.checked=plan===selected;
     radio.addEventListener('change',()=>{choose(plan);tab.put('offerPlan',plan);});
-    amount.textContent=annualPlan?usd(annual.amount)+(pageLocale()==='es'?' / año':zh?'/年':esLabel(' / year')):usd(monthly.amount)+(pageLocale()==='es'?' / mes':zh?'/月':esLabel(' / month'));
-    if(annualPlan)amount.append(el('small',usd(annual.amount/12)+(pageLocale()==='es'?' / mes, con pago anual':zh?'/月，按年计费':' / month, billed yearly')));
-    const name=el('span',t(annualPlan?esLabel('Yearly'):esLabel('Monthly')));
-    if(annualPlan&&trialDays)name.append(el('small',pageLocale()==='es'?trialDays+' días gratis':zh?'免费试用 '+trialDays+' 天':trialDays+' days free','trial-label'));
+    amount.textContent=annualPlan?usd(annual.amount)+(pageLocale()==='de'?' / Jahr':pageLocale()==='es'?' / año':zh?'/年':uiLabel(' / year')):usd(monthly.amount)+(pageLocale()==='de'?' / Monat':pageLocale()==='es'?' / mes':zh?'/月':uiLabel(' / month'));
+    if(annualPlan)amount.append(el('small',usd(annual.amount/12)+(pageLocale()==='de'?' / Monat bei jährlicher Zahlung':pageLocale()==='es'?' / mes, con pago anual':zh?'/月，按年计费':' / month, billed yearly')));
+    const name=el('span',t(annualPlan?uiLabel('Yearly'):uiLabel('Monthly')));
+    if(annualPlan&&trialDays)name.append(el('small',pageLocale()==='de'?trialDays+' Tage kostenlos':pageLocale()==='es'?trialDays+' días gratis':zh?'免费试用 '+trialDays+' 天':trialDays+' days free','trial-label'));
     label.append(radio,name);
     row.append(label);
     if(direct){
       amount.type='button';
-      amount.setAttribute('aria-label',pageLocale()==='es'?'Continuar a Stripe · '+name.textContent+' · '+amount.textContent:zh?'前往 Stripe，'+name.firstChild.textContent+' '+amount.firstChild.textContent:esLabel('Continue to Stripe for ')+plan+' membership, '+(annualPlan&&trialDays?trialDays+' days free, then ':'')+amount.firstChild.textContent);
+      amount.setAttribute('aria-label',pageLocale()==='de'?'Weiter zu Stripe · '+name.textContent+' · '+amount.textContent:pageLocale()==='es'?'Continuar a Stripe · '+name.textContent+' · '+amount.textContent:zh?'前往 Stripe，'+name.firstChild.textContent+' '+amount.firstChild.textContent:uiLabel('Continue to Stripe for ')+plan+' membership, '+(annualPlan&&trialDays?trialDays+' days free, then ':'')+amount.firstChild.textContent);
       amount.addEventListener('click',()=>{
         if(submit.disabled)return;
         radio.checked=true;choose(plan);tab.put('offerPlan',plan);
@@ -69,7 +74,7 @@ export function readingOffer(context,token,art=false){
       });
       row.append(amount);
     }else label.append(amount);
-    if(annualPlan)row.append(el('b',pageLocale()==='es'?'Ahorra '+saving+' %':zh?'节省 '+saving+'%':esLabel('Save ')+saving+'%'));
+    if(annualPlan)row.append(el('b',pageLocale()==='de'?saving+' % sparen':pageLocale()==='es'?'Ahorra '+saving+' %':zh?'节省 '+saving+'%':uiLabel('Save ')+saving+'%'));
     choices.append(row);
   }
   choose(selected);
@@ -80,10 +85,10 @@ export function readingOffer(context,token,art=false){
   }
   submit.type='submit';
   const legal=el('div',null,'offer-links');
-  legal.append(link('/terms',t(esLabel('Terms'))),link('/privacy-policy',t(esLabel('Privacy'))));
+  legal.append(link('/terms',t(uiLabel('Terms'))),link('/privacy-policy',t(uiLabel('Privacy'))));
   form.append(choices,submit,terms);
   if(!state.account){
-    const restore=link(url('signin',{next:'reading'}),t(esLabel('Already subscribed? Sign in')));
+    const restore=link(url('signin',{next:'reading'}),t(uiLabel('Already subscribed? Sign in')));
     restore.addEventListener('click',()=>{tab.put('returnReading',token);tab.drop('offerCheckout');});
     form.append(restore);
   }
@@ -100,7 +105,7 @@ export function readingOffer(context,token,art=false){
     }
     submit.disabled=true;
     choices.disabled=true;
-    submit.textContent=t(esLabel('Opening Stripe…'));
+    submit.textContent=t(uiLabel('Opening Stripe…'));
     form.querySelector('.slot-feedback')?.remove();
     try{
       if(context.item?.expiresAt && context.item.expiresAt<=Date.now())throw Error('This preview expired. Refresh to view membership options.');
@@ -128,9 +133,9 @@ function continueOpening(line,item,token,account,render){
   let busy=false;
   function ask(retry){
     status.textContent=retry
-      ?t('暂时无法更新，原解读已保留。',esLabel('Your original preview is still available.'))
-      :t('继续解读需将梦境和已有内容发送至位于中国的 DeepSeek。',esLabel('To continue, your dream and opening will be sent to DeepSeek in China.'));
-    next.textContent=retry?t('重试',esLabel('Retry')):t('同意并继续',esLabel('Agree and continue'));
+      ?t('暂时无法更新，原解读已保留。',uiLabel('Your original preview is still available.'))
+      :t('继续解读需将梦境和已有内容发送至位于中国的 DeepSeek。',uiLabel('To continue, your dream and opening will be sent to DeepSeek in China.'));
+    next.textContent=retry?t('重试',uiLabel('Retry')):t('同意并继续',uiLabel('Agree and continue'));
     next.hidden=false;
     next.onclick=()=>{
       if(retry && !choice.allowed())return ask(false);
@@ -142,7 +147,7 @@ function continueOpening(line,item,token,account,render){
     if(automatic && !watch && !choice.allowed())return ask(false);
     busy=true;
     next.hidden=true;
-    status.textContent=t('正在更新这篇解读…',esLabel('Updating this reading…'));
+    status.textContent=t('正在更新这篇解读…',uiLabel('Updating this reading…'));
     try{
       if(!watch){
         try{
@@ -175,20 +180,20 @@ function continueOpening(line,item,token,account,render){
 
 function renderPreviewBody(body,result,zh){
   const labels={
-    needs:zh?'你内心的愿望与需要':esLabel('What you may want or need'),
-    clues:zh?'梦里值得留意的线索':esLabel('Clues in your dream'),
-    overlooked:zh?'你可能忽略的感受':esLabel('A feeling you may have missed'),
-    takeaway:zh?'这个梦给你的启发':esLabel('What you can take from this dream'),
-    scenes:zh?'逐幕解读':esLabel('Scenes and possible meanings'),
-    emotion:zh?'情绪在哪里发生了变化':esLabel('The emotional turning point'),
-    perspectives:zh?'换个角度看这个梦':esLabel('Another way to read it'),
-    life:zh?'和现实生活的联系':esLabel('Where this might show up in your life'),
+    needs:zh?'你内心的愿望与需要':uiLabel('What you may want or need'),
+    clues:zh?'梦里值得留意的线索':uiLabel('Clues in your dream'),
+    overlooked:zh?'你可能忽略的感受':uiLabel('A feeling you may have missed'),
+    takeaway:zh?'这个梦给你的启发':uiLabel('What you can take from this dream'),
+    scenes:zh?'逐幕解读':uiLabel('Scenes and possible meanings'),
+    emotion:zh?'情绪在哪里发生了变化':uiLabel('The emotional turning point'),
+    perspectives:zh?'换个角度看这个梦':uiLabel('Another way to read it'),
+    life:zh?'和现实生活的联系':uiLabel('Where this might show up in your life'),
   };
-  body.replaceChildren(el('h2',zh?'这个梦可能意味着什么':esLabel('What your dream may mean')));
+  body.replaceChildren(el('h2',zh?'这个梦可能意味着什么':uiLabel('What your dream may mean')));
   const symbols=el('div',null,'preview-symbols');
   readingParagraphs(result.symbols?body:symbols,result.summary,true);
   if(result.symbols){
-    body.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':esLabel('Key symbols'))));
+    body.append(el('h2',result.symbolHeading||(zh?'梦里的关键意象':uiLabel('Key symbols'))));
     readingParagraphs(symbols,result.symbols);
   }
   // Previously staged records keep their existing text until the reader opts in.
@@ -217,19 +222,19 @@ export async function previewReading(main,context,token,item){
   main.classList.add('reading-preview');
   const text=el('div',null,'preview-text');
   const body=el('div',null,'preview-body');
-  const zh=pageLocale()==='zh'||pageLocale()!=='es'&&isChinese(result.summary);
+  const zh=pageLocale()==='zh'||pageLocale()==='en'&&isChinese(result.summary);
   if(!context.home){
-    text.append(el('div',zh?'私人解读 · 预览':esLabel('Private reading · Preview'),'eyebrow'),
-      el('h1',item.title||(zh?'你的梦境解读':esLabel('Your dream interpretation'))));
+    text.append(el('div',zh?'私人解读 · 预览':uiLabel('Private reading · Preview'),'eyebrow'),
+      el('h1',item.title||(zh?'你的梦境解读':uiLabel('Your dream interpretation'))));
   }
   if(item.originalDream)text.append(originalCard(item,{zh,url,heading:context.home}));
   let line;
   if(item.locked && state.account){
-    const saved=zh?'私人预览 · 删除前可免费回看':esLabel('Private preview · Free to revisit until deleted');
+    const saved=zh?'私人预览 · 删除前可免费回看':uiLabel('Private preview · Free to revisit until deleted');
     line=el('div',saved,'preview-retention');
     if(item.expiresAt){
-      const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':pageLocale()==='es'?'es':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-      const keep=el('button',zh?'保存至我主动删除':esLabel('Keep until I delete it'));
+      const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':formatLocale(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      const keep=el('button',zh?'保存至我主动删除':uiLabel('Keep until I delete it'));
       keep.type='button';
       keep.onclick=async()=>{
         keep.disabled=true;
@@ -242,12 +247,12 @@ export async function previewReading(main,context,token,item){
           if(tab.get('result')===token)tab.drop('resultUntil');
         }catch(err){keep.disabled=false;note(line,err.message,'bad');}
       };
-      line.replaceChildren((zh?'预览截止时间 ':esLabel('Preview expires '))+expires+' ',keep);
+      line.replaceChildren((zh?'预览截止时间 ':uiLabel('Preview expires '))+expires+' ',keep);
     }
     text.append(line);
   }else if(item.expiresAt){
-    const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':pageLocale()==='es'?'es':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    text.append(el('small',(zh?'预览截止时间 ':esLabel('Preview expires '))+expires,'preview-expiry'));
+    const expires=new Date(item.expiresAt).toLocaleString(zh?'zh-CN':formatLocale(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    text.append(el('small',(zh?'预览截止时间 ':uiLabel('Preview expires '))+expires,'preview-expiry'));
   }
   renderPreviewBody(body,result,zh);
   text.append(body);
@@ -268,7 +273,7 @@ export async function previewReading(main,context,token,item){
     function update(){
       explain.hidden=!needsConsent();
       button.textContent=item.needsCompletion===false
-        ? (pageLocale()==='zh'?'查看完整解读':esLabel('View full reading'))
+        ? (pageLocale()==='zh'?'查看完整解读':uiLabel('View full reading'))
         : explain.hidden?translate('Finish reading'):translate('Agree & finish');
     }
     update();
@@ -309,27 +314,27 @@ export async function previewReading(main,context,token,item){
 
 function previousFull(item,context){
   const {url,state}=context;
-  const data=item.result,zh=pageLocale()==='zh'||pageLocale()!=='es'&&isChinese(data.summary);
+  const data=item.result,zh=pageLocale()==='zh'||pageLocale()==='en'&&isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
   const card=el('article',null,'previous-full deep-reading');
   card.id='previous-reading';
   if(zh)card.lang='zh';
-  const open=link(url('result'),t('打开报告',esLabel('Open report')));
+  const open=link(url('result'),t('打开报告',uiLabel('Open report')));
   open.onclick=()=>rememberReading(item);
   const bar=el('div',null,'source-top');
-  bar.append(el('span',item.savedId?t('已存入私人日记',esLabel('Saved in your journal')):t('临时解读 · 保留 24 小时',esLabel('Temporary reading · 24 hours')),'source-label'),open);
+  bar.append(el('span',item.savedId?t('已存入私人日记',uiLabel('Saved in your journal')):t('临时解读 · 保留 24 小时',uiLabel('Temporary reading · 24 hours')),'source-label'),open);
   card.append(bar,originalCard(item,{zh,heading:true,url}));
   const more=el('details');
-  more.append(el('summary',t('完整解读',esLabel('Full interpretation'))));
+  more.append(el('summary',t('完整解读',uiLabel('Full interpretation'))));
   if([2,3].includes(data.version)){
     const body=reportBody(data,null,url);
     card.append(body.querySelector('.report-summary'));
     more.append(body);
   }else{
-    card.append(el('h2',t('这个梦可能意味着什么',esLabel('What your dream may mean'))));
+    card.append(el('h2',t('这个梦可能意味着什么',uiLabel('What your dream may mean'))));
     readingParagraphs(card,data.summary,true);
-    for(const [key,title] of [['symbols',t('关键意象',esLabel('Key symbols'))],['scenes',t('逐幕解读',esLabel('Scenes and possible meanings'))],
-      ['emotion',t('梦中的感受',esLabel('How it felt'))],['questions',t('留给自己的问题',esLabel('A reflection for daily life'))]]){
+    for(const [key,title] of [['symbols',t('关键意象',uiLabel('Key symbols'))],['scenes',t('逐幕解读',uiLabel('Scenes and possible meanings'))],
+      ['emotion',t('梦中的感受',uiLabel('How it felt'))],['questions',t('留给自己的问题',uiLabel('A reflection for daily life'))]]){
       if(data[key])more.append(el('h3',title),el('p',data[key]));
     }
   }
@@ -338,7 +343,7 @@ function previousFull(item,context){
     markSaved(id){
       if(item.savedId===id)return;
       item.savedId=id;
-      bar.firstChild.textContent=t('已存入私人日记',esLabel('Saved in your journal'));
+      bar.firstChild.textContent=t('已存入私人日记',uiLabel('Saved in your journal'));
       card.querySelector('.dream-source')?.replaceWith(originalCard(item,{zh,heading:true,url}));
       void sharing?.refresh();
     }
@@ -385,7 +390,7 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
   container.append(report);
   if(exhausted){
     report.setAttribute('aria-busy','true');
-    report.setAttribute('aria-label',pageLocale()==='zh'?'正在读取解读':esLabel('Loading your reading'));
+    report.setAttribute('aria-label',pageLocale()==='zh'?'正在读取解读':uiLabel('Loading your reading'));
   }
   try{
     const {items,current,full,incomplete}=await readHistory(state.previewId,async item=>{
@@ -399,13 +404,13 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
       container.append(previousFull(full,context));
       if(!exhausted || locked)info.append(info.textContent?' · ':'',link('#previous-reading',translate('View my last full reading')));
     }
-    if(incomplete)note(container,esLabel('Some readings couldn’t load. Refresh to try again.'),'bad',[link(url('signin'),esLabel('My account'))]);
+    if(incomplete)note(container,uiLabel('Some readings couldn’t load. Refresh to try again.'),'bad',[link(url('signin'),uiLabel('My account'))]);
     if(!locked && exhausted && !incomplete && !current){
       if(!full){
         const empty=el('div',null,'empty-readings');
-        empty.append(el('h2',esLabel('Your previous preview is unavailable')),
-          el('p',esLabel('Older temporary previews expired after 24 hours. Subscribing can’t restore an expired or deleted dream.')),
-          link(url('journal'),esLabel('Check your saved dreams')));
+        empty.append(el('h2',uiLabel('Your previous preview is unavailable')),
+          el('p',uiLabel('Older temporary previews expired after 24 hours. Subscribing can’t restore an expired or deleted dream.')),
+          link(url('journal'),uiLabel('Check your saved dreams')));
         report.append(empty);
       }else if(state.services.stripe){
         const offer=readingOffer(context,null);
@@ -418,7 +423,7 @@ export async function showPreviousReadings(container,context,info,exhausted=fals
     if(!container.childElementCount)container.remove();
   }catch{
     report.setAttribute('aria-busy','false');
-    note(container,esLabel('We couldn’t load all your readings. Refresh to try again.'),'bad',[link(url('signin'),esLabel('My account'))]);
+    note(container,uiLabel('We couldn’t load all your readings. Refresh to try again.'),'bad',[link(url('signin'),uiLabel('My account'))]);
   }
 }
 
@@ -428,7 +433,7 @@ export async function returnToReading(form,context){
   const info=hero.querySelector('.notice');
   hero.classList.add('returning-reader');
   hero.querySelector('.subtitle').hidden=true;
-  hero.querySelector('.center h1').textContent=translate(state.previewPending?esLabel('Preparing your preview'):esLabel('Your dream readings'));
+  hero.querySelector('.center h1').textContent=translate(state.previewPending?uiLabel('Preparing your preview'):uiLabel('Your dream readings'));
   const container=el('section',null,'read return-reading');
   container.id='interpret';
   form.replaceWith(container);

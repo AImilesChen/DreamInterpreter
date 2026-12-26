@@ -1,5 +1,5 @@
 import copy from './spanish-copy.js';
-import {pageLocale} from './locale.js';
+
 
 // Short labels need product context. Only pass interface copy, never reading or journal text.
 const labels={
@@ -121,4 +121,3 @@ export function spanishText(text){
   const result=Object.hasOwn(labels,key)?labels[key]:Object.hasOwn(copy,key)?copy[key]:null;
   return result?text.replace(text.trim(),()=>result):text;
 }
-export const esLabel=text=>pageLocale()==='es'?spanishText(text):text;

@@ -1,9 +1,10 @@
+import {prefixedLocales,localeCodes} from '../public/frontend/locale.js';
 import {ApiError, assert} from './policy.mjs';
 
 const visitorCookie = 'dream_visitor';
 const sessionCookie = 'dream_session';
 const googleCookie = '__Host-dream_google';
-const requestLocale=request=>['es','zh'].find(lang=>lang===request.headers.get('X-Dream-Locale'))||'en';
+const requestLocale=request=>prefixedLocales.find(lang=>lang===request.headers.get('X-Dream-Locale'))||'en';
 const googleLocaleCookie = '__Host-dream_google_locale';
 const methods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
 function cookieValue(headers, name) {
@@ -164,8 +165,9 @@ export function makeHandler({service, billing, origin, secure = false, local = f
             if(cookieValue(request.headers,googleLocaleCookie))response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'',0,true));
           }
           const route=cookieValue(request.headers,googleLocaleCookie);
-          const prefix=/^((?:zh|es))(?:-interpret)?$/.test(route)?'/'+route.slice(0,2):'';
-          const editor=['es-interpret','zh-interpret','en-interpret'].includes(route) && ['success','cancelled'].includes(outcome);
+          const code=route?.replace(/-interpret$/,'');
+          const prefix=prefixedLocales.includes(code)?'/'+code:'';
+          const editor=localeCodes.some(code=>route===code+'-interpret') && ['success','cancelled'].includes(outcome);
           const destination=editor ? (prefix||'/')+(outcome==='success'?'#resume-reading':'#interpret')
             : prefix+'/account?google='+outcome;
           response.headers.set('Location',destination);

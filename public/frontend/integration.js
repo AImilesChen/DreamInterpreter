@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {translate} from './zh.js';
 import {all, element, note, select} from './dom.js';
 import {basePath,translatedPath,pageLocale} from './locale.js';
@@ -90,8 +90,8 @@ export async function setupIntegration(context) {
     }
     if (id === 'requested') {
       if (!tab.get('refundReceipt')) return go('refund', {}, true);
-      main.querySelector('h1').textContent = esLabel('Your test refund request was recorded.');
-      main.querySelector('p').textContent = esLabel('Refund review remains pending.');
+      main.querySelector('h1').textContent = uiLabel('Your test refund request was recorded.');
+      main.querySelector('p').textContent = uiLabel('Refund review remains pending.');
     }
     if (id === 'refunded') return go('billing', {}, true);
     if (basePath(location.pathname) === '/contact') wireContact(integrated);
@@ -122,14 +122,14 @@ function wireContact({id,go,state}) {
   const main = select('main');
   if (id === 'received') {
     if (!tab.get('supportReceipt')) return go('contact', {}, true);
-    if (!live) main.querySelector('p').textContent = esLabel('Your test request was stored in the ') + queue + '.';
+    if (!live) main.querySelector('p').textContent = uiLabel('Your test request was stored in the ') + queue + '.';
     return;
   }
   const form = main.querySelector('form');
   form.querySelector('input[type=email]').value = '';
   if (!live) form.querySelector('button').textContent = translate('Send test message');
   const deletion = id === 'contact-privacy' && tab.get('privacyRequest') === 'delete';
-  form.querySelector('textarea').value = deletion ? (pageLocale()==='zh'?'请处理我的账号删除申请。':esLabel('Please review my request to delete my account.')) : '';
+  form.querySelector('textarea').value = deletion ? (pageLocale()==='zh'?'请处理我的账号删除申请。':uiLabel('Please review my request to delete my account.')) : '';
   if (deletion) tab.drop('privacyRequest');
   if (state.account) {
     const email = form.querySelector('input[type=email]');
@@ -138,7 +138,7 @@ function wireContact({id,go,state}) {
   }
   const notes = main.querySelectorAll('.note');
   const updates = notes[notes.length - 1];
-  if (updates && !live) updates.textContent = esLabel('Use fictional details. Submissions are saved to the ') + queue + '.';
+  if (updates && !live) updates.textContent = uiLabel('Use fictional details. Submissions are saved to the ') + queue + '.';
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('button');
@@ -163,23 +163,23 @@ function wirePreferences({id,go,state}) {
     const choice = getAnalyticsChoice();
     if (!['allow','reject'].includes(choice)) return go('cookies', {}, true);
     select('main p').textContent = zh ? (choice==='allow' ? (state.mode==='production'?'已允许公开文章的访问统计。你可以随时更改选择。':'已允许统计。本地预览不会运行统计工具。'):'可选统计已关闭。你可以随时更改选择。') : choice === 'allow'
-      ? state.mode==='production' ? esLabel('Analytics are allowed on public articles. You can change your choice at any time.') : esLabel('Analytics allowed. No analytics run in this preview.')
-      : esLabel('Optional analytics are off. You can change this choice at any time.');
+      ? state.mode==='production' ? uiLabel('Analytics are allowed on public articles. You can change your choice at any time.') : uiLabel('Analytics allowed. No analytics run in this preview.')
+      : uiLabel('Optional analytics are off. You can change this choice at any time.');
     return;
   }
   if (id !== 'cookies') return;
   const choice=getAnalyticsChoice();
   select('main').querySelectorAll('[data-target=cookie-confirm]').forEach((option, i) => {
     const value = i === 0 ? 'allow' : 'reject';
-    if (choice === value) option.textContent += zh?' · 当前选择':pageLocale()==='es'?' · Actual':' · current';
+    if (choice === value) option.textContent += zh?' · 当前选择':pageLocale()==='de'?' · Ausgewählt':pageLocale()==='es'?' · Actual':' · current';
     if (navigator.globalPrivacyControl && value==='allow') {
       option.hidden=true;
-      select('main p').append(zh?' 浏览器已开启全局隐私控制，访问统计将保持关闭。':esLabel(' Your browser’s Global Privacy Control keeps analytics off.'));
+      select('main p').append(zh?' 浏览器已开启全局隐私控制，访问统计将保持关闭。':uiLabel(' Your browser’s Global Privacy Control keeps analytics off.'));
       return;
     }
     option.addEventListener('click', event => {
       event.preventDefault();
-      if(!saveAnalyticsChoice(value))return note(select('main'),zh?'当前浏览器无法保存选择。访问统计将保持关闭。':esLabel('This browser could not save your choice. Analytics remain off.'),'bad');
+      if(!saveAnalyticsChoice(value))return note(select('main'),zh?'当前浏览器无法保存选择。访问统计将保持关闭。':uiLabel('This browser could not save your choice. Analytics remain off.'),'bad');
       go('cookie-confirm');
     });
   });

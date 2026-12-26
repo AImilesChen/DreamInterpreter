@@ -1,4 +1,4 @@
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {pageLocale} from './locale.js';
 import {element as el} from './dom.js';
 import {countryLabels} from './globe-labels.js';
@@ -30,6 +30,12 @@ export async function globe({select,preview,fallback}){
   const home=()=>Math.log2(Math.min(container.clientWidth,container.clientHeight)*.95*Math.PI/512);
   const center=[26,25];
   const map=new lib.Map({container,center,zoom:home(),minZoom:-.2,maxZoom:4.8,
+    ...(pageLocale()==='de' && {locale:{
+      'Map.Title':'Traumkarte','Marker.Title':'Traum','Popup.Close':'Schließen',
+      'CooperativeGesturesHandler.WindowsHelpText':'Mit Strg und dem Mausrad zoomen',
+      'CooperativeGesturesHandler.MacHelpText':'Mit ⌘ und dem Mausrad zoomen',
+      'CooperativeGesturesHandler.MobileHelpText':'Mit zwei Fingern verschieben',
+    }}),
     ...(pageLocale()==='es' && {locale:{
       'Map.Title':'Mapa de sueños','Marker.Title':'Sueño','Popup.Close':'Cerrar',
       'CooperativeGesturesHandler.WindowsHelpText':'Usa Ctrl y la rueda del ratón para cambiar el zoom',
@@ -108,8 +114,8 @@ export async function globe({select,preview,fallback}){
   function label(){
     const play=paused||inspecting();
     spin.classList.toggle('play',play);
-    spin.textContent=zh?(play?'旋转地球':'暂停'):play?esLabel('Rotate globe'):esLabel('Pause');
-    spin.title=zh?(inspecting()?'返回全球视图并旋转':play?'开始旋转':'暂停旋转'):inspecting()?esLabel('Return to global view and rotate'):play?esLabel('Start rotation'):esLabel('Pause rotation');
+    spin.textContent=zh?(play?'旋转地球':'暂停'):play?uiLabel('Rotate globe'):uiLabel('Pause');
+    spin.title=zh?(inspecting()?'返回全球视图并旋转':play?'开始旋转':'暂停旋转'):inspecting()?uiLabel('Return to global view and rotate'):play?uiLabel('Start rotation'):uiLabel('Pause rotation');
     spin.setAttribute('aria-label',spin.title);
     spin.hidden=!!active||dead;
   }
@@ -130,7 +136,7 @@ export async function globe({select,preview,fallback}){
   byId('plus').onclick=()=>zoomBy(.75);
   byId('minus').onclick=()=>zoomBy(-.75);
   byId('reset').onclick=()=>select('');
-  const names=new Intl.DisplayNames([zh?'zh-Hans':pageLocale()==='es'?'es':'en'],{type:'region'});
+  const names=new Intl.DisplayNames([zh?'zh-Hans':pageLocale()],{type:'region'});
   const labels=countryLabels(marks,map,lib,centres,names);
   function countryAt(point){
     const code=labels.at(point)||map.queryRenderedFeatures(point,{layers:['land']})[0]?.properties.code;
@@ -184,8 +190,8 @@ export async function globe({select,preview,fallback}){
       }
       b.group=g;
       const recent=g.recentCount>0;
-      const title=pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+g.count+' sueños cercanos':(g.count>1?g.count+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
-        (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?esLabel('Zoom in to see ')+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?esLabel('Preview recently shared dream'):esLabel('Preview dream')))+' · '+names.of(key);
+      const title=pageLocale()==='de'?(multiple?'Zum Anzeigen von '+g.count+' Träumen in der Nähe vergrößern':(g.count>1?g.count+' Träume':'Traumvorschau')+' · '+names.of(key)):pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+g.count+' sueños cercanos':(g.count>1?g.count+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
+        (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?uiLabel('Zoom in to see ')+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?uiLabel('Preview recently shared dream'):uiLabel('Preview dream')))+' · '+names.of(key);
       if(b.title!==title||b.dataset.active!==String(g.codes.includes(active||selected))){
         b.title=title;b.setAttribute('aria-label',title);
         b.dataset.active=String(g.codes.includes(active||selected));

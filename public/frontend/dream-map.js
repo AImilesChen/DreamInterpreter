@@ -1,5 +1,6 @@
+import {deName} from './german-symbols.js';
 import {esName} from './spanish-symbols.js';
-import {esLabel} from './es.js';
+import {uiLabel} from './ui-label.js';
 import {symbolNames} from './chinese-symbols.js';
 import {api,resource,tab} from './integration-api.js';
 import {element as el,link,formatDate} from './dom.js';
@@ -10,7 +11,7 @@ import {translate} from './zh.js';
 
 const get=id=>document.getElementById('dm-'+id);
 const locale=pageLocale();
-const names=new Intl.DisplayNames([locale==='zh'?'zh-Hans':pageLocale()==='es'?'es':'en'],{type:'region'});
+const names=new Intl.DisplayNames([locale==='zh'?'zh-Hans':pageLocale()],{type:'region'});
 const englishNames=new Intl.DisplayNames(['en'],{type:'region'});
 const name=c=>names.of(c);
 const sorted=[...countries].sort((a,b)=>name(a).localeCompare(name(b)));
@@ -48,10 +49,10 @@ function updateDirectory(){
   const codes=expanded?sorted:[...new Set([...available,...featured])].slice(0,featured.length);
   if(country&&!codes.includes(country))codes[codes.length-1]=country;
   get('directory-note').textContent=translate(available.length
-    ?esLabel('Counts show public dreams. Choose a place to read its latest stories.')
-    :esLabel('Choose a place to see its location on the globe and any public dreams shared there.'));
+    ?uiLabel('Counts show public dreams. Choose a place to read its latest stories.')
+    :uiLabel('Choose a place to see its location on the globe and any public dreams shared there.'));
   expand.hidden=false;
-  expand.textContent=expanded?translate('Show fewer ↑'):locale==='zh'?'查看全部 '+sorted.length+' 个地区 ↓':esLabel('View all ')+sorted.length+' ↓';
+  expand.textContent=expanded?translate('Show fewer ↑'):locale==='zh'?'查看全部 '+sorted.length+' 个地区 ↓':uiLabel('View all ')+sorted.length+' ↓';
   expand.setAttribute('aria-expanded',String(expanded));
   const focused=directory.contains(document.activeElement)?document.activeElement.dataset.country:null;
   directory.replaceChildren(...codes.map(c=>{
@@ -94,7 +95,7 @@ function search(){
     if(row)b.append(el('span',String(row.count)));
     return b;
   }));
-  if(!hits.length)results.append(el('p',locale==='zh'?'没有找到这个国家或地区。':esLabel('No countries found.')));
+  if(!hits.length)results.append(el('p',locale==='zh'?'没有找到这个国家或地区。':uiLabel('No countries found.')));
   results.hidden=false;
 }
 input.onfocus=input.oninput=input.onclick=search;
@@ -161,7 +162,7 @@ function dreamCard(item){
 }
 function picks(){return get('picks').content.cloneNode(true);}
 function unavailable(){
-  panel.replaceChildren(el('p',translate("We couldn't load shared dreams right now.")),button(esLabel('Try again'),()=>load()),picks());
+  panel.replaceChildren(el('p',translate("We couldn't load shared dreams right now.")),button(uiLabel('Try again'),()=>load()),picks());
 }
 function invitation(){
   const invite=el('div',null,'dm-empty');
@@ -186,7 +187,7 @@ function addTopics(fragment,r){
     const symbols=el('small',translate('Common symbols · '));
     r.symbols.forEach(({label,n},i)=>{
       if(i)symbols.append(' · ');
-      symbols.append(link('/dream-dictionary/'+label,(locale==='es'?esName(label):locale==='zh'?symbolNames[label]||symbolName(label):symbolName(label))+' ('+n+')'));
+      symbols.append(link('/dream-dictionary/'+label,(locale==='de'?deName(label):locale==='es'?esName(label):locale==='zh'?symbolNames[label]||symbolName(label):symbolName(label))+' ('+n+')'));
     });
     fragment.append(symbols);
   }
@@ -202,9 +203,9 @@ async function feed(fragment,seq,restore,scroll,start=0){
       for(const item of r.items)fragment.append(dreamCard(item));
       more=r.more&&r.items.length>0;next+=r.items.length;
     }while(more&&next<restore);
-    if(!next)fragment.append(el('p',translate('These dreams are no longer available.')),button(esLabel('Refresh'),()=>load()));
+    if(!next)fragment.append(el('p',translate('These dreams are no longer available.')),button(uiLabel('Refresh'),()=>load()));
     if(more){
-      const b=button(esLabel('Load more dreams ↓'),()=>{
+      const b=button(uiLabel('Load more dreams ↓'),()=>{
         b.disabled=true;b.textContent=translate('Loading…');
         feed(document.createDocumentFragment(),++version,0,panel.scrollTop,next);
       });
@@ -213,7 +214,7 @@ async function feed(fragment,seq,restore,scroll,start=0){
     offset=next;
   }catch{
     if(seq!==version)return;
-    fragment.append(el('p',translate('Could not load more dreams.')),button(esLabel('Try again'),()=>load()));
+    fragment.append(el('p',translate('Could not load more dreams.')),button(uiLabel('Try again'),()=>load()));
   }
   if(start){
     const first=fragment.firstElementChild;
@@ -231,8 +232,8 @@ function render(restore=0,scroll=0,refresh=false){
   const fragment=document.createDocumentFragment();
   if(!data)return;
   const here=data.countries.find(r=>r.country===country);
-  if(country||nearby)fragment.append(button(esLabel('← Back to global view'),()=>select('')));
-  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count+(locale==='zh'?' 个梦境':locale==='es'?(here.count===1?' sueño':' sueños'):here.count===1?' dream':' dreams'):'')));
+  if(country||nearby)fragment.append(button(uiLabel('← Back to global view'),()=>select('')));
+  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count+(locale==='zh'?' 个梦境':locale==='de'?(here.count===1?' Traum':' Träume'):locale==='es'?(here.count===1?' sueño':' sueños'):here.count===1?' dream':' dreams'):'')));
   if(country?!here:!data.total){
     fragment.append(invitation(),picks());
   }else if(nearby){

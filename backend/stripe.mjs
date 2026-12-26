@@ -1,3 +1,4 @@
+import {prefixedLocales} from '../public/frontend/locale.js';
 import Stripe from 'stripe';
 import {ApiError,assert,plans,annualTrialDays,trialAgreement,day} from './policy.mjs';
 
@@ -124,7 +125,7 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
     async portal(customer,locale) {
       assert(portal && customer,503,'portal_unavailable','Billing management is unavailable.');
       const session=await stripe.billingPortal.sessions.create({customer,configuration:portal,
-        ...(['es','zh'].includes(locale)?{locale}:{}),return_url:origin+(['es','zh'].includes(locale)?'/'+locale:'')+'/account?view=billing'});
+        ...(prefixedLocales.includes(locale)?{locale}:{}),return_url:origin+(prefixedLocales.includes(locale)?'/'+locale:'')+'/account?view=billing'});
       return {url:validateUrl(session.url,'billing.stripe.com')};
     },
     async pendingCheckout(id,orderId,close=false) {
