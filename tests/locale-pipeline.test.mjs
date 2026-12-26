@@ -7,6 +7,29 @@ import {entries} from '../backend/dictionary.mjs';
 import {load} from 'cheerio';
 import {localizedPage} from '../lib/chinese-site.mjs';
 import {translate} from '../public/frontend/zh.js';
+import {locales,localeCodes,localePath} from '../public/frontend/locale.js';
+
+test('The language picker pairs each locale with a distinct decorative flag and keeps its route',()=>{
+  const header='<header><a class="brand" href="/">Dream Interpreter</a><details id="menu"></details></header>';
+  for(const locale of localeCodes){
+    const $=load(localizedPage(header,{locale,path:'/dream-art',query:{tab:'mine'}}));
+    const picker=$('.language-picker');
+    const icons=new Set();
+    assert.equal(picker.attr('name'),$('#menu').attr('name'));
+    assert.equal(picker.find('summary').text(),locales[locale].short);
+    assert.equal(picker.find('a[aria-current]').attr('lang'),locales[locale].lang);
+    for(const code of localeCodes){
+      const link=picker.find(`a[lang="${locales[code].lang}"]`);
+      const icon=link.find('svg.language-flag[aria-hidden=true]');
+      assert.equal(icon.length,1,code);
+      assert.equal(link.text(),locales[code].name);
+      assert.equal(link.attr('href'),localePath('/dream-art',code)+'?tab=mine');
+      if(code===locale)assert.equal(icon.html(),picker.find('summary svg').html());
+      icons.add(icon.html());
+    }
+    assert.equal(icons.size,localeCodes.length);
+  }
+});
 
 test('Dictionary batches skip reviewed articles and have portable source fingerprints',()=>{
   const {sources,jobs}=catalog();

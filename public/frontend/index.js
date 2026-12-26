@@ -27,6 +27,17 @@ async function initialize() {
   });
   const language = select('.language-picker');
   if(language){
+    const dismissOutside=event=>{
+      if(language.open && !language.contains(event.target))language.open=false;
+    };
+    document.addEventListener('click',dismissOutside,true);
+    document.addEventListener('focusin',dismissOutside);
+    language.addEventListener('keydown',event=>{
+      if(event.key==='Escape' && language.open){
+        language.open=false;
+        language.querySelector('summary').focus();
+      }
+    });
     const choices=[...language.querySelectorAll('a[lang]')];
     try {
       const preferred=localStorage.getItem('dreaminterpretation.locale');
