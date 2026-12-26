@@ -2,7 +2,7 @@
 import {monthlyImageAllowance} from '../backend/policy.mjs';
 
 const privacy = [
-  ['Who handles your information', 'mileschen, an individual based in mainland China, operates dreaminterpretation.online for adults in Europe and the United States. Use the Contact form and select Privacy request to reach the operator.'],
+  ['Who handles your information', 'mileschen, an individual based in mainland China, operates dreaminterpretation.online for adults aged 18 and over in Brazil, Europe and the United States. Use the privacy option in the Contact form to reach the operator.'],
   ['Your dream notes', 'The dream box and dictionary search run in your browser. This release does not send your dream to our server or an AI service. The sample reading is a fixed example. Clear the box or close the tab to remove your notes. Avoid identifying or sensitive details.'],
   ['Contact requests', 'When you submit the contact form we store the category, email address, message, time and a visitor identifier to handle your request. Do not include private dreams, medical information, payment details or passwords.'],
   ['Hosting and access', 'Cloudflare delivers the site and hosts the support database. It processes connection information such as IP addresses to deliver and protect the service. Data can be processed outside your country, including in the United States. The operator in mainland China can review support requests.'],
@@ -12,7 +12,7 @@ const privacy = [
   ['Purpose and updates', 'We use the information you provide to respond to you and protect the site against abuse. Where applicable, we rely on our legitimate interests in providing support and securing the service, or a legal obligation to respond. We will update this notice before adding new data uses.'],
 ];
 const terms = [
-  ['Who can use this site', 'This service is operated by mileschen, an individual based in mainland China. It is intended for adults aged 18 or older in Europe and the United States.'],
+  ['Who can use this site', 'This service is operated by mileschen, an individual based in mainland China. It is intended for people aged 18 and over in Brazil, Europe and the United States.'],
   ['Dream meanings', 'Dictionary entries, guides and examples offer ideas for personal reflection. They cannot diagnose a condition or predict the future. Consider what a symbol means in your own life.'],
   ['Your content', 'You keep your rights to your writing. Dream notes are processed in the browser. Send only information you are entitled to share through Contact. We use those messages to handle requests.'],
   ['Availability', 'The dictionary, guides, symbol matching and example reading are free. Personal AI readings, accounts and paid subscriptions are not open in this release. You cannot be charged here.'],
@@ -21,7 +21,7 @@ const terms = [
   ['Questions and changes', 'Contact the operator using the Contact form. Material changes to these terms will be published here with an updated effective date. Your mandatory local consumer rights remain in effect.'],
 ];
 function policyPage($,sections) {
-  $('main .note').removeClass('bad').text('Effective December 15, 2026');
+  $('main .note').removeClass('bad').text('Effective December 26, 2026');
   const aside=$('.reader aside').empty(), article=$('.reader article').empty();
   sections.forEach(([heading,text],i)=>{
     aside.append($('<a>').attr('href','#s'+i).text(heading));
@@ -40,7 +40,7 @@ export function preparePublicScreen($,id,routes,settings) {
   if (id==='privacy'||id==='terms') {
     const sections=[...(id==='privacy'?privacy:terms)];
     if (ai && id==='privacy') {
-      sections[1]=['Your dream and AI processing','Your first reading requires no sign-in. When you submit a dream with your consent, our server sends your dream to DeepSeek in China for an AI reading. Completing an AI preview sends the original text and opening to DeepSeek again. This may involve a transfer outside your country, where data protections can differ. Leave out names, contact details, health information and other sensitive data. The example and dictionary work without sending your dream to DeepSeek.'];
+      sections[1]=['Your dream and AI processing','Your first reading requires no sign-in. When you submit a dream with your consent, our server sends your dream to DeepSeek in China for an AI reading. Unlocking an existing full reading does not resend your dream. If an older preview only has an opening, completing it with your consent sends the original dream and opening to DeepSeek again. This may involve a transfer outside your country, where data protections can differ. Leave out names, contact details, health information and other sensitive data. The example and dictionary work without sending your dream to DeepSeek.'];
       sections[4]=['Storage and retention','Cloudflare hosts our database. A visitor cookie lasts up to 90 days to check access and limit free readings. Unsaved dreams and readings are available for 24 hours in the same tab or in your linked account. Deleting them clears the content but keeps a usage record for allowance checks. A daily job clears expired dream text and readings from the active database within another 24 hours. It removes anonymous request records, including token counts, after 90 days, keyed rate counters after a day and support messages after 30 days. Provider logs and backups follow separate schedules.'];
       sections.push(['Age and AI consent','AI readings are for adults aged 18 or older. When you submit a dream for an AI reading or preview, you agree to send it to DeepSeek in China for interpretation. Typing a draft or browsing the dictionary does not send it to DeepSeek. Guests can withdraw consent in the dream editor for the current tab. When signed in, we remember your choice for your account in this browser, even after sign-out. To withdraw it for future requests, open Account → Privacy & AI consent and select Withdraw AI consent. Contact us to request deletion. DeepSeek may retain inputs and outputs under its own terms.']);
     }
@@ -77,9 +77,10 @@ export function preparePublicScreen($,id,routes,settings) {
     if(art && id==='privacy'){
       sections.push(['Public artwork and dreams','Sharing is off by default. We publish the title and only the details and images you select. Dream Map requires a country or region you choose. Each country has a single display point. We do not request GPS coordinates. Private reflections are never included. These can include your dream text, interpretation, symbols, themes and country or region. Your account name and email are not displayed. We use automatic rules and human review to handle submissions and reports. Likes and reports are linked to your account internally. Two independent reports hide a post pending review. You can withdraw from either destination. Both use the same public detail page. Stopping all sharing removes that page, likes and reports. We keep the first map publication date and moderation holds with the journal entry to prevent abuse. The private original stays in your journal.']);
     }
+    // Append the regional notices so existing links (including #s1 and #s4) remain stable.
+    if(id==='privacy') sections.push(['Privacy rights in Brazil','Under Brazil’s LGPD, you can ask whether we process your data, request access or correction, and ask who receives it and about international transfers. Where applicable, you can request portability, anonymization, blocking or deletion, object to processing, withdraw consent or request a review of a solely automated decision affecting you. Some records must be kept by law. Use Contact or email support@dreaminterpretation.online. If we do not resolve your request, you can petition Brazil’s data protection authority (ANPD). Keep a copy of your request.']);
+    if(checkout && id==='terms') sections.push(['Right of withdrawal in Brazil','If Article 49 of Brazil’s Consumer Protection Code applies to your online subscription, you can withdraw within seven days of signing the contract or receiving the service, as applicable, and receive a full refund of amounts paid. Use Contact or email support@dreaminterpretation.online to say you wish to withdraw. Include the order reference if available, never your card details. This right is separate from the free trial and from turning off automatic renewal.']);
     policyPage($,sections);
-    if(ai && id==='privacy')$('main .note').text('Effective December 21, 2026');
-    if(checkout && id==='terms')$('main .note').text('Effective December 20, 2026');
     if (checkout && id==='privacy') $('.reader article').append('<p><a href="https://stripe.com/privacy" rel="noreferrer">Stripe Privacy Policy</a></p>');
     if (art && id==='privacy') $('.reader article').append('<p><a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" rel="noreferrer">Cloudflare Workers AI data use</a> · <a href="https://fal.ai/privacy" rel="noreferrer">fal Privacy Policy</a></p>');
     if (ai && id==='privacy') $('.reader article').append('<p><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek Privacy Policy</a></p>');

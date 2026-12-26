@@ -1,3 +1,4 @@
+import {preparePublicScreen} from '../scripts/public-screens.mjs';
 import ptLabels from '../public/frontend/portuguese-copy.js';
 import deLabels from '../public/frontend/german-copy.js';
 import test from 'node:test';
@@ -145,4 +146,43 @@ test('Portuguese previews protect the second half of the reading',()=>{
   const locked=lockedReading(parseReading(JSON.stringify(report),dream,[]));
   assert.ok(locked.previewBlocks.length);
   assert.ok(!JSON.stringify(locked).includes(report.takeaway));
+});
+
+test('Brazilian Portuguese dictionary preserves context, negation and animal names',()=>{
+  assert.match(articles.bathroom.details[2][0],/nenhuma toalha/i);
+  assert.match(articles.letter.details[2][0],/sem assinatura/i);
+  assert.match(articles.whale.scenes[4][0],/filhote/i);
+  assert.match(articles.fork.faq[0][0],/bifurcação/);
+  for(const [slug,expected,unexpected] of [
+    ['nails',/unha/i,/\b(?:pregos?|chips?|engomamento)\b/i],
+    ['pufferfish',/baiacu/i,/peixe-(?:puf|pulmão|bolso|buçu)/i],
+    ['raccoon',/guaxinim/i,/raposa|coiote|raquopan/i],
+    ['grasshopper',/gafanhoto/i,/cigarra|lagarta/i],
+    ['palm-tree',/palmeira/i,/palmas? das? mãos?/i],
+    ['firefly',/vaga-lume/i,/libélula/i],
+    ['hummingbird',/beija-flor/i,/borboleta/i],
+  ]){
+    const text=JSON.stringify(articles[slug]);
+    assert.match(text,expected,slug);
+    assert.doesNotMatch(text,unexpected,slug);
+  }
+});
+
+test('Brazilian notices are translated with navigable headings on the production policy pages',()=>{
+  const settings={DREAM_AI_ENABLED:'1',DREAM_GOOGLE_ENABLED:'1',DREAM_CHECKOUT_ENABLED:'1',DREAM_ART_ENABLED:'1'};
+  for(const [id,path,notice] of [['privacy','/privacy-policy',/ANPD/],['terms','/terms',/49/]]){
+    const $=load(design.screens[id].html);
+    preparePublicScreen($,id,{[id]:{path}},settings);
+    for(const locale of ['en','zh','es','de','ja','fr','pt']){
+      const page=locale==='en'?$:load(localizedPage($.html(),{path,locale,query:{}}));
+      const article=page('.reader article');
+      const label=locale+path;
+      assert.match(article.text(),notice,label);
+      assert.equal(article.find('a[href="mailto:support@dreaminterpretation.online"]').length,1,label);
+      const last=article.find('h2').last();
+      assert.equal(page('.reader aside a').last().text(),last.text(),label);
+      assert.equal(page('.reader aside a').last().attr('href').split('#').at(-1),last.attr('id'),label);
+      if(locale!=='en')assert.doesNotMatch(article.text(),/Privacy rights in Brazil|Right of withdrawal in Brazil|Unlocking an existing full reading|Under Brazil|If Article 49/,label);
+    }
+  }
 });
