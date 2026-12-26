@@ -20,6 +20,37 @@ import {themePage} from '../lib/dictionary-themes.mjs';
 import {formatLocale} from '../public/frontend/locale.js';
 import {languageOf,japaneseReport} from '../cloudflare/reading-language.mjs';
 import articles from '../content/ja/dictionary.json' with {type:'json'};
+import editorial from '../content/ja/editorial.json' with {type:'json'};
+import extra from '../content/ja/extra.json' with {type:'json'};
+import homeCopy from '../content/ja/home.json' with {type:'json'};
+import artCopy from '../content/ja/art.json' with {type:'json'};
+import themeCopy from '../content/ja/themes.json' with {type:'json'};
+
+test('Japanese translations avoid broken characters and untranslated controls',()=>{
+  function check(value){
+    if(typeof value==='string')assert.doesNotMatch(value,/\uFFFD|プリムpt|Being chased|\bBilling\b/);
+    else if(value && typeof value==='object')Object.values(value).forEach(check);
+  }
+  check([jaLabels,editorial,extra,homeCopy,artCopy,themeCopy,articles]);
+  assert.equal(translate('Being chased','ja'),'追いかけられる夢');
+  assert.match(editorial['Do I need to write an image prompt?'],/画像生成用のプロンプト/);
+});
+
+test('Japanese copy distinguishes refund requests, renewals, journal entries and usage',()=>{
+  assert.match(jaLabels['Ask support to review your latest paid membership. This does not stop automatic renewal.'],/自動更新は停止されません/);
+  assert.match(jaLabels['Manage your existing membership from Billing.'],/お支払い/);
+  assert.match(jaLabels['Private to your account. Writing here is free and does not send your dream to AI.'],/無料.*AIに送信されることはありません/);
+  assert.match(jaLabels['A new interpretation uses one available interpretation when it is ready.'],/完成.*1回減ります/);
+});
+
+test('Japanese dictionary keeps ambiguous words in context and identifies the right animal',()=>{
+  assert.match(articles.train.details[1][0],/車両/);
+  assert.match(articles['wedding-dress'].details[1][0],/ドレスの長い裾/);
+  assert.match(articles.whale.faq[1][0],/白いクジラ/);
+  assert.match(articles.walrus.faq[1][0],/セイウチ/);
+  assert.match(articles.bee.scenes[1][0],/ミツバチの羽音/);
+  assert.match(articles.dog.details[3][0],/首輪/);
+});
 
 test('Japanese UI covers the shared controls and preserves pricing, consent and privacy',()=>{
   for(const key of Object.keys(deLabels)){
@@ -51,6 +82,8 @@ test('Japanese screens retain functional filters, CTA and report return paramete
   const html=(id,path,query)=>load(localizedPage(design.screens[id].html,{path,locale:'ja',query}));
   const home=html('home','/');
   assert.match(home('h1').first().text(),/AI夢占い/);
+  assert.ok(home('[aria-label*="追いかけられる夢"]').length);
+  assert.equal(home('[aria-label*="Being chased"]').length,0);
   assert.ok(home('a[href^="/ja/dream-dictionary/railway-station"]').length);
   assert.equal(home('.language-picker [aria-current]').attr('lang'),'ja');
   const art=html('art','/dream-art',{tab:'mine',country:'MX'});
