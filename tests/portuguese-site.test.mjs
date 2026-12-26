@@ -154,6 +154,8 @@ test('Brazilian Portuguese dictionary preserves context, negation and animal nam
   assert.match(articles.whale.scenes[4][0],/filhote/i);
   assert.match(articles.fork.faq[0][0],/bifurcação/);
   for(const [slug,expected,unexpected] of [
+    ['bathroom',/pia/i,/quarto|sala de trabalho|banca/i],
+    ['letter',/carta/i,/abriu o livro|entrada no envelope/i],
     ['nails',/unha/i,/\b(?:pregos?|chips?|engomamento)\b/i],
     ['pufferfish',/baiacu/i,/peixe-(?:puf|pulmão|bolso|buçu)/i],
     ['raccoon',/guaxinim/i,/raposa|coiote|raquopan/i],
