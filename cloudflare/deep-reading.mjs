@@ -1,5 +1,6 @@
-import {inGerman,germanReport} from './german.mjs';
-import {inSpanish,spanishReport} from './spanish.mjs';
+import {languageOf,japaneseReport} from './reading-language.mjs';
+import {germanReport} from './german.mjs';
+import {spanishReport} from './spanish.mjs';
 import {sceneGuide,validatedScene} from './art-scene.mjs';
 import {ApiError} from '../backend/policy.mjs';
 import {readingSymbols,readingContext} from './reading-context.mjs';
@@ -14,23 +15,17 @@ const levels = [
 ];
 
 // Locale follows the dream rather than the page or the English reference notes.
-function languageOf(dream){
-  if(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(dream))return 'auto';
-  const han=dream.match(/\p{Script=Han}/gu)?.length||0;
-  const latin=dream.match(/\p{Script=Latin}+/gu)?.length||0;
-  if(han && han>=latin)return 'zh';
-  if(inGerman(dream))return 'de';
-  if(inSpanish(dream))return 'es';
-  if(/\b(?:I|my|me|the|was|dreamed|dreamt|saw|felt|and|of|then|with)\b/i.test(dream) && latin>han)return 'en';
-  return 'auto';
-}
 function lengthTarget(dream,range){
   const lang=languageOf(dream);
   const [zh,en]=range.split(' or ');
+  if(lang==='ja')return zh.replace('Chinese','Japanese');
+  if(lang==='pt')return en.replace('English','Portuguese');
   return lang==='zh'?zh:lang==='de'?en.replace('English','German'):lang==='es'?en.replace('English','Spanish'):lang==='en'?en:range;
 }
 function languageGuide(dream){
   const lang=languageOf(dream);
+  if(lang==='ja')return 'Output language: Japanese. 見出し、本文、問いはすべて自然な日本語で書き、本文には落ち着いた「です・ます」調を使ってください。冒頭は最近の日常で思い当たりそうな気持ちを一つ挙げ、どんな葛藤や願いがありそうかを夢の具体的な場面から読み解きます。原文の行動の順序、色、人物、感情の変化を守り、夢の説明だけで終わらせないでください。「あなた」を繰り返さず、断定や吉凶の予言を避け、別の見方や自分で確かめられる日常の例を添えてください。';
+  if(lang==='pt')return 'Output language: Portuguese. Escreva em português natural, inclusive nos títulos e nas perguntas. Preserve os detalhes e evite previsões.';
   if(lang==='zh')return [
     '请用自然的简体中文写所有内容，包括标题、小标题和问题。除 JSON 键名及内部画面描述 visual.scene 外均用中文。用“你”称呼读者。',
     '第一句先说一个读者最近可能有过的真实感受。第二句说清它在生活中可能意味着什么。第三句只取梦中的一个关键细节说明理由。不要把梦中物件写成现实发生的事。',
@@ -63,8 +58,8 @@ const openingGuide=[
 const openingShape={title:'...',hook:'...',meaning:'...',evidence:'...',symbolHeading:'...',recent:'...'};
 
 function depth(dream){
-  const length=(dream.match(/\p{Script=Han}/gu)||[]).length + 2*(dream.replace(/\p{Script=Han}/gu,' ').match(/\p{L}+/gu)||[]).length;
-  const turns=(dream.match(/然后|但是|突然|最后|接着|却|醒来|回头|\b(?:dann|aber|plötzlich|schließlich|danach|davor|then|but|suddenly|finally|until|afterwards)\b|[。！？.!?]/giu)||[]).length;
+  const length=(dream.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)||[]).length + 2*(dream.replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu,' ').match(/\p{L}+/gu)||[]).length;
+  const turns=(dream.match(/それから|けれど|でも|突然|最後に|目が覚め|然后|但是|突然|最后|接着|却|醒来|回头|\b(?:dann|aber|plötzlich|schließlich|danach|davor|then|but|suddenly|finally|until|afterwards)\b|[。！？.!?]/giu)||[]).length;
   return length>=350 && turns>=7?3:length>=145 && turns>=4?2:length>=48?1:0;
 }
 
@@ -120,6 +115,7 @@ function checkLanguage(dream,report,opening){
     : readingText(opening ? {...report,title:'',summary:'',symbolHeading:'',symbols:'',
         followUps:report.followUps?.map(({answer})=>({answer}))} : report);
   if(lang==='en' && !/\p{Script=Han}/u.test(dream))valid(!/\p{Script=Han}/u.test(text),'language');
+  if(lang==='ja')valid(japaneseReport(text) && (opening||japaneseReport(report.summary)),'language');
   if(lang==='de')valid(germanReport(text),'language');
   if(lang==='es')valid(spanishReport(text),'language');
   if(lang==='zh')valid(/\p{Script=Han}/u.test(opening?text:report.summary),'language');

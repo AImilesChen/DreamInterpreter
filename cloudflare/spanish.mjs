@@ -1,6 +1,7 @@
 // Match the narrative, never the URL. A single "me" occurs in both languages.
 export function inSpanish(value){
   const words=value.toLowerCase().match(/\p{L}+/gu)||[];
+  if(words.some(w=>/^(?:sonhei|sonhava|sonhar|sonho|sonhos|acordei|minha|meu|não|você|mãe)$/.test(w))&&!words.some(w=>/^(?:soñé|soñaba|sueño)$/.test(w)))return false;
   let es=0,en=0;
   for(const word of words){
     if(/^(soñé|soñe|soñaba|soñando|sueño|soñar|desperté|desperte|tenía|sentía|perseguía|estaba|había|llovía|corría|podía|veía)$/.test(word))es+=2;

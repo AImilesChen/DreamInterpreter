@@ -29,6 +29,11 @@ export function readingOffer(context,token,art=false){
   function choose(plan){
     const {amount}=state.plans[plan];
     const trial=plan==='annual' && trialDays;
+    if(pageLocale()==='ja'){
+      submit.textContent=!state.account?'ログインして続ける':trial?trialDays+'日間無料で試す':'Stripeで手続きする';
+      terms.textContent=trial?(state.account?'本日のお支払いは0米ドルです。':'年額プランの初回限定です。本日のお支払いは0米ドルです。')+trialNotice(annual,false):'税込'+usd(amount)+(plan==='annual'?'で毎年':'で毎月')+'自動更新されます。次回更新前にアカウントから解約できます。';
+      return;
+    }
     if(pageLocale()==='de'){
       submit.textContent=!state.account?'Anmelden und fortfahren':trial?trialDays+' Tage kostenlos testen':'Weiter zu Stripe';
       terms.textContent=trial?(state.account?'Heute 0 US$. ':'Nur beim ersten Jahresabo. Heute 0 US$. ')+trialNotice(annual,false)
@@ -58,15 +63,15 @@ export function readingOffer(context,token,art=false){
     const annualPlan=plan==='annual',row=el('div',null,'offer-plan'),label=el('label'),radio=el('input'),amount=el(direct?'button':'strong');
     radio.type='radio';radio.name='period';radio.value=plan;radio.checked=plan===selected;
     radio.addEventListener('change',()=>{choose(plan);tab.put('offerPlan',plan);});
-    amount.textContent=annualPlan?usd(annual.amount)+(pageLocale()==='de'?' / Jahr':pageLocale()==='es'?' / año':zh?'/年':uiLabel(' / year')):usd(monthly.amount)+(pageLocale()==='de'?' / Monat':pageLocale()==='es'?' / mes':zh?'/月':uiLabel(' / month'));
-    if(annualPlan)amount.append(el('small',usd(annual.amount/12)+(pageLocale()==='de'?' / Monat bei jährlicher Zahlung':pageLocale()==='es'?' / mes, con pago anual':zh?'/月，按年计费':' / month, billed yearly')));
+    amount.textContent=annualPlan?usd(annual.amount)+(pageLocale()==='ja'?' / 年':pageLocale()==='de'?' / Jahr':pageLocale()==='es'?' / año':zh?'/年':uiLabel(' / year')):usd(monthly.amount)+(pageLocale()==='ja'?' / 月':pageLocale()==='de'?' / Monat':pageLocale()==='es'?' / mes':zh?'/月':uiLabel(' / month'));
+    if(annualPlan)amount.append(el('small',usd(annual.amount/12)+(pageLocale()==='ja'?' / 月（年払い）':pageLocale()==='de'?' / Monat bei jährlicher Zahlung':pageLocale()==='es'?' / mes, con pago anual':zh?'/月，按年计费':' / month, billed yearly')));
     const name=el('span',t(annualPlan?uiLabel('Yearly'):uiLabel('Monthly')));
-    if(annualPlan&&trialDays)name.append(el('small',pageLocale()==='de'?trialDays+' Tage kostenlos':pageLocale()==='es'?trialDays+' días gratis':zh?'免费试用 '+trialDays+' 天':trialDays+' days free','trial-label'));
+    if(annualPlan&&trialDays)name.append(el('small',pageLocale()==='ja'?trialDays+'日間無料':pageLocale()==='de'?trialDays+' Tage kostenlos':pageLocale()==='es'?trialDays+' días gratis':zh?'免费试用 '+trialDays+' 天':trialDays+' days free','trial-label'));
     label.append(radio,name);
     row.append(label);
     if(direct){
       amount.type='button';
-      amount.setAttribute('aria-label',pageLocale()==='de'?'Weiter zu Stripe · '+name.textContent+' · '+amount.textContent:pageLocale()==='es'?'Continuar a Stripe · '+name.textContent+' · '+amount.textContent:zh?'前往 Stripe，'+name.firstChild.textContent+' '+amount.firstChild.textContent:uiLabel('Continue to Stripe for ')+plan+' membership, '+(annualPlan&&trialDays?trialDays+' days free, then ':'')+amount.firstChild.textContent);
+      amount.setAttribute('aria-label',pageLocale()==='ja'?'Stripeで手続きする · '+name.textContent+' · '+amount.textContent:pageLocale()==='de'?'Weiter zu Stripe · '+name.textContent+' · '+amount.textContent:pageLocale()==='es'?'Continuar a Stripe · '+name.textContent+' · '+amount.textContent:zh?'前往 Stripe，'+name.firstChild.textContent+' '+amount.firstChild.textContent:uiLabel('Continue to Stripe for ')+plan+' membership, '+(annualPlan&&trialDays?trialDays+' days free, then ':'')+amount.firstChild.textContent);
       amount.addEventListener('click',()=>{
         if(submit.disabled)return;
         radio.checked=true;choose(plan);tab.put('offerPlan',plan);
@@ -74,7 +79,7 @@ export function readingOffer(context,token,art=false){
       });
       row.append(amount);
     }else label.append(amount);
-    if(annualPlan)row.append(el('b',pageLocale()==='de'?saving+' % sparen':pageLocale()==='es'?'Ahorra '+saving+' %':zh?'节省 '+saving+'%':uiLabel('Save ')+saving+'%'));
+    if(annualPlan)row.append(el('b',pageLocale()==='ja'?saving+'%お得':pageLocale()==='de'?saving+' % sparen':pageLocale()==='es'?'Ahorra '+saving+' %':zh?'节省 '+saving+'%':uiLabel('Save ')+saving+'%'));
     choices.append(row);
   }
   choose(selected);

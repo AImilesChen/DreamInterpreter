@@ -1,3 +1,4 @@
+import {jaName} from './japanese-symbols.js';
 import {deName} from './german-symbols.js';
 import {esName} from './spanish-symbols.js';
 import {uiLabel} from './ui-label.js';
@@ -15,18 +16,19 @@ export function isChinese(text){
 export function readingParagraphs(parent,text,opening=false){
   const blocks=text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
   const zh=isChinese(text);
-  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(zh?'zh':'en',{granularity:'sentence'}):null;
+  const japanese=/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text);
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(japanese?'ja':zh?'zh':'en',{granularity:'sentence'}):null;
   let first=opening;
   function add(value){
     parent.append(el('p',value.trim(),first?'reading-hook':'reading-copy'));
     first=false;
   }
   for(const block of blocks){
-    if(!segmenter || block.length<=(zh?74:175)){add(block);continue;}
+    if(!segmenter || block.length<=(zh||japanese?74:175)){add(block);continue;}
     let part='';
     for(const {segment} of segmenter.segment(block)){
       part+=segment;
-      if(first || part.length>=(zh?64:145)){add(part);part='';}
+      if(first || part.length>=(zh||japanese?64:145)){add(part);part='';}
     }
     if(part.trim())add(part);
   }
@@ -99,7 +101,7 @@ export function reportBody(data,item,url,{publicCopy=false}={}) {
     nav.setAttribute('aria-label',t('相关梦境词条',uiLabel('Related dream meanings')));
     for(const item of data.related){
       const path='/dream-dictionary/'+encodeURIComponent(item.slug);
-      nav.append(link(path,(pageLocale()==='de'?deName(item.slug):pageLocale()==='es'?esName(item.slug)||item.title:zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
+      nav.append(link(path,(pageLocale()==='ja'?jaName(item.slug):pageLocale()==='de'?deName(item.slug):pageLocale()==='es'?esName(item.slug)||item.title:zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
     }
     symbols.append(el('small',t('延伸阅读 · 梦境词典',uiLabel('Explore the dream dictionary'))),nav);
   }

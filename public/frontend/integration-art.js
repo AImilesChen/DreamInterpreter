@@ -39,7 +39,7 @@ export function connectArt(entry,mount) {
     const picture=element('figure');
     const img=element('img');
     img.src=path;
-    img.alt=pageLocale()==='de'?'Dein Traumbild · '+translate(styles[item.style]):pageLocale()==='es'?'Imagen de tu sueño · '+styles[item.style]:zh?'你的梦境配图 · '+translate(styles[item.style]):styles[item.style]+' illustration of your saved dream';
+    img.alt=pageLocale()==='ja'?'夢のアート（'+translate(styles[item.style])+'）':pageLocale()==='de'?'Dein Traumbild · '+translate(styles[item.style]):pageLocale()==='es'?'Imagen de tu sueño · '+styles[item.style]:zh?'你的梦境配图 · '+translate(styles[item.style]):styles[item.style]+' illustration of your saved dream';
     img.loading='lazy';
     img.addEventListener('error',()=>{img.replaceWith(element('p',translate('Image unavailable. Refresh to try again.')));});
     const caption=element('figcaption');
@@ -79,7 +79,7 @@ export function connectArt(entry,mount) {
     const check=element('input');
     check.type='checkbox';
     check.autocomplete='off';
-    const text=element('span',pageLocale()==='de'?'Ich stimme zu, dass eine Beschreibung dieses Traums zur Bilderstellung mit KI an '+provider+' übermittelt wird. ':pageLocale()==='es'?'Acepto enviar a '+provider+' una descripción basada en este sueño para crear una imagen con IA. ':zh?'我同意将基于这篇梦境的画面描述发送给 '+provider+'，用于生成 AI 配图。 ':uiLabel('I agree to send a description based on this dream to ')+provider+' for an AI illustration. ');
+    const text=element('span',pageLocale()==='ja'?'画像生成のために、この夢をもとにした場面の説明を'+provider+'に送信することに同意します。':pageLocale()==='de'?'Ich stimme zu, dass eine Beschreibung dieses Traums zur Bilderstellung mit KI an '+provider+' übermittelt wird. ':pageLocale()==='es'?'Acepto enviar a '+provider+' una descripción basada en este sueño para crear una imagen con IA. ':zh?'我同意将基于这篇梦境的画面描述发送给 '+provider+'，用于生成 AI 配图。 ':uiLabel('I agree to send a description based on this dream to ')+provider+' for an AI illustration. ');
     const policy=link('/privacy-policy',translate('Privacy Policy'));
     policy.target='_blank';
     policy.rel='noopener';

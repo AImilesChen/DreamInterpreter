@@ -92,7 +92,7 @@ export async function connectGoogle({state,go,query,url}) {
   }
   if (saving||returning) {
     main.querySelector('h1').textContent=returning?(checkout?translate('Sign in to continue to Stripe'):translate('Sign in to return to your reading')):intent==='share'?translate('Sign in to preview your share'):translate('Sign in to save');
-    main.querySelector('.lead').textContent=returning?(checkout?(pageLocale()==='zh'?'已选择'+(checkout==='annual'?'年付':'月付')+'方案，登录后可在 Stripe 确认付款。':pageLocale()==='de'?'Du hast das '+(checkout==='annual'?'Jahresabo':'Monatsabo')+' gewählt. Bestätige die Zahlung nach dem Anmelden bei Stripe.':uiLabel('Your ')+checkout+' plan is selected. Confirm payment on Stripe after sign-in.'):translate('Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.')):
+    main.querySelector('.lead').textContent=returning?(checkout?(pageLocale()==='zh'?'已选择'+(checkout==='annual'?'年付':'月付')+'方案，登录后可在 Stripe 确认付款。':pageLocale()==='ja'?(checkout==='annual'?'年額':'月額')+'プランを選択しました。ログイン後、Stripeでお支払い内容をご確認ください。':pageLocale()==='de'?'Du hast das '+(checkout==='annual'?'Jahresabo':'Monatsabo')+' gewählt. Bestätige die Zahlung nach dem Anmelden bei Stripe.':uiLabel('Your ')+checkout+' plan is selected. Confirm payment on Stripe after sign-in.'):translate('Finish your first reading for free. If you’ve read a dream before, we’ll check your membership.')):
       translate('Your dream, reading and any illustration will be saved privately. Only you can choose to publish them.');
     const back=main.querySelector('.guest-link');
     if(returning && action){

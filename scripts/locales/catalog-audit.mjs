@@ -3,7 +3,7 @@ import {chineseIndexPages as paths,languageAlternates} from '../../lib/chinese-s
 import {origin} from '../../lib/routes.mjs';
 import {save,work} from './catalog.mjs';
 const locale=process.argv[3]||'es';
-if(!['es','de'].includes(locale))throw Error('Unknown locale');
+if(!['es','de','ja'].includes(locale))throw Error('Unknown locale');
 const prefix='/'+locale;
 const port=Number(process.argv[2]||3451);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid local port');
@@ -49,7 +49,7 @@ async function inspect(path){
   for(const el of $('main img[src^="/"]'))images.add($(el).attr('src'));
   const text=[title,description,$('main').text(),...$('[alt],[aria-label],[placeholder]').map((_,e)=>e.attribs.alt||e.attribs['aria-label']||e.attribs.placeholder).get()].join(' ');
   for(const m of text.replaceAll("Dream Interpreter","").matchAll(/\p{Script=Han}|(?<!\p{L})(?:your|the|dreams|you|when|what|while|which|with|should|readings|could|might|from|always|yourself|click|meaning|before|sharing|search|loading|choose|their|here|only|settings)(?!\p{L})/giu))
-    check(false,p,text.slice(Math.max(0,m.index-20),m.index+25));
+    if(locale!=='ja'||!/^\p{Script=Han}$/u.test(m[0]))check(false,p,text.slice(Math.max(0,m.index-20),m.index+25));
   if(p.startsWith(prefix+'/dream-dictionary/'))check($('.flight-scenes > div').length===6,p,'scene count');
 }
 async function pool(queue,job){
@@ -69,10 +69,10 @@ for(const p of [prefix+'/account',prefix+'/subscription',prefix+'/dream-dictiona
 for(const route of ['/account','/account?view=journal','/subscription','/privacy-policy','/terms','/contact','/dream-interpretation?view=result','/dream-dictionary?q=agua','/dream-art?tab=mine','/dream-map?country=CN']){
   const p=prefix+route,$=await get(p);
   $('.language-picker,script,style,svg').remove();
-  const copy=$('body').text().replaceAll('Dream Interpreter','').replaceAll('Cloudflare Workers AI','').replaceAll('fal.ai','');
+  const copy=$('body').text().replaceAll('Dream Interpreter','').replaceAll('Cloudflare Workers AI','').replaceAll('fal.ai','').replace(/\bAI\b/g,locale==='ja'?'':'AI');
   check($('html').attr('lang')===locale,p,'language');
   for(const m of copy.matchAll(/\p{Script=Han}|(?<!\p{L})(?:the|your|when|would|choose|please|dreams?|reading|you|we|free|using|paid|of|account|review|click|learn|help|AI|membreo)(?!\p{L})/giu))
-    check(false,p,copy.slice(Math.max(0,m.index-18),m.index+20));
+    if(locale!=='ja'||!/^\p{Script=Han}$/u.test(m[0]))check(false,p,copy.slice(Math.max(0,m.index-18),m.index+20));
 }
 save(new URL(locale+'-audit.json',work),errors);
 console.log({urls:seen.size,images:images.size,titles:titles.size,descriptions:descriptions.size,links:links.size,errors:errors.length},errors.slice(0,6));

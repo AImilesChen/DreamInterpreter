@@ -1,3 +1,4 @@
+import {jaName} from './japanese-symbols.js';
 import {deName} from './german-symbols.js';
 import {esName} from './spanish-symbols.js';
 import {uiLabel} from './ui-label.js';
@@ -14,11 +15,11 @@ import {basePath,pageLocale,translatedPath} from './locale.js';
 import {translate} from './zh.js';
 import {symbolNames} from './chinese-symbols.js';
 
-const displaySymbol=slug=>pageLocale()==='de'?deName(slug):pageLocale()==='es'?esName(slug):pageLocale()==='zh'?symbolNames[slug]||symbolName(slug):symbolName(slug);
+const displaySymbol=slug=>pageLocale()==='ja'?jaName(slug):pageLocale()==='de'?deName(slug):pageLocale()==='es'?esName(slug):pageLocale()==='zh'?symbolNames[slug]||symbolName(slug):symbolName(slug);
 const main=()=>document.querySelector('.gallery-main');
 const regionNames=new Intl.DisplayNames([pageLocale()==='zh'?'zh-Hans':pageLocale()],{type:'region'});
 const day=t=>formatDate.format(new Date(t));
-const count=n=>pageLocale()==='de'?n+(n===1?' Like':' Likes'):pageLocale()==='es'?n+' Me gusta':pageLocale()==='zh'?`${n} 个赞`:n+(n===1?' like':' likes');
+const count=n=>pageLocale()==='ja'?'いいね '+n+'件':pageLocale()==='de'?n+(n===1?' Like':' Likes'):pageLocale()==='es'?n+' Me gusta':pageLocale()==='zh'?`${n} 个赞`:n+(n===1?' like':' likes');
 const back=()=>link('/dream-art',translate('Back to art gallery'),'back');
 const dreamURL=id=>'/dreams/'+resource(id);
 const imageURL=id=>'/api/gallery/'+resource(id)+'/image';
@@ -90,7 +91,7 @@ function textParts(item,detail=false){
   const parts=[];
   if(item.country){
     const place=regionNames.of(item.country);
-    parts.push(el('p',pageLocale()==='zh'?`分享自${place}`:pageLocale()==='de'?'Geteilt aus '+place:pageLocale()==='es'?'Compartido desde '+place:`Shared from ${place}`,'art-meta'));
+    parts.push(el('p',pageLocale()==='zh'?`分享自${place}`:pageLocale()==='ja'?place+'からの投稿':pageLocale()==='de'?'Geteilt aus '+place:pageLocale()==='es'?'Compartido desde '+place:`Shared from ${place}`,'art-meta'));
   }
   if(item.story)parts.push(el(detail?'h2':'h3',translate('Dream as shared')),el('p',item.story,'art-text'));
   if(item.reading)parts.push(el('h3',translate('AI-generated interpretation')),el('p',item.reading,'art-text'));
@@ -220,7 +221,7 @@ async function detail(state,url){
   document.title=item.title+' – '+translate('Shared Dream');
   const article=el('article',null,'art-story');
   const sharedDate=day(item.publishedAt);
-  const meta=el('p',(pageLocale()==='zh'?`${sharedDate}分享`:pageLocale()==='de'?'Geteilt am '+sharedDate:pageLocale()==='es'?'Compartido el '+sharedDate:`Shared on ${sharedDate}`)+
+  const meta=el('p',(pageLocale()==='zh'?`${sharedDate}分享`:pageLocale()==='ja'?sharedDate+'に公開':pageLocale()==='de'?'Geteilt am '+sharedDate:pageLocale()==='es'?'Compartido el '+sharedDate:`Shared on ${sharedDate}`)+
     (item.hasArt?' · '+translate('AI-generated artwork'):''),'art-meta');
   const likes=el('span',count(item.likes));
   const label=()=>translate(item.liked?uiLabel('Remove like'):uiLabel('Like dream'));
@@ -301,7 +302,7 @@ async function choose(target,state,query){
   const list=el('div',null,'art-choices');
   const balance=state.imageAllowance;
   if(balance)target.append(el('p',balance.tier==='member'?
-    (pageLocale()==='zh'?'本月剩余画作额度 '+balance.remaining+' / '+balance.limit:pageLocale()==='de'?'Diesen Monat noch '+balance.remaining+' von '+balance.limit+' Bildern verfügbar':pageLocale()==='es'?'Imágenes disponibles este mes: '+balance.remaining+' de '+balance.limit:balance.remaining+' of '+balance.limit+' images available this month.'):
+    (pageLocale()==='zh'?'本月剩余画作额度 '+balance.remaining+' / '+balance.limit:pageLocale()==='ja'?'今月の画像生成残り枚数：'+balance.remaining+' / '+balance.limit+'枚':pageLocale()==='de'?'Diesen Monat noch '+balance.remaining+' von '+balance.limit+' Bildern verfügbar':pageLocale()==='es'?'Imágenes disponibles este mes: '+balance.remaining+' de '+balance.limit:balance.remaining+' of '+balance.limit+' images available this month.'):
     translate(balance.remaining?uiLabel('Your first image is free.'):uiLabel("You've used your free image.")),'art-meta'));
   target.append(input,list);
   function render(){
@@ -335,6 +336,7 @@ const previewParts=p=>[
   el('h3',p.title),...(p.artId?[photo(privateURL(p.artId),p.title)]:[]),...textParts(p)
 ];
 function destinationNote(p){
+  if(pageLocale()==='ja')return el('p',(p.map&&p.gallery?'夢マップとギャラリー':p.map?'夢マップ':'ギャラリー')+'と公開ページに掲載されます。','art-meta');
   if(pageLocale()==='de')return el('p',(p.map&&p.gallery?'Karte und Galerie':p.map?'Traumkarte':'Galerie')+' · Mit öffentlicher Detailseite.','art-meta');
   if(pageLocale()==='es')return el('p',(p.map&&p.gallery?'Mapa y galería':p.map?'Mapa de sueños':'Galería')+' · Incluye una página pública con los detalles.','art-meta');
   if(pageLocale()==='zh'){
@@ -606,7 +608,7 @@ function symbolPicker(){
   });
   loadDictionary().then(entries=>{
     picker.replaceChildren(new Option(translate('Choose a symbol'),''));
-    for(const {slug,title} of entries)picker.add(new Option(pageLocale()==='de'?deName(slug):pageLocale()==='es'?esName(slug):pageLocale()==='zh'?symbolNames[slug]||title:title,slug));
+    for(const {slug,title} of entries)picker.add(new Option(pageLocale()==='ja'?jaName(slug):pageLocale()==='de'?deName(slug):pageLocale()==='es'?esName(slug):pageLocale()==='zh'?symbolNames[slug]||title:title,slug));
     refresh();
   }).catch(()=>{picker.replaceChildren(new Option(translate('Symbols unavailable'),''));});
   return {container,selected};

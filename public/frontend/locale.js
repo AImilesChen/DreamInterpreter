@@ -4,6 +4,7 @@ export const locales = Object.freeze({
   zh:{lang:'zh-Hans',og:'zh_CN',name:'简体中文',short:'中文',switchLabel:'切换语言'},
   es:{lang:'es',og:'es_ES',name:'Español',short:'ES',switchLabel:'Cambiar idioma'},
   de:{lang:'de',og:'de_DE',name:'Deutsch',short:'DE',switchLabel:'Sprache wechseln'},
+  ja:{lang:'ja',og:'ja_JP',name:'日本語',short:'JA',switchLabel:'言語を変更'},
 });
 export const localeCodes = Object.freeze(Object.keys(locales));
 export const formatLocale=(code=pageLocale())=>locales[code].og.replace('_','-');

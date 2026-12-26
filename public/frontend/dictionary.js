@@ -1,3 +1,4 @@
+import {lookupJapanese,jaHeading} from './japanese-symbols.js';
 import {deHeading,lookupGerman} from './german-symbols.js';
 import {uiLabel} from './ui-label.js';
 import {esHeading,lookupSpanish} from './spanish-symbols.js';
@@ -29,6 +30,7 @@ function icon(name){
 export function setupDictionary(select){
   const form=select('#lookup');
   if(!form)return;
+  const ja=pageLocale()==='ja';
   const de=pageLocale()==='de';
   const es=pageLocale()==='es';
   const zh=pageLocale()==='zh';
@@ -80,9 +82,9 @@ export function setupDictionary(select){
       return;
     }
     if(current!==revision)return;
-    const matches=(de?lookupGerman:es?lookupSpanish:zh?lookupChinese:lookup)(items,query);
+    const matches=(ja?lookupJapanese:de?lookupGerman:es?lookupSpanish:zh?lookupChinese:lookup)(items,query);
     const note=element('div','','note');
-    const message=element('div',de?(matches.length?'Treffer: '+matches.length:'Keine Treffer. Versuche es mit „Wasser“ oder „Haus“.'):es?(matches.length?'Resultados: '+matches.length:'No hay resultados. Prueba con «agua» o «casa».'):zh
+    const message=element('div',ja?(matches.length?'検索結果：'+matches.length+'件':'該当する夢が見つかりません。「水」や「家」など、短い言葉で検索してください。'):de?(matches.length?'Treffer: '+matches.length:'Keine Treffer. Versuche es mit „Wasser“ oder „Haus“.'):es?(matches.length?'Resultados: '+matches.length:'No hay resultados. Prueba con «agua» o «casa».'):zh
       ? (matches.length?'找到 '+matches.length+' 个词条':'没有找到「'+query+'」。试试更短的词，比如「水」或「房子」。')
       : matches.length?(query?uiLabel('Results for “')+query+'”':uiLabel('All symbols'))+' · '+matches.length
         :uiLabel('No symbols match “')+query+uiLabel('”. Try a shorter word, like “water” or “house”.'));
@@ -92,7 +94,7 @@ export function setupDictionary(select){
     for(const {slug,title,path:topicPath} of matches.slice((page-1)*pageSize,page*pageSize)){
       const path=topicPath||dictionaryPath+'/'+slug;
       const english=translatedPath(path)===path;
-      const label=de?deHeading(slug):es?esHeading(slug):zh ? '梦见'+(symbolNames[slug]||title)+(english?' · 英文版':'') : title+uiLabel(' Dream Meaning');
+      const label=ja?jaHeading(slug):de?deHeading(slug):es?esHeading(slug):zh ? '梦见'+(symbolNames[slug]||title)+(english?' · 英文版':'') : title+uiLabel(' Dream Meaning');
       const item=link(path,label);
       item.append(icon('arrow-up-right'));
       list.append(item);
@@ -102,7 +104,7 @@ export function setupDictionary(select){
     if(pages>1){
       const actions=element('div','','row symbol-pages');
       if(page>1)actions.append(button(zh?'上一页':uiLabel('Previous'),()=>search(page-1,true)));
-      actions.append(element('span',de?'Seite '+page+' von '+pages:es?'Página '+page+' de '+pages:zh?'第 '+page+' / '+pages+' 页':uiLabel('Page ')+page+' of '+pages));
+      actions.append(element('span',ja?page+' / '+pages+'ページ':de?'Seite '+page+' von '+pages:es?'Página '+page+' de '+pages:zh?'第 '+page+' / '+pages+' 页':uiLabel('Page ')+page+' of '+pages));
       if(page<pages)actions.append(button(zh?'下一页':uiLabel('Next'),()=>search(page+1,true)));
       output.append(actions);
     }
@@ -117,6 +119,6 @@ export function setupDictionary(select){
     if(!event.persisted && input.value.trim())search();
     else if(!input.value.trim() && explore?.hidden)restore();
   });
-  if((zh||es||de) && !input.value) input.value=(new URLSearchParams(location.search).get('q')||'').slice(0,100);
+  if((zh||es||de||ja) && !input.value) input.value=(new URLSearchParams(location.search).get('q')||'').slice(0,100);
   if(input.value.trim())search();
 }

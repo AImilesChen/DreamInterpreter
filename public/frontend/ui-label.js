@@ -1,8 +1,9 @@
+import {japaneseText} from './ja.js';
 import {pageLocale} from './locale.js';
 import {spanishText} from './es.js';
 import {germanText} from './de.js';
 
-const catalogs={es:spanishText,de:germanText};
+const catalogs={es:spanishText,de:germanText,ja:japaneseText};
 export function uiLabel(text, locale=pageLocale()){
   return Object.hasOwn(catalogs,locale)?catalogs[locale](text):text;
 }

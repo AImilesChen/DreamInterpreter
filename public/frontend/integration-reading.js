@@ -1,3 +1,4 @@
+import {japaneseSlugs,jaName} from './japanese-symbols.js';
 import {deName,germanSlugs} from './german-symbols.js';
 import {esName,spanishSlugs} from './spanish-symbols.js';
 import {uiLabel} from './ui-label.js';
@@ -31,11 +32,11 @@ async function readingTopics(text){
   try{
     const catalog=await loadDictionary();
     const zh=isChinese(text);
-    const matches=['de','es'].includes(pageLocale())?(pageLocale()==='de'?germanSlugs:spanishSlugs)(text).map(slug=>catalog.find(r=>r.slug===slug)).filter(Boolean):makeMatcher(catalog)(text);
+    const matches=['de','es','ja'].includes(pageLocale())?(pageLocale()==='ja'?japaneseSlugs:pageLocale()==='de'?germanSlugs:spanishSlugs)(text).map(slug=>catalog.find(r=>r.slug===slug)).filter(Boolean):makeMatcher(catalog)(text);
     if(zh){
       matches.unshift(...new Set(chineseMentions(catalog,text)));
     }
-    const links=[...new Set(matches)].map(entry=>[null,pageLocale()==='de'?deName(entry.slug):pageLocale()==='es'?esName(entry.slug):inChinese?symbolNames[entry.slug]||entry.title:entry.title+' dreams',dictionaryPath+'/'+entry.slug,entry.question]);
+    const links=[...new Set(matches)].map(entry=>[null,pageLocale()==='ja'?jaName(entry.slug):pageLocale()==='de'?deName(entry.slug):pageLocale()==='es'?esName(entry.slug):inChinese?symbolNames[entry.slug]||entry.title:entry.title+' dreams',dictionaryPath+'/'+entry.slug,entry.question]);
     return [...links,...guides.filter(([, ,href])=>!links.some(item=>item[2]===href))].slice(0,6);
   }catch{return guides;}
 }
@@ -142,7 +143,7 @@ function saveDraft(field) {
 function updateCount(count, field, limit) {
   const length=field.value.length;
   count.textContent = length + ' / ' + limit.toLocaleString(formatLocale());
-  count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+length+' / '+limit+' 字符':pageLocale()==='de'?length+' von '+limit+' Zeichen':pageLocale()==='es'?length+' de '+limit+' caracteres':length+' of '+limit+' characters');
+  count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+length+' / '+limit+' 字符':pageLocale()==='ja'?limit+'文字中'+length+'文字入力済み':pageLocale()==='de'?length+' von '+limit+' Zeichen':pageLocale()==='es'?length+' de '+limit+' caracteres':length+' of '+limit+' characters');
 }
 
 // Bind the public input before awaiting the session. Never restore a stored draft
@@ -283,7 +284,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
   function validDream(){
     if (!field.value.trim()) return validation(uiLabel('Describe your dream to continue.'));
     if (field.value.length > state.characterLimit) {
-      return validation(pageLocale()==='de'?'Kürze deinen Traum auf höchstens '+state.characterLimit+' Zeichen.':pageLocale()==='es'?'Reduce la descripción a '+state.characterLimit+' caracteres o menos.':pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':uiLabel('Shorten your description to ') + state.characterLimit + ' characters or fewer.', 'over');
+      return validation(pageLocale()==='ja'?'夢の内容は'+state.characterLimit+'文字以内で入力してください。':pageLocale()==='de'?'Kürze deinen Traum auf höchstens '+state.characterLimit+' Zeichen.':pageLocale()==='es'?'Reduce la descripción a '+state.characterLimit+' caracteres o menos.':pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':uiLabel('Shorten your description to ') + state.characterLimit + ' characters or fewer.', 'over');
     }
     return true;
   }
