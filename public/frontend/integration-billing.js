@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {element, formatDate, link, note, select} from './dom.js';
 import {api, resource, tab} from './integration-api.js';
 import {stripeBilling} from './stripe-billing.js';
@@ -11,10 +12,10 @@ export async function connectBilling({id, state, go, url, query}) {
   if (id.startsWith('plans')) {
     if (id === 'plans-active' && member?.status !== 'active') return go('plans', {}, true);
     if (checkoutOff && member?.status !== 'active') {
-      const explanation = element('p', 'Checkout is unavailable in this preview. No payments will be taken.', 'note');
+      const explanation = element('p', esLabel('Checkout is unavailable in this preview. No payments will be taken.'), 'note');
       main.querySelector('.lead').after(explanation);
       for (const anchor of main.querySelectorAll('[data-target=annual],[data-target=monthly]')) {
-        anchor.replaceWith(element('span', 'Checkout unavailable', 'button'));
+        anchor.replaceWith(element('span', esLabel('Checkout unavailable'), 'button'));
       }
       return;
     }
@@ -31,16 +32,16 @@ export async function connectBilling({id, state, go, url, query}) {
     const setting = state.plans[id];
     const rows = main.querySelectorAll('dd');
     rows[0].textContent = money(setting.amount) + ' / ' + setting.interval;
-    rows[1].textContent = 'US$0.00 · Test';
+    rows[1].textContent = esLabel('US$0.00 · Test');
     rows[2].textContent = money(setting.amount) + ' · Test';
     rows[3].textContent = money(setting.amount) + ' / ' + setting.interval + ' · Test';
     if (checkoutOff) {
       form.querySelector('input[type=checkbox]').disabled = true;
       submit.disabled = true;
-      submit.textContent = 'Checkout unavailable';
+      submit.textContent = esLabel('Checkout unavailable');
       return;
     }
-    submit.textContent = state.services.stripe ? 'Open Stripe test checkout' : 'Create local test order';
+    submit.textContent = state.services.stripe ? esLabel('Open Stripe test checkout') : esLabel('Create local test order');
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (submit.disabled) return;
@@ -69,7 +70,7 @@ export async function connectBilling({id, state, go, url, query}) {
       if (order.status === 'paid') go('active');
       else if (order.status === 'failed') go('failed-' + order.plan);
       else if (order.status === 'canceled' && id !== 'left') go('left', {order: order.id});
-      else note(main, order.status === 'pending' ? 'The test order is still pending.' : 'The test order was canceled.');
+      else note(main, order.status === 'pending' ? esLabel('The test order is still pending.') : esLabel('The test order was canceled.'));
     }
     const action = main.querySelector('.gold');
     const order = await api(path);
@@ -81,7 +82,7 @@ export async function connectBilling({id, state, go, url, query}) {
       });
       if (order.provider === 'local' && order.status === 'pending') {
         const buttons = element('div', '', 'row');
-        for (const [outcome, label] of [['paid','Simulate payment confirmation'], ['failed','Simulate payment failure']]) {
+        for (const [outcome, label] of [['paid',esLabel('Simulate payment confirmation')], ['failed',esLabel('Simulate payment failure')]]) {
           const simulate = element('button', label, 'button');
           simulate.addEventListener('click', async () => {
             simulate.disabled = true;
@@ -93,12 +94,12 @@ export async function connectBilling({id, state, go, url, query}) {
           });
           buttons.append(simulate);
         }
-        buttons.append(link(url('left', {order: order.id}), 'Leave checkout'));
+        buttons.append(link(url('left', {order: order.id}), esLabel('Leave checkout')));
         main.append(buttons);
       }
     } else if (order.status === 'pending') {
-      main.querySelector('p').textContent = 'The order remains open until canceled or confirmed.';
-      const expire = element('button', 'Cancel this test order', 'button');
+      main.querySelector('p').textContent = esLabel('The order remains open until canceled or confirmed.');
+      const expire = element('button', esLabel('Cancel this test order'), 'button');
       expire.addEventListener('click', async () => {
         try {await api(path + '/expire', 'POST', {}); go('plans');}
         catch (error) {note(main, error.message, 'bad');}
@@ -109,28 +110,28 @@ export async function connectBilling({id, state, go, url, query}) {
   }
   if (id === 'active') {
     if (member?.status !== 'active') return go('billing', {}, true);
-    main.querySelector('h1').textContent = 'Your test membership is active.';
+    main.querySelector('h1').textContent = esLabel('Your test membership is active.');
     tab.drop('order');
     return;
   }
   if (id === 'billing') {
     const panel = main.querySelector('.panel');
     if (!member) {
-      panel.replaceChildren(element('h2', 'Free'), element('p', 'No subscription'),
-        link(url('plans'), 'See membership options', 'button'));
+      panel.replaceChildren(element('h2', esLabel('Free')), element('p', esLabel('No subscription')),
+        link(url('plans'), esLabel('See membership options'), 'button'));
       main.querySelector('[data-target=refund]')?.remove();
       return;
     }
-    const name = member.plan === 'annual' ? 'Annual' : 'Monthly';
+    const name = member.plan === 'annual' ? esLabel('Annual') : esLabel('Monthly');
     const period = formatDate.format(new Date(member.periodEnd));
     const fields = main.querySelectorAll('dd');
     panel.querySelector('h2').textContent = name + ' membership';
     fields[0].textContent = name + ' · ' + money(state.plans[member.plan].amount);
-    fields[1].textContent = member.status === 'ended' ? 'Ended ' + period : period;
-    fields[2].textContent = state.allowance.unlimited ? 'Unlimited' : state.allowance.remaining + ' of ' + state.allowance.limit;
+    fields[1].textContent = member.status === 'ended' ? esLabel('Ended ') + period : period;
+    fields[2].textContent = state.allowance.unlimited ? esLabel('Unlimited') : state.allowance.remaining + ' of ' + state.allowance.limit;
     fields[3].textContent = state.allowance.resetsAt ? formatDate.format(new Date(state.allowance.resetsAt)) : '—';
     if (!member.renews || member.status === 'ended') {
-      main.querySelectorAll('dt')[1].textContent = 'Membership ends';
+      main.querySelectorAll('dt')[1].textContent = esLabel('Membership ends');
       main.querySelector('[data-target=cancel]')?.remove();
     }
     return;
@@ -139,14 +140,14 @@ export async function connectBilling({id, state, go, url, query}) {
     if (!member) return go('billing', {}, true);
     const end = formatDate.format(new Date(member.periodEnd));
     if (id === 'manage') {
-      main.querySelector('.lead').textContent = (member.renews ? 'Your test membership renews on ' : 'Your test membership ends on ') + end + '.';
+      main.querySelector('.lead').textContent = (member.renews ? esLabel('Your test membership renews on ') : esLabel('Your test membership ends on ')) + end + '.';
       const fields = main.querySelectorAll('dd');
-      fields[0].textContent = member.renews ? money(state.plans[member.plan].amount) + ' · Test' : 'None';
-      fields[1].textContent = member.provider === 'stripe-test' ? 'Managed by Stripe test mode' : 'Local fixture';
+      fields[0].textContent = member.renews ? money(state.plans[member.plan].amount) + ' · Test' : esLabel('None');
+      fields[1].textContent = member.provider === 'stripe-test' ? esLabel('Managed by Stripe test mode') : esLabel('Local fixture');
       if (!member.renews) main.querySelector('[data-target=cancel]')?.remove();
     } else if (id === 'cancel') {
       if (!member.renews) return go('canceled', {}, true);
-      main.querySelector('.lead').textContent = 'Turn off automatic renewal. You can use your remaining test benefits until ' + end + '.';
+      main.querySelector('.lead').textContent = esLabel('Turn off automatic renewal. You can use your remaining test benefits until ') + end + '.';
       main.querySelector('[data-target=canceled]').addEventListener('click', async event => {
         event.preventDefault();
         try {await api('billing/cancel', 'POST', {}); go('canceled');}
@@ -154,7 +155,7 @@ export async function connectBilling({id, state, go, url, query}) {
       });
     } else {
       if (member.renews) return go('billing', {}, true);
-      main.querySelector('.lead').textContent = 'Your test membership ends on ' + end + '.';
+      main.querySelector('.lead').textContent = esLabel('Your test membership ends on ') + end + '.';
     }
     return;
   }

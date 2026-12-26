@@ -1,3 +1,4 @@
+import {spanishText} from './es.js';
 import {pageLocale} from './locale.js';
 
 // Shared interface labels for server-rendered screens and interactive controls.
@@ -574,6 +575,7 @@ const labels = new Map(Object.entries({
 }));
 
 export function translate(text, locale = pageLocale()) {
+  if(locale==='es')return spanishText(text);
   if (locale !== 'zh' || typeof text !== 'string') return text;
   const key = text.trim().replace(/\s+/g, ' ');
   const value = labels.get(key);

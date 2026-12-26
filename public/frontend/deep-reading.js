@@ -1,3 +1,5 @@
+import {esName} from './spanish-symbols.js';
+import {esLabel} from './es.js';
 import {reflectionGroups} from './reading-text.js';
 import {symbolNames} from './chinese-symbols.js';
 import {element as el,link} from './dom.js';
@@ -30,23 +32,23 @@ export function readingParagraphs(parent,text,opening=false){
 }
 
 export function renderDeepReading(main, data, saved, item, url) {
-  const zh=pageLocale()==='zh'||isChinese(data.summary);
+  const zh=pageLocale()==='zh'||pageLocale()!=='es'&&isChinese(data.summary);
   const t=(cn,en)=>zh?cn:en;
   main.classList.add('deep-reading');
   if(zh && pageLocale()!=='zh')main.lang='zh-Hans';
   const intro=main.querySelector('.lead');
   const footer=main.querySelector(':scope > .row');
   while(intro.nextSibling) intro.nextSibling.remove();
-  main.querySelector('.eyebrow').textContent=t('私人梦境解读','Private dream interpretation');
+  main.querySelector('.eyebrow').textContent=t('私人梦境解读',esLabel('Private dream interpretation'));
   main.querySelector('h1').textContent=data.title;
-  intro.textContent=saved?t('已存入私人日记 · 根据当时提交的梦境解读','Saved in your private journal · Based on the original dream')
-    :t('保留 24 小时，保存至私人日记后可随时回看。','Available for 24 hours. Save to your journal to keep this reading.');
+  intro.textContent=saved?t('已存入私人日记 · 根据当时提交的梦境解读',esLabel('Saved in your private journal · Based on the original dream'))
+    :t('保留 24 小时，保存至私人日记后可随时回看。',esLabel('Available for 24 hours. Save to your journal to keep this reading.'));
   main.append(reportBody(data,item,url));
   if(footer)main.append(footer);
 }
 
 export function reportBody(data,item,url,{publicCopy=false}={}) {
-  const zh=pageLocale()==='zh'||(!publicCopy && isChinese(data.summary));
+  const zh=pageLocale()==='zh'||pageLocale()!=='es'&&(!publicCopy && isChinese(data.summary));
   const t=(cn,en)=>zh?cn:en;
   const body=el('div',null,'report-body');
   function section(title,cls=''){
@@ -56,16 +58,16 @@ export function reportBody(data,item,url,{publicCopy=false}={}) {
     return block;
   }
   if(item)body.append(originalCard(item,{zh,url}));
-  const summary=section(t('这个梦可能意味着什么','What your dream may mean'),'report-summary');
+  const summary=section(t('这个梦可能意味着什么',esLabel('What your dream may mean')),'report-summary');
   readingParagraphs(summary,data.summary,true);
   let symbols;
   if(data.version===3){
     const titles={
-      recent:t('你最近可能正在经历什么','What you may be experiencing lately'),
-      needs:t('你内心的愿望与需要','What you may want or need'),
-      clues:t('梦里值得留意的线索','Clues in your dream'),
-      overlooked:t('你可能忽略的感受','A feeling you may have missed'),
-      takeaway:t('这个梦给你的启发','What you can take from this dream'),
+      recent:t('你最近可能正在经历什么',esLabel('What you may be experiencing lately')),
+      needs:t('你内心的愿望与需要',esLabel('What you may want or need')),
+      clues:t('梦里值得留意的线索',esLabel('Clues in your dream')),
+      overlooked:t('你可能忽略的感受',esLabel('A feeling you may have missed')),
+      takeaway:t('这个梦给你的启发',esLabel('What you can take from this dream')),
     };
     for(const {key,blocks} of reflectionGroups(data)){
       const group=section(titles[key],'reflection-'+key);
@@ -76,10 +78,10 @@ export function reportBody(data,item,url,{publicCopy=false}={}) {
       }
     }
   }else{
-    symbols=section(data.symbolHeading||t('梦里的关键意象','How the symbols fit together'));
+    symbols=section(data.symbolHeading||t('梦里的关键意象',esLabel('How the symbols fit together')));
     readingParagraphs(symbols,data.symbols);
     for(const {question,answer} of data.followUps||[])readingParagraphs(section(question,'report-answer'),answer);
-    const scenes=section(t('逐幕解读','Your dream, scene by scene'),'report-scenes');
+    const scenes=section(t('逐幕解读',esLabel('Your dream, scene by scene')),'report-scenes');
     data.chapters.forEach((c,i)=>{
       const scene=el('section',null,'report-scene');
       const heading=el('h3'),number=el('span',String(i+1).padStart(2,'0'));
@@ -93,22 +95,22 @@ export function reportBody(data,item,url,{publicCopy=false}={}) {
   }
   if(data.related?.length){
     const nav=el('nav',null,'report-links');
-    nav.setAttribute('aria-label',t('相关梦境词条','Related dream meanings'));
+    nav.setAttribute('aria-label',t('相关梦境词条',esLabel('Related dream meanings')));
     for(const item of data.related){
       const path='/dream-dictionary/'+encodeURIComponent(item.slug);
-      nav.append(link(path,(zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
+      nav.append(link(path,(pageLocale()==='es'?esName(item.slug)||item.title:zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
     }
-    symbols.append(el('small',t('延伸阅读 · 梦境词典','Explore the dream dictionary')),nav);
+    symbols.append(el('small',t('延伸阅读 · 梦境词典',esLabel('Explore the dream dictionary'))),nav);
   }
   if(data.version!==3)for(const [label,key] of [
-    [t('情绪在哪里发生了变化','The emotional turning point'),'emotion'],
-    [t('换个角度看这个梦','Another way to read it'),'perspectives'],
-    [t('和现实生活的联系','Where this might show up in your life'),'life'],
-    [t('醒来后可以试试','A small step to try'),'takeaway'],
+    [t('情绪在哪里发生了变化',esLabel('The emotional turning point')),'emotion'],
+    [t('换个角度看这个梦',esLabel('Another way to read it')),'perspectives'],
+    [t('和现实生活的联系',esLabel('Where this might show up in your life')),'life'],
+    [t('醒来后可以试试',esLabel('A small step to try')),'takeaway'],
   ])readingParagraphs(section(label),data[key]);
   const box=el('blockquote'),list=el('ol');
   for(const question of data.questions)list.append(el('li',question));
-  box.append(el('small',t('留给自己的问题','Questions to sit with')),list);
-  body.append(box,el('small',t('AI 解读仅供个人反思。你对这些人和事的记忆，可能比通用的象征含义更贴切。','This AI reading offers possibilities for reflection. Your own associations matter most.')));
+  box.append(el('small',t('留给自己的问题',esLabel('Questions to sit with'))),list);
+  body.append(box,el('small',t('AI 解读仅供个人反思。你对这些人和事的记忆，可能比通用的象征含义更贴切。',esLabel('This AI reading offers possibilities for reflection. Your own associations matter most.'))));
   return body;
 }

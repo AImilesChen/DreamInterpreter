@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {element,link,note} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
 import {pageLocale,translatedPath} from './locale.js';
@@ -33,7 +34,7 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
   if(sharing)row.append(sharing.panel);
 
   if(state.services.art){
-    const createLabel=t('生成梦境图片','Create dream image');
+    const createLabel=t('生成梦境图片',esLabel('Create dream image'));
     const trigger=element('button',createLabel,'button reading-art-trigger');
     trigger.type='button';
     row.prepend(trigger);
@@ -69,10 +70,10 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
             trigger.removeAttribute('aria-expanded');
           }
         }catch(error){
-          const retry=element('button',t('重试','Retry'),'button');
+          const retry=element('button',t('重试',esLabel('Retry')),'button');
           retry.type='button';
           retry.addEventListener('click',load);
-          trigger.textContent=t('查看梦境图片','View dream image');
+          trigger.textContent=t('查看梦境图片',esLabel('View dream image'));
           area.replaceChildren(element('p',error.message,'art-status'),retry);
         }finally{trigger.disabled=false;}
       };
@@ -85,23 +86,23 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
 }
 
 async function loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor}){
-  const create=element('button',t('确认生成','Generate image'),'button gold');
+  const create=element('button',t('确认生成',esLabel('Generate image')),'button gold');
   create.type='button';
-  const status=element('p',state.imageAllowance?.tier==='free'?t('首张免费，画作会和本次解读一起存入私人日记。','Your first image is free. We’ll save it with this reading in your private journal.'):t('使用一次生图额度，画作和解读将存入私人日记。','Uses one image credit and saves the artwork with this reading in your private journal.'),'art-status');
+  const status=element('p',state.imageAllowance?.tier==='free'?t('首张免费，画作会和本次解读一起存入私人日记。',esLabel('Your first image is free. We’ll save it with this reading in your private journal.')):t('使用一次生图额度，画作和解读将存入私人日记。',esLabel('Uses one image credit and saves the artwork with this reading in your private journal.')),'art-status');
   status.setAttribute('role','status');
-  const provider=state.imageAllowance?.tier==='member'?'fal.ai':'Cloudflare Workers AI';
-  const info=element('small',t('生成画作会将梦境描述发送给 '+provider+'。','Creating art sends a description of your dream to '+provider+'. '));
-  info.append(link('/privacy-policy',t('隐私政策','Privacy Policy')));
-  const heading=element('h2',t('梦境画作','Dream art'));
+  const provider=state.imageAllowance?.tier==='member'?'fal.ai':esLabel('Cloudflare Workers AI');
+  const info=element('small',t('生成画作会将梦境描述发送给 '+provider+'。',esLabel('Creating art sends a description of your dream to ')+provider+'. '));
+  info.append(link('/privacy-policy',t('隐私政策',esLabel('Privacy Policy'))));
+  const heading=element('h2',t('梦境画作',esLabel('Dream art')));
   const artwork=element('div',null,'reading-art-cover');
   artwork.setAttribute('aria-hidden','true');
   area.append(artwork,heading,create,status,info);
   const storage='illustrate-'+token;
   async function show(job,temporary=false) {
     if(job.status==='processing'){
-      trigger.textContent=t('查看生图进度','View progress');
+      trigger.textContent=t('查看生图进度',esLabel('View progress'));
       area.replaceChildren(artwork,heading,status);
-      status.textContent=t('正在创作梦境画作…','Creating your dream artwork…');
+      status.textContent=t('正在创作梦境画作…',esLabel('Creating your dream artwork…'));
       setTimeout(async()=>{
         try{await show(temporary?(await api('interpretations/'+resource(token))).temporaryArt:await api('art/'+resource(job.id)),temporary);}
         catch{status.textContent=translate('Refresh to check your illustration.');area.append(link(location.href,translate('Refresh')));}
@@ -114,7 +115,7 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
       create.disabled=false;
       area.replaceChildren(artwork,heading,status,create,info);return;
     }
-    trigger.textContent=t('查看梦境图片','View dream image');
+    trigger.textContent=t('查看梦境图片',esLabel('View dream image'));
     const img=element('img');
     img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt=translate('AI illustration of your dream');
     const actions=element('div',null,'row');
@@ -167,14 +168,14 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
   async function generate(){
     if(create.disabled)return;
 
-    create.disabled=true;status.textContent=t('正在准备画作…','Preparing your illustration…');
+    create.disabled=true;status.textContent=t('正在准备画作…',esLabel('Preparing your illustration…'));
     try{
       const requestKey=tab.get(storage)||crypto.randomUUID();
       tab.put(storage,requestKey);
       const saved=await api('interpretations/'+resource(token)+'/save','POST',{});
       if(tab.get('result')===token)tab.drop('resultUntil');
       markSaved(saved.id);
-      if(saved.description!==(result.originalDream??result.result.details))throw Error(t('梦境已修改，请打开日记为最新版本配图。','This entry has changed. Open your journal to illustrate the current version.'));
+      if(saved.description!==(result.originalDream??result.result.details))throw Error(t('梦境已修改，请打开日记为最新版本配图。',esLabel('This entry has changed. Open your journal to illustrate the current version.')));
       const job=await api('art','POST',{entryId:saved.id,version:saved.updatedAt,style:'auto',consent:true,tier:state.imageAllowance.tier,requestKey});
       await show(job);
     }catch(error){
@@ -193,16 +194,16 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
   }
   create.disabled=false;
   if(area.contains(create) && !state.imageAllowance?.remaining){
-    trigger.textContent=t('查看生图额度','View image credits');
+    trigger.textContent=t('查看生图额度',esLabel('View image credits'));
     if(state.services.stripe&&state.imageAllowance?.tier==='free'){
-      const more=element('button',t('查看图片套餐','View image plans'),'button');
+      const more=element('button',t('查看图片套餐',esLabel('View image plans')),'button');
       more.type='button';
       more.addEventListener('click',()=>{
         more.remove();const offer=makeOffer();
         offerAnchor.after(offer);offer.scrollIntoView({block:'nearest'});
       });
-      area.replaceChildren(artwork,heading,element('p',t('免费生图额度已用完。','You’ve used your free image.')),more);
+      area.replaceChildren(artwork,heading,element('p',t('免费生图额度已用完。',esLabel('You’ve used your free image.'))),more);
     }
-    else area.replaceChildren(element('p',t('本月的生图额度已用完。','No image credits remaining this month.')),link('/account?view=billing',translate('Open billing')));
+    else area.replaceChildren(element('p',t('本月的生图额度已用完。',esLabel('No image credits remaining this month.'))),link('/account?view=billing',translate('Open billing')));
   }
 }

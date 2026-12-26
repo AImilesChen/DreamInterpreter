@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {basePath,localeForPath,localePath} from './locale.js';
 
 const legacy='dreaminterpretation.analyticsPreference';
@@ -65,14 +66,14 @@ export function startAnalytics(app) {
   const zh=locale==='zh';
   const panel=document.createElement('section');
   panel.className='analytics-choice';
-  panel.setAttribute('aria-label',zh?'可选访问统计':'Optional analytics');
+  panel.setAttribute('aria-label',zh?'可选访问统计':esLabel('Optional analytics'));
   const text=document.createElement('p');
   text.textContent=zh
     ? '允许统计公开文章的访问和互动情况，帮助我们改善阅读体验。你可以随时更改选择。 '
-    : 'Allow optional analytics to help us improve public articles by measuring visits and interactions. You can change your choice anytime. ';
+    : esLabel('Allow optional analytics to help us improve public articles by measuring visits and interactions. You can change your choice anytime. ');
   const policy=document.createElement('a');
   policy.href=localePath('/privacy-policy',locale);
-  policy.textContent=zh?'隐私政策':'Privacy Policy';
+  policy.textContent=zh?'隐私政策':esLabel('Privacy Policy');
   text.append(policy);
   panel.append(text);
   const actions=document.createElement('div');
@@ -80,9 +81,9 @@ export function startAnalytics(app) {
   const manage=document.createElement('a');
   manage.className='button';
   manage.href=localePath('/?view=cookies',locale);
-  manage.textContent=zh?'管理':'Manage';
+  manage.textContent=zh?'管理':esLabel('Manage');
   actions.append(manage);
-  for(const [label,value] of [[zh?'拒绝':'Reject','reject'],[zh?'接受':'Accept','allow']]){
+  for(const [label,value] of [[zh?'拒绝':esLabel('Reject'),'reject'],[zh?'接受':esLabel('Accept'),'allow']]){
     const button=document.createElement('button');
     button.type='button';
     button.className='button';

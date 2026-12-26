@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {select, all, element, link, note, entryTitle, formatDate} from './dom.js';
 
 export function setupAccount(context) {
@@ -7,7 +8,7 @@ export function setupAccount(context) {
   const state = store.read();
   const unavailable = event => {
     event.preventDefault();
-    note(main, 'This service will be available after the account service is connected.', 'bad');
+    note(main, esLabel('This service will be available after the account service is connected.'), 'bad');
   };
 
   if (['signin', 'save-signin'].includes(id)) {
@@ -30,10 +31,10 @@ export function setupAccount(context) {
   if (['sent', 'save-sent'].includes(id)) {
     if (!demo) return;
     if (!state.demoSignIn && !fixture) return go('signin', {}, true);
-    main.querySelector('h1').textContent = 'Open your demo account';
-    main.querySelector('p').textContent = 'Email delivery is disabled in this preview.';
+    main.querySelector('h1').textContent = esLabel('Open your demo account');
+    main.querySelector('p').textContent = esLabel('Email delivery is disabled in this preview.');
     const open = main.querySelector('.gold');
-    open.textContent = 'Continue in demo';
+    open.textContent = esLabel('Continue in demo');
     open.addEventListener('click', event => {
       event.preventDefault();
       store.update(draft => {draft.profile = {demo: true}; draft.demoSignIn = null;});
@@ -72,7 +73,7 @@ export function setupAccount(context) {
         detail.append(title);
         container.append(detail);
       }
-      if (!entries.length && !filter) container.append(link(url('journal-empty'), 'Open my journal'));
+      if (!entries.length && !filter) container.append(link(url('journal-empty'), esLabel('Open my journal')));
     };
     filter?.addEventListener('input', render);
     sort?.addEventListener('change', render);
@@ -98,7 +99,7 @@ export function setupAccount(context) {
     main.querySelector('blockquote')?.remove();
     main.querySelector('[data-target=saved]')?.remove();
     const interpret = main.querySelector('[data-target=result]');
-    interpret.textContent = entry.interpretations ? 'Reinterpret this dream' : 'Interpret this dream';
+    interpret.textContent = entry.interpretations ? esLabel('Reinterpret this dream') : esLabel('Interpret this dream');
     interpret.addEventListener('click', event => {
       event.preventDefault();
       store.update(draft => {draft.draft = entry.description; draft.draftEntryId = entry.id;});
@@ -128,7 +129,7 @@ export function setupAccount(context) {
       event.preventDefault();
       const description = fields[2].value.trim();
       if (!description) {
-        note(form, 'Describe your dream before saving.', 'bad');
+        note(form, esLabel('Describe your dream before saving.'), 'bad');
         fields[2].focus();
         return;
       }

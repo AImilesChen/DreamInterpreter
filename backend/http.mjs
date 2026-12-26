@@ -3,6 +3,7 @@ import {ApiError, assert} from './policy.mjs';
 const visitorCookie = 'dream_visitor';
 const sessionCookie = 'dream_session';
 const googleCookie = '__Host-dream_google';
+const requestLocale=request=>['es','zh'].find(lang=>lang===request.headers.get('X-Dream-Locale'))||'en';
 const googleLocaleCookie = '__Host-dream_google_locale';
 const methods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
 function cookieValue(headers, name) {
@@ -126,9 +127,9 @@ export function makeHandler({service, billing, origin, secure = false, local = f
           const login=await google.start(identity.visitor);
           const response=reply({url:login.url});
           response.headers.append('Set-Cookie',cookie(googleCookie,login.flow,google.lifetimeSeconds,true));
-          const locale=request.headers.get('X-Dream-Locale')==='zh'?'zh':'en';
+          const locale=requestLocale(request);
           // Only two fixed interpreter destinations are allowed. Never use a client-supplied URL.
-          if(body.next==='interpret'||locale==='zh'){
+          if(body.next==='interpret'||locale!=='en'){
             const route=body.next==='interpret'?locale+'-interpret':locale;
             response.headers.append('Set-Cookie',cookie(googleLocaleCookie,route,google.lifetimeSeconds,true));
           }else if(cookieValue(request.headers,googleLocaleCookie)){
@@ -163,8 +164,8 @@ export function makeHandler({service, billing, origin, secure = false, local = f
             if(cookieValue(request.headers,googleLocaleCookie))response.headers.append('Set-Cookie',cookie(googleLocaleCookie,'',0,true));
           }
           const route=cookieValue(request.headers,googleLocaleCookie);
-          const prefix=route==='zh'||route==='zh-interpret'?'/zh':'';
-          const editor=(route==='zh-interpret'||route==='en-interpret') && ['success','cancelled'].includes(outcome);
+          const prefix=/^((?:zh|es))(?:-interpret)?$/.test(route)?'/'+route.slice(0,2):'';
+          const editor=['es-interpret','zh-interpret','en-interpret'].includes(route) && ['success','cancelled'].includes(outcome);
           const destination=editor ? (prefix||'/')+(outcome==='success'?'#resume-reading':'#interpret')
             : prefix+'/account?google='+outcome;
           response.headers.set('Location',destination);
@@ -205,7 +206,7 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         case 'POST billing/cancel': return reply(await billing.cancel(identity,body.expectedSubscription));
         case 'POST billing/portal': {
           assert(billing?.portal,404,'portal_unavailable','Billing management is unavailable.');
-          return reply(await billing.portal(identity,request.headers.get('X-Dream-Locale')==='zh'?'zh':'en'));
+          return reply(await billing.portal(identity,requestLocale(request)));
         }
         case 'POST support': return reply(await service.support(identity, body), 201);
         case 'GET staff/summary': return reply(await service.workspace.summary(identity));

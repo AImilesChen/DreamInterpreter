@@ -31,5 +31,5 @@ export function note(container, message, kind = '', actions = []) {
   status.replaceChildren(copy);
   return status;
 }
-export const formatDate = new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':'en-US', {dateStyle:'long',timeZone:'UTC'});
+export const formatDate = new Intl.DateTimeFormat(pageLocale()==='zh'?'zh-CN':pageLocale()==='es'?'es':'en-US', {dateStyle:'long',timeZone:'UTC'});
 export const entryTitle = entry => entry.title.trim() || translate('Untitled dream');

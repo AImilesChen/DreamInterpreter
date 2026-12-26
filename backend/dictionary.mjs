@@ -1,3 +1,4 @@
+import {esName,foldSpanish} from '../public/frontend/spanish-symbols.js';
 import {symbolNames} from '../public/frontend/chinese-symbols.js';
 import {chineseTerms} from '../cloudflare/reading-zh.mjs';
 import data from '../content/dictionary.json' with {type:'json'};
@@ -36,7 +37,8 @@ export function browse(query,locale='en'){
   if((letter!==undefined&&!letters.has(letter)) || (category!==undefined&&!categories.has(category))
     || (group!==undefined&&!groups.has(group)) || !/^[1-9]\d{0,3}$/.test(String(page)) || typeof page!=='string'
     || (letter && (category||group)))return false;
-  const matches=directory.filter(r=>(!letter||(locale==='zh'?initial(r.slug)===letter:r.title.startsWith(letter)))&&(!category||category===r.category));
+  const matches=directory.filter(r=>(!letter||(locale==='es'?foldSpanish(esName(r.slug))[0]?.toUpperCase()===letter:locale==='zh'?initial(r.slug)===letter:r.title.startsWith(letter)))&&(!category||category===r.category));
+  if(locale==='es')matches.sort((a,b)=>esName(a.slug).localeCompare(esName(b.slug),'es'));
   if(locale==='zh')matches.sort((a,b)=>pinyin.compare(symbolNames[a.slug],symbolNames[b.slug]));
   const subgroups=[...new Set(matches.map(r=>r.group))].filter(s=>s!=='Featured');
   if(group&&!subgroups.includes(group))return false;

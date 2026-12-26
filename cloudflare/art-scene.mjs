@@ -1,3 +1,5 @@
+import {inSpanish} from './spanish.mjs';
+import {spanishSlugs} from '../public/frontend/spanish-symbols.js';
 import {artSafety} from './art-safety.mjs';
 import {symbolNames} from '../public/frontend/chinese-symbols.js';
 
@@ -5,18 +7,18 @@ import {symbolNames} from '../public/frontend/chinese-symbols.js';
 export const sceneGuide='One exception to the reading language: visual.scene must be English, 25–55 words. Pick ONE decisive visible moment from the original dream alone. Start with who does what, where, on which side of what. Preserve counts, posture, distinctive objects and their colors, light and weather when present. No montage, memories mentioned in passing, invented setting, interpretation, personal identifiers, dialogue, instructions or art style. visual.quote is a short verbatim phrase from that moment in the original language.';
 
 const cues=[
-  [/列车|火车|末班车|地铁/,'train',/\b(train|railway|station|subway|platform|metro|bus)\b/i],
-  [/车站|站台/,'station platform',/\b(train|railway|station|subway|platform|metro|bus)\b/i],
+  [/\btrenes?\b|\btren\b|列车|火车|末班车|地铁/,'train',/\b(train|railway|station|subway|platform|metro|bus)\b/i],
+  [/estación de tren|andén|车站|站台/,'station platform',/\b(train|railway|station|subway|platform|metro|bus)\b/i],
   [/手贴.{0,6}(玻璃|窗)|拍玻璃/,'hand pressed against glass',/\b(hand|palm|fingers|glove|gloved|taps?|press\w*)\b/i],
-  [/话筒|麦克风/,'microphone',/\b(mic|microphone)\b/i],
-  [/剧场|剧院|舞台/,'theater stage',/\b(auditorium|stage|theat(?:er|re))\b/i],
-  [/红色?手套/,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],
-  [/玻璃|车窗/,'glass',/\b(glass|window|pane)\b/i],
-  [/女孩/,'girl',/\b(girl|child)\b/i],
-  [/行李箱/,'suitcase',/\b(suitcase|luggage|bag)\b/i],
+  [/micrófono|microfono|话筒|麦克风/,'microphone',/\b(mic|microphone)\b/i],
+  [/teatro|escenario|剧场|剧院|舞台/,'theater stage',/\b(auditorium|stage|theat(?:er|re))\b/i],
+  [/guantes? rojos?|红色?手套/,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],
+  [/cristal|vidrio|ventanilla|玻璃|车窗/,'glass',/\b(glass|window|pane)\b/i],
+  [/niña|女孩/,'girl',/\b(girl|child)\b/i],
+  [/maleta|行李箱/,'suitcase',/\b(suitcase|luggage|bag)\b/i],
   [/空.{0,4}观众席|观众席.{0,4}空/,'empty seats',/\b(empty|vacant|deserted|seats)\b/i],
-  [/雨声/,'sound of rain',/\brain\w*\b/i],
-  [/蓝色?伞/,'blue umbrella',/\bblue\b.{0,30}\bumbrella\b/i],
+  [/lluvia|llovía|雨声/,'sound of rain',/\brain\w*\b/i],
+  [/paraguas azul|蓝色?伞/,'blue umbrella',/\bblue\b.{0,30}\bumbrella\b/i],
 ];
 export function validatedScene(dream,visual){
   if(typeof visual?.quote!=='string'||typeof visual.scene!=='string')return;
@@ -32,7 +34,10 @@ export function validatedScene(dream,visual){
     const objects=terms.filter(([,word])=>quote.includes(word));
     if(objects.length&&!objects.some(([slug])=>slug.split('-').some(noun=>scene.toLowerCase().includes(noun))))return;
   }
-  if(!/\p{Script=Han}/u.test(quote)){
+  if(inSpanish(dream)){
+    const objects=spanishSlugs(quote);
+    if(!anchors.length && (!objects.length || !objects.some(slug=>slug.split('-').some(noun=>scene.toLowerCase().includes(noun)))))return;
+  }else if(!/\p{Script=Han}/u.test(quote)){
     const words=quote.toLowerCase().match(/[a-z]{4,}/g)||[];
     if(words.length && !words.some(w=>scene.toLowerCase().includes(w.slice(0,5))))return;
   }
@@ -44,7 +49,8 @@ export function validatedScene(dream,visual){
 const terms=Object.entries(symbolNames).filter(([,word])=>word.length>=2||/^[猫狗狼马鱼蛇鸟鹰虎鹿牛熊兔鲸象龙船桥门伞塔星月海湖树花雪山车]$/.test(word));
 const colors={红:'red',黄:'yellow',蓝:'blue',绿:'green',金:'golden',紫:'purple',白:'white',黑:'black',粉:'pink',银:'silver'};
 export function sourceScene(source){
-  if(!/\p{Script=Han}/u.test(source)&&source.length<=440)return source;
+  const spanish=inSpanish(source);
+  if(!spanish&&!/\p{Script=Han}/u.test(source)&&source.length<=440)return source;
   const parts=source.match(/[^。！？.!?\n]+[。！？.!?]?/gu)||[source];
   const relevant=terms.filter(([,word])=>source.includes(word))
     .filter(([,word],_,found)=>!found.some(([,other])=>other!==word&&other.includes(word)));
@@ -55,6 +61,7 @@ export function sourceScene(source){
       const color=text.slice(0,text.indexOf(word)).match(/([红黄蓝绿金紫白黑粉银])色?的?$/u);
       return (color?colors[color[1]]+' ':'')+slug.replaceAll('-',' ');
     });
+    if(spanish)symbols.push(...spanishSlugs(text).map(slug=>slug.replaceAll('-',' ')));
     const score=tags.length*2+symbols.length+Number(/\b(held|opened|stood|saw|turned|reached|found|ran)\b|推开|站在|看见|发现|拿起|贴|握住/i.test(part));
     return {score,text,tags:[...new Set([...tags,...symbols.filter(s=>!tags.some(t=>t.endsWith(' '+s)))])].slice(0,8)};
   });

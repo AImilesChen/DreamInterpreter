@@ -40,7 +40,7 @@ export default function SiteLayout({children,lang='en'}) {
         <link rel="stylesheet" href={productionBuild ? design.assets.style : '/ui/system/site.css'} />
         {productionBuild && <>
           <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/ui/assets/fonts/dm-sans-latin-wght-normal.woff2" />
-          {lang==='en' && <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/ui/assets/fonts/source-serif-4-latin-wght-normal.woff2" />}
+          {lang!=='zh-Hans' && <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/ui/assets/fonts/source-serif-4-latin-wght-normal.woff2" />}
           <link rel="modulepreload" href={design.assets.script} />
         </>}
       </head>

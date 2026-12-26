@@ -1,3 +1,5 @@
+import {spanishMetadata,esCopy} from '../lib/spanish-site.mjs';
+import {subjects} from '../public/frontend/spanish-symbols.js';
 import {scenarioByPath,scenarioPage,scenarioCover,scenarioSchema,symbolFocus} from '../lib/dream-scenarios.mjs';
 import {notFound, permanentRedirect, redirect} from 'next/navigation';
 import {homeMetadata,homeSchema} from '../lib/home-seo.mjs';
@@ -21,7 +23,7 @@ async function resolvePage({params, searchParams},locale) {
   const {segments} = await params;
   const query = await searchParams;
   const path = '/' + (segments || []).join('/');
-  if(locale==='zh' && !hasChinesePage(path))notFound();
+  if(locale!=='en' && !hasChinesePage(path))notFound();
   if(productionBuild && path==='/dream-interpretation' && query.view==='result' && query.example==='train'){
     permanentRedirect(localePath(railwayExamplePath,locale));
   }
@@ -74,7 +76,7 @@ export async function siteMetadata(props,locale='en') {
   const {path, route, query, entry, story, topic, scenario} = await resolvePage(props,locale);
   const publicPage = route.seo === 'index' && !query.view && !(['art','story','map'].includes(route.id) && Object.keys(query).length);
   const index = publicPage && indexingEnabled && (locale==='en'||chineseIndexPages.includes(path)) && !entry?.noindex && !((scenario || topic || path.startsWith('/dream-dictionary')) && Object.keys(query).length);
-  const localized = locale==='zh' ? chineseMetadata(path) : {};
+  const localized = locale==='es'?spanishMetadata(path,{entry,story,topic,scenario}):locale==='zh' ? chineseMetadata(path) : {};
   const publishedPath=localePath(path,locale);
   const title=localized.title || route.title;
   const metadata = {title, robots: {index, follow: publicPage && indexingEnabled}};
@@ -88,12 +90,13 @@ export async function siteMetadata(props,locale='en') {
       ? {url:'/dictionary-symbols/hero/'+entry.slug+'.webp',width:896,height:896,alt:locale==='zh'?symbolCoverAlts[entry.slug]:dedicatedCovers[entry.slug]}
     :{url:'/og-image.png',width:1200,height:630,alt:'AI Dream Interpreter'};
   if(locale==='zh')cover.alt=entry?symbolCoverAlts[entry.slug]:story?chineseArtStories[story.id].alt:localized.title;
+  if(locale==='es')cover.alt=esCopy(cover.alt)===cover.alt?localized.title:esCopy(cover.alt);
   const description=localized.description || (entry ? symbolDescription(entry) : route.description);
   if (publicPage) Object.assign(metadata, {
     description,
     alternates: {canonical: publishedPath, languages:index && !Object.keys(query).length ? languageAlternates(path) : undefined},
     openGraph: {
-      title, description, url: publishedPath, locale:locale==='zh'?'zh_CN':'en_US', type: scenario||story?'article':'website',
+      title, description, url: publishedPath, locale:locale==='zh'?'zh_CN':locale==='es'?'es_ES':'en_US', type: scenario||story?'article':'website',
       images: [cover],
     },
     twitter: {card: 'summary_large_image', title, description, images: [cover]},
@@ -116,18 +119,19 @@ export async function SitePage({locale,...props}) {
   const focus=scenario||symbolFocus.get(entry?.slug);
   const cover=focus?scenarioCover(focus,design.screens.story.images).url:topic?topicCover(topic).url:undefined;
   const markup=localizedPage(html,{path,locale,entry,selection,cover,query});
-  const chineseSchema=locale==='zh' && chineseIndexPages.includes(path) && !Object.keys(query).length
+  const meta=locale==='es'?spanishMetadata(path,{entry,story,topic,scenario}):locale==='zh'?chineseMetadata(path):{};
+  const localizedSchema=locale!=='en' && chineseIndexPages.includes(path) && !Object.keys(query).length
     ? JSON.stringify({'@context':'https://schema.org','@type':path==='/'?'WebSite':entry||topic||scenario||story?'Article':'WebPage',
-      ...(story?{headline:chineseArtStories[story.id].title,image:'https://dreaminterpretation.online'+story.image.src,about:chineseArtStories[story.id].topic}:{}),
-      name:chineseMetadata(path).title,description:chineseMetadata(path).description,inLanguage:'zh-Hans',url:'https://dreaminterpretation.online'+localePath(path,'zh')}).replaceAll('<','\\u003c')
+      ...(story?{headline:locale==='es'?esCopy(story.title):chineseArtStories[story.id].title,image:'https://dreaminterpretation.online'+story.image.src,about:locale==='es'?esCopy(story.topic):chineseArtStories[story.id].topic}:{}),
+      name:meta.title,description:meta.description,inLanguage:locale==='es'?'es':'zh-Hans',url:'https://dreaminterpretation.online'+localePath(path,locale)}).replaceAll('<','\\u003c')
     :null;
   return (
     <div className={'app-screen ' + (id === 'cookies' || id === 'cookie-confirm' ? 'inside' : screen.theme)}
       data-ga={productionBuild && indexingEnabled && route.seo==='index' && !Object.keys(query).length &&
         (entry || /^\/dream-(scenarios|themes|emotions|guides)\//.test(path)) ? 'G-GJXQEL24W3' : undefined}
       data-dictionary-entry={entry?.slug}
-      data-localized-paths={locale==='zh'?localizedPaths:undefined}
-      data-symbol-hint={id==='home'?(locale==='zh'&&bySlug.has(query.symbol)?'我梦见了'+symbolNames[query.symbol]+'……':symbolHint(query.symbol)):undefined}
+      data-localized-paths={locale!=='en'?localizedPaths:undefined}
+      data-symbol-hint={id==='home'?(locale==='es'&&bySlug.has(query.symbol)?'Soñé con '+subjects[query.symbol]+'…':locale==='zh'&&bySlug.has(query.symbol)?'我梦见了'+symbolNames[query.symbol]+'……':symbolHint(query.symbol)):undefined}
       data-screen={id} data-route={path} data-access={route.access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
@@ -141,7 +145,7 @@ export async function SitePage({locale,...props}) {
         <link rel="preload" as="fetch" crossOrigin="anonymous" href="/map/centres.json" />
       </>}
       <div className="screen-content" dangerouslySetInnerHTML={{__html: markup}} />
-      {chineseSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:chineseSchema}} />}
+      {localizedSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:localizedSchema}} />}
       {locale==='en' && id==='home' && productionBuild && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:homeSchema()}} />}
       {locale==='en' && (story || id==='art') && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:artSchema(route,story,design.screens.story.images)}} />}
       {locale==='en' && entry && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:symbolSchema(entry)}} />}

@@ -1,0 +1,88 @@
+{
+  "lead": "Soñar con una estación de tren puede reflejar la espera entre dos etapas. Tal vez ya sepas adónde quieres ir, pero aún te falte una señal para salir o necesites coordinarte con alguien.",
+  "overview": [
+    "En una estación se cruzan los planes de muchas personas. ¿Quién sabía en qué andén esperar? ¿A quién le sobraba tiempo y quién necesitaba una respuesta urgente para poder irse?",
+    "Ver partir un tren tras otro puede hacerte sentir que llegas tarde, aunque ninguno sea el tuyo. Recuerda a qué hora salía tu tren. ¿Habrías sentido la misma prisa si hubieras podido esperar con el panel de horarios a la vista?"
+  ],
+  "scenes": [
+    [
+      "Llegas a una estación desierta",
+      "El silencio puede darte calma si llegas con tiempo o inquietarte si necesitas ayuda. ¿Qué te indicaba que el tren seguía en servicio? Quizá te preocupe tener que tomar una decisión sin poder consultar a nadie."
+    ],
+    [
+      "Los trenes pasan sin detenerse",
+      "Hay mucho movimiento, pero ningún tren te lleva adonde quieres ir. Quizá veas oportunidades que otras personas sí pueden aprovechar. ¿Qué tendría que ofrecerte una oportunidad para que te interesara de verdad?"
+    ],
+    [
+      "Corres hacia otro andén",
+      "El cambio de andén puede desconcertarte si el aviso llega cuando ya vas de camino. ¿Quién se enteró a tiempo? Piensa si últimamente has tenido que cambiar de planes con tan poco margen."
+    ],
+    [
+      "Te despides en el andén",
+      "La salida del tren pone fin al tiempo que tienen juntos. ¿Pudiste decir lo que querías? Tal vez haya una conversación que te gustaría tener antes de que termine una etapa."
+    ],
+    [
+      "Esperas a alguien que no llega",
+      "Puedes ver cuándo salen los trenes, pero no sabes cuándo llegará esa persona. ¿Cuánto tiempo podías esperar? ¿Qué mensaje te habría ayudado a distinguir un retraso de un cambio de planes?"
+    ],
+    [
+      "Te sientas mientras los demás corren",
+      "Quizá tenías claro qué tren esperabas y podías tomarte un respiro. Si las prisas de los demás te hicieron dudar, piensa en una decisión reciente. ¿Qué ritmo habrías elegido sin mirar lo que hacían los demás?"
+    ]
+  ],
+  "details": [
+    [
+      "El número del andén",
+      "Un número fijo te orienta entre la multitud. Si cambia, el momento en que recibes el aviso puede explicar por qué de pronto te cuesta tanto llegar.",
+      "¿Quién se enteró a tiempo?"
+    ],
+    [
+      "Un banco frente a las vías",
+      "Sentarte puede permitirte seguir pendiente de tu tren sin dejarte llevar por las prisas de los demás.",
+      "¿Desde dónde podías esperar con tranquilidad sin perder de vista el tren?"
+    ],
+    [
+      "Un billete sin usar",
+      "Quizá todavía puedas hacer el viaje si averiguas cuándo sale el próximo tren. Si la fecha ya pasó, tal vez necesites buscar otra opción.",
+      "¿Para qué te servía aún ese billete?"
+    ],
+    [
+      "Un anuncio que apenas se entiende",
+      "Es difícil reaccionar a un cambio de horario cuando solo oyes la mitad del mensaje. ¿Había alguien que pudiera repetirte las palabras clave?",
+      "¿Qué necesitabas oír con claridad?"
+    ]
+  ],
+  "context": [
+    [
+      "Planear un transbordo",
+      "Identifica qué parte de tu plan tiene una hora fija y quién te avisará si cambia. Piensa en una alternativa por si pierdes la primera conexión."
+    ],
+    [
+      "Acordar dónde encontrarse",
+      "Elijan un punto de referencia y una forma de avisar si alguien se retrasa. ¿Cuánto puede esperar cada persona antes de tener que seguir su camino?"
+    ],
+    [
+      "Prepararte para una despedida",
+      "Piensa en lo que te gustaría decir antes de que las prisas acorten la conversación. A veces basta con una pregunta concreta o unas palabras de agradecimiento."
+    ]
+  ],
+  "life": "Recuerda qué tren querías tomar y qué señal esperabas. ¿Quién podría confirmarte el siguiente paso en una situación parecida de tu vida? ¿Cuánto tiempo te gustaría esperar?",
+  "faq": [
+    [
+      "¿Por qué seguía esperando un tren que nunca llegaba?",
+      "Quizá estés esperando una noticia sin saber cuándo llegará. ¿Había una hora fiable o alguna señal de que el tren se acercaba? Piensa cuánto tiempo quieres mantener un plan abierto sin recibir novedades."
+    ],
+    [
+      "¿Es lo mismo soñar con una estación que con un tren en marcha?",
+      "En la estación destacan la espera, los encuentros y la elección de una salida. A bordo de un tren en marcha quizá te preocupen más las consecuencias del rumbo que ya elegiste."
+    ],
+    [
+      "¿Qué significa que todos los trenes salgan a la vez?",
+      "Recuerda qué salida te importaba antes de que empezaran las prisas. Cuando todo parece urgente, es fácil olvidar que tal vez solo un tren te lleve a tu destino."
+    ],
+    [
+      "¿Por qué soñé con una estación abandonada?",
+      "Puede recordarte un camino que antes estaba abierto y ya no lo está. ¿Qué te hizo pensar que la estación seguía en servicio? ¿Qué opciones tienes ahora?"
+    ]
+  ]
+}

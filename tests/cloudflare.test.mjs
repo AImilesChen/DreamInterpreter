@@ -1146,6 +1146,10 @@ test('Google code flow binds the initiating browser, signs out, and preserves on
   await finish('cancelled',callback.replace('code=mock','error=access_denied'));
   await start(guestCookie,'zh');
   await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'/zh');
+  await start(guestCookie,'es');
+  await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'/es');
+  await start(guestCookie,'es','interpret');
+  await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'','/es#interpret');
   await start(guestCookie,'en','interpret');
   await finish('cancelled',callback.replace('code=mock','error=access_denied'),cookies,'','/#interpret');
   await start();

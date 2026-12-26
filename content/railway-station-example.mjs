@@ -3,6 +3,39 @@ export const railwayExampleId = 'waiting-for-a-train-example';
 export const railwayExamplePath = railwayStationPath + '#' + railwayExampleId;
 
 export const railwayExample = {
+  es: {
+    intro: 'Soñar con una estación de tren puede tener que ver con un cambio próximo. ¿Esperabas tu tren o a alguien que iba a viajar contigo? La misma espera puede despertar miedo a perder una oportunidad o preocupación por dejar a alguien atrás.',
+    label: 'Ejemplo de interpretación',
+    title: 'Soñé que esperaba un tren y el andén cambiaba sin parar',
+    description: '¿Qué significa soñar que esperas un tren y no encuentras el andén? Explora un sueño completo y descubre por qué el silencio de la estación pudo traer alivio.',
+    hook: 'El tren seguía sin llegar y, aun así, sentiste alivio. Quizá lo más agotador era tener que estar a punto de salir todo el tiempo.',
+    originalLabel: 'El sueño',
+    original: 'Estaba en una estación esperando un tren. Cada vez que sonaba un anuncio, cambiaba el número del andén. Miraba el billete una y otra vez, pero no lograba descifrar lo que decía. Los demás parecían saber adónde ir y yo dudaba si seguirlos. De pronto se hizo el silencio. El tren aún no había llegado, pero por fin pude respirar.',
+    sections: [
+      {heading:'Qué podría significar este sueño',paragraphs:[
+        'Piensa en algo que lleve unos días pendiente de confirmación. Quizá ya hayas hecho tu parte y tengas ganas de avanzar, pero otra persona decide la hora, el lugar o las condiciones. Cada aviso te obliga a replantearte el siguiente paso. Esa atención continua puede cansar incluso en un día en que apenas pasa nada.',
+        'El cambio más revelador llega cuando cesan los anuncios. Sigues en la estación y todavía falta el tren, pero tu cuerpo se relaja. ¿Recuerdas alguna ocasión reciente en la que hayas sentido algo parecido al silenciar el teléfono, aunque siguieras esperando una respuesta?'
+      ]},
+      {heading:'Tres detalles que se entienden mejor juntos',details:[
+        ['El andén que cambia','Sabes adónde quieres viajar. Lo que cambia es el camino para llegar. Quizá te resulte familiar si un plan se modifica cada vez que ya te has organizado.'],
+        ['El billete que no puedes leer','Tienes algo que debería orientarte y aun así no sabes qué hacer. ¿Has recibido últimamente una confirmación a la que le faltaba justo el dato que necesitabas?'],
+        ['Los demás viajeros','Verlos caminar con seguridad añade una comparación a la incertidumbre. Puede que te cueste preguntar cuando parece que todos los demás ya entendieron las instrucciones.']
+      ]},
+      {heading:'Por qué el silencio pudo aliviarte',paragraphs:[
+        'Tal vez aún quieras hacer ese viaje y solo necesites unos minutos para orientarte. Imagina que alguien señala el andén correcto. Si enseguida te entran ganas de ir, quizá lo que te pesa sea tener que adivinar qué hacer a cada momento.',
+        'Ahora imagina que te dicen que puedes volver a casa por hoy. Si esa idea te da más paz, quizá te convenga preguntarte cuánto tiempo quieres seguir esperando y qué parte del plan podrías cambiar.'
+      ]},
+      {heading:'Cómo relacionarlo con tu vida',paragraphs:[
+        'Elige una respuesta que estés esperando. Anota qué sabes, qué dato te falta y hasta dónde quieres comprometerte mientras tanto. Por ejemplo, puedes preguntar la fecha de una entrevista antes de reservar todo el fin de semana.',
+        'Vuelve por un momento a la estación. Si la próxima vez que suena el altavoz te confirman el andén, ¿sales corriendo o te apetece quedarte un rato en el banco? Esa primera reacción puede ayudarte a distinguir entre necesitar una indicación clara y necesitar descanso.'
+      ]}
+    ],
+    questions:[
+      ['¿Es lo mismo esperar un tren que perderlo?','Durante la espera, lo que va a pasar sigue abierto. Cuando el tren ya se ha ido, fíjate en qué te duele más, si perder la compañía de alguien, no llegar a destino o tener que reorganizar el viaje.'],
+      ['¿Y si hace poco viajé en tren?','Es posible que el sueño recoja detalles del viaje. Si al despertar recuerdas sobre todo el alivio al quedarse en silencio la estación, piensa en otros momentos recientes en los que hayas sentido ese mismo cambio.']
+    ],
+    cta:'Interpretar mi sueño'
+  },
   zh: {
     intro: '梦见火车站，可能和最近的一次转变有关。你在赶自己的车，还是在等人一起出发？同样是站在月台上，怕错过机会和担心落下一个人，牵挂的事情很不同。',
     label: '梦境解读案例',

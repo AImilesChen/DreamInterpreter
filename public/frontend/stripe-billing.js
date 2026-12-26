@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {translate} from './zh.js';
 import {element,formatDate,link,note,select} from './dom.js';
 import {api,resource,tab} from './integration-api.js';
@@ -7,11 +8,12 @@ const price=plan=>'US$'+(plan.amount/100).toFixed(2);
 // Until checkout starts the trial, its end date is an estimate in local time.
 export function trialNotice(plan,zh,now=Date.now()){
   if(!plan.trialDays)return '';
-  const end=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{year:'numeric',month:zh?'long':'short',day:'numeric'})
+  const end=new Intl.DateTimeFormat(zh?'zh-CN':pageLocale()==='es'?'es':'en-US',{year:'numeric',month:zh?'long':'short',day:'numeric'})
     .format(now+plan.trialDays*86400000);
+  if(!zh&&pageLocale()==='es')return 'La prueba gratuita termina aproximadamente el '+end+'. Ese día se cobrarán '+price(plan)+' (impuestos incluidos). La suscripción se renovará automáticamente cada año.';
   return zh
     ? '免费试用预计于'+end+'结束。届时收取年费 '+price(plan)+'（含税），此后每年自动续费。'
-    : 'Your free trial is expected to end on '+end+'. Your membership then renews automatically at '+price(plan)+' per year, tax included.';
+    : esLabel('Your free trial is expected to end on ')+end+'. Your membership then renews automatically at '+price(plan)+' per year, tax included.';
 }
 function destination(raw,hostname) {
   const url=new URL(raw);
@@ -45,7 +47,7 @@ export async function openCheckout(state,plan,go,reading) {
 
 export async function stripeBilling({id,state,go,url,query}) {
   const zh=pageLocale()==='zh';
-  const cycle=period=>zh?(period==='year'?'年':'月'):period;
+  const cycle=period=>pageLocale()==='es'?(period==='year'?'año':'mes'):zh?(period==='year'?'年':'月'):period;
   const main=select('main'),member=state.membership;
   const test=state.mode!=='production';
   const subscribed=member && member.status!=='ended';
@@ -85,10 +87,10 @@ export async function stripeBilling({id,state,go,url,query}) {
       if(plan==='annual'){
         const description=control.closest('section')?.querySelector('.amount + p');
         if(description)description.textContent=trial && !subscribed
-          ? (zh?'首次年付免费试用 '+trial+' 天。':'First annual membership only · '+trial+' days free. ')+trialNotice(state.plans.annual,zh)
+          ? (zh?'首次年付免费试用 '+trial+' 天。':pageLocale()==='es'?'Primera suscripción anual · '+trial+' días gratis. ':'First annual membership only · '+trial+' days free. ')+trialNotice(state.plans.annual,zh)
           : translate('US$39.99 billed yearly until canceled.');
       }
-      const label=trial?'Try free for 7 days':zh?(plan==='annual'?'选择年付':'选择月付'):'Continue with '+plan;
+      const label=trial?esLabel('Try free for 7 days'):zh?(plan==='annual'?'选择年付':'选择月付'):pageLocale()==='es'?(plan==='annual'?'Elegir plan anual':'Elegir plan mensual'):'Continue with '+plan;
       control.replaceWith(link(target,subscribed?translate('Manage membership'):label,'button gold'));
     }
     return;
@@ -104,20 +106,20 @@ export async function stripeBilling({id,state,go,url,query}) {
     const card=element('section',null,'panel');
     card.append(element('h2',trial?translate('Annual membership · 7 days free'):id==='monthly'?translate('Monthly membership'):translate('Annual membership')),
       element('p',translate('Unlimited dream readings and 30 dream images per month. Unused image credits expire at each monthly reset. Generation may pause when daily site capacity is reached.')),
-      summary([['Due today',trial?'US$0.00':amount],['Applicable tax','Included'],[trial?'After 7 days':'Automatic renewal',amount+' / '+cycle(period)]]));
+      summary([[esLabel('Due today'),trial?'US$0.00':amount],[esLabel('Applicable tax'),esLabel('Included')],[trial?esLabel('After 7 days'):esLabel('Automatic renewal'),amount+' / '+cycle(period)]]));
     const form=element('form');
     if(trial)card.append(element('p',trialNotice(plan,zh),'trial-notice'));
     const consent=element('label',null,'agree');
     const check=element('input');
     check.type='checkbox';check.required=true;check.autocomplete='off';
-    consent.append(check,element('span',zh ? (trial
+    consent.append(check,element('span',pageLocale()==='es'?(trial?'Acepto pagar '+amount+' al terminar los 7 días de prueba y cada año a partir de entonces. Puedo cancelar antes del primer cobro en Cuenta → Facturación.':'Acepto pagar '+amount+' hoy y cada '+cycle(period)+' hasta que cancele la renovación en Facturación.') : zh ? (trial
       ? '我同意在 7 天后支付 '+amount+'，此后每年自动续费。试用结束前可在个人中心的账单管理中取消，届时不会扣款。'
       : '我同意今天支付 '+amount+'，此后每'+cycle(period)+'自动续费，直至取消。可在下次扣款前通过账单管理停止续订。') : trial
-      ? 'I agree to pay '+amount+' after 7 days and yearly thereafter. I can cancel in Account → Billing before the trial ends to avoid the charge.'
-      : 'I agree to pay '+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
+      ? esLabel('I agree to pay ')+amount+' after 7 days and yearly thereafter. I can cancel in Account → Billing before the trial ends to avoid the charge.'
+      : esLabel('I agree to pay ')+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
     const links=element('div',null,'row');
     links.append(link('/terms',translate('Terms of Service')),link('/terms#s4',translate('Cancellations and refunds')),link('/privacy-policy',translate('Privacy Policy')));
-    const submit=element('button',test?translate('Open Stripe test checkout'):trial?translate('Start 7-day free trial'):(zh?'前往 Stripe 付款 · ':'Continue to Stripe · ')+amount,'button gold');
+    const submit=element('button',test?translate('Open Stripe test checkout'):trial?translate('Start 7-day free trial'):(zh?'前往 Stripe 付款 · ':esLabel('Continue to Stripe · '))+amount,'button gold');
     submit.type='submit';submit.disabled=true;
     check.addEventListener('change',()=>{submit.disabled=!check.checked;});
     form.append(consent,links,submit,link(url('plans'),translate('Back to plans'),'back'));
@@ -162,15 +164,15 @@ export async function stripeBilling({id,state,go,url,query}) {
         actions.append(plansLink());return;
       }
       status.textContent=translate('Waiting for Stripe to confirm your membership. Check here before starting another checkout.');
-      actions.append(button('Check status',update));
+      actions.append(button(esLabel('Check status'),update));
       if(id==='left' && receipt.checkoutUrl) {
         const oldAnnual=receipt.plan==='annual' && state.plans.annual.trialDays && receipt.amount>0;
         if(oldAnnual){
           status.textContent=translate('This earlier checkout charges the full annual price today. Close it to start your 7-day trial.');
         }else{
-          actions.append(button('Resume checkout',()=>destination(receipt.checkoutUrl,'checkout.stripe.com'),true));
+          actions.append(button(esLabel('Resume checkout'),()=>destination(receipt.checkoutUrl,'checkout.stripe.com'),true));
         }
-        actions.append(button('Close unpaid checkout',async()=>{await api(path+'/expire','POST',{});go('plans');}));
+        actions.append(button(esLabel('Close unpaid checkout'),async()=>{await api(path+'/expire','POST',{});go('plans');}));
       } else if(++attempts<7)timer=setTimeout(()=>update().catch(alert),3000);
       actions.append(link(url('billing'),translate('Open billing')));
     }
@@ -183,7 +185,7 @@ export async function stripeBilling({id,state,go,url,query}) {
     const actions=element('div',null,'row');
     actions.append(link(pending.checkoutUrl?url('left',{order:pending.id}):url(pending.plan),translate('Review checkout'),'button gold'));
     if(!member)actions.append(link(url('plans'),translate('Change plan'),'button'));
-    main.append(element('p',zh?'你有一笔未完成的'+(pending.plan==='annual'?'年付':'月付')+'订单。':'You have an unfinished '+pending.plan+' checkout.'),actions);
+    main.append(element('p',zh?'你有一笔未完成的'+(pending.plan==='annual'?'年付':'月付')+'订单。':pageLocale()==='es'?'Tienes un pedido pendiente del plan '+(pending.plan==='annual'?'anual':'mensual')+'.':'You have an unfinished '+pending.plan+' checkout.'),actions);
   }
   if(!member) {
     if(!pending)main.append(element('p',translate('You are on the free plan.'),'lead'),plansLink());
@@ -191,28 +193,28 @@ export async function stripeBilling({id,state,go,url,query}) {
     const plan=state.plans[member.plan];
     const active=member.status==='active';
     const card=element('section',null,'panel');
-    const boundary=member.trialing ? (member.renews?'First charge':'Trial ends')
-      : active ? (member.renews?'Renews on':'Access until') : 'Period ended';
+    const boundary=member.trialing ? (member.renews?esLabel('First charge'):esLabel('Trial ends'))
+      : active ? (member.renews?esLabel('Renews on'):esLabel('Access until')) : esLabel('Period ended');
     const end=new Date(member.periodEnd);
-    const rows=[['Plan',price(plan)+' / '+cycle(plan.interval)], [boundary,member.trialing?end.toLocaleString(zh?'zh-CN':'en-US',{dateStyle:'medium',timeStyle:'short'}):formatDate.format(end)]];
+    const rows=[[esLabel('Plan'),price(plan)+' / '+cycle(plan.interval)], [boundary,member.trialing?end.toLocaleString(zh?'zh-CN':pageLocale()==='es'?'es':'en-US',{dateStyle:'medium',timeStyle:'short'}):formatDate.format(end)]];
     if(active) {
-      rows.push(['Dream readings',state.allowance.unlimited?'Unlimited':zh?'剩余 '+state.allowance.remaining+' / '+state.allowance.limit:state.allowance.remaining+' of '+state.allowance.limit+' left']);
-      if(state.imageAllowance)rows.push(['Images left',state.imageAllowance.remaining+(zh?' / ':' of ')+state.imageAllowance.limit]);
+      rows.push([esLabel('Dream readings'),state.allowance.unlimited?esLabel('Unlimited'):zh?'剩余 '+state.allowance.remaining+' / '+state.allowance.limit:pageLocale()==='es'?state.allowance.remaining+' de '+state.allowance.limit+' disponibles':state.allowance.remaining+' of '+state.allowance.limit+' left']);
+      if(state.imageAllowance)rows.push([esLabel('Images left'),state.imageAllowance.remaining+(zh?' / ':pageLocale()==='es'?' de ':' of ')+state.imageAllowance.limit]);
       const reset=state.imageAllowance?.resetsAt;
-      if(reset && (member.renews || reset<member.periodEnd))rows.push(['Image credits reset',formatDate.format(new Date(reset))]);
+      if(reset && (member.renews || reset<member.periodEnd))rows.push([esLabel('Image credits reset'),formatDate.format(new Date(reset))]);
     }
     card.append(element('h2',member.trialing?translate('Your free trial'):active?translate('Your membership'):member.status==='past_due'?translate('Payment needs attention'):translate('Membership ended')),summary(rows));
     main.append(card);
     const actions=element('div',null,'row');
-    if(state.portalAvailable)actions.append(button('Manage billing and invoices',async()=>{
+    if(state.portalAvailable)actions.append(button(esLabel('Manage billing and invoices'),async()=>{
       const session=await api('billing/portal','POST',{});
       destination(session.url,'billing.stripe.com');
     },true));
     if(member.renews && subscribed) {
-      const off=button(member.trialing?'Cancel trial':'Cancel subscription',()=>{
+      const off=button(member.trialing?esLabel('Cancel trial'):esLabel('Cancel subscription'),()=>{
         const confirmation=element('section',null,'panel');
-        const keep=button('Keep renewal',()=>{confirmation.remove();off.hidden=false;});
-        const cancel=button('Confirm cancellation',async()=>{await api('billing/cancel','POST',{expectedSubscription:member.billingVersion});location.reload();});
+        const keep=button(esLabel('Keep renewal'),()=>{confirmation.remove();off.hidden=false;});
+        const cancel=button(esLabel('Confirm cancellation'),async()=>{await api('billing/cancel','POST',{expectedSubscription:member.billingVersion});location.reload();});
         const row=element('div',null,'row');row.append(keep,cancel);
         confirmation.append(element('h2',translate('Stop automatic renewal?')),element('p',member.trialing?translate('Keep trial access until the end of your 7 days. You won’t be charged.'):translate('Your subscription will not renew. Any remaining paid access continues until the end of this period. Cancellation does not issue a refund.')),row);
         off.hidden=true;actions.after(confirmation);keep.focus();
@@ -221,10 +223,10 @@ export async function stripeBilling({id,state,go,url,query}) {
     }
     if(!subscribed)actions.append(plansLink());
     main.append(actions);
-    const refund=button('Request a refund',async()=>{
+    const refund=button(esLabel('Request a refund'),async()=>{
       const paid=(await api('billing/last-paid')).order;
       if(!paid)throw new Error('No paid order was found. Please contact support.');
-      const submit=button('Send refund request',async()=>{
+      const submit=button(esLabel('Send refund request'),async()=>{
         await api('support','POST',{type:'refund',message:paid.id});
         confirm.replaceChildren(element('p',translate('Request received. A refund has not been issued. Your renewal setting is unchanged.')));
       });

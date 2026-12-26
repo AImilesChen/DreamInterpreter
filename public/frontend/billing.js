@@ -1,8 +1,9 @@
+import {esLabel} from './es.js';
 import {select, all, element, link, note, formatDate} from './dom.js';
 
 const plans = {
-  monthly: {name: 'Monthly', amount: 'US$4.99', period: 'month'},
-  annual: {name: 'Annual', amount: 'US$39.99', period: 'year'},
+  monthly: {name: esLabel('Monthly'), amount: 'US$4.99', period: 'month'},
+  annual: {name: esLabel('Annual'), amount: 'US$39.99', period: 'year'},
 };
 function addUtcMonths(date, count) {
   const result = new Date(date);
@@ -25,7 +26,7 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
       if (demo && !state.profile) anchor.href = url('signin', {next: anchor.dataset.target});
       if (!demo) anchor.addEventListener('click', event => {
         event.preventDefault();
-        note(main, 'Membership checkout is unavailable until payment processing is connected.', 'bad');
+        note(main, esLabel('Membership checkout is unavailable until payment processing is connected.'), 'bad');
       });
     }
     return;
@@ -39,7 +40,7 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
     const resetAt = addUtcMonths(new Date(), 1);
     const cells = main.querySelectorAll('dd');
     cells[3].textContent = total + ' on ' + formatDate.format(new Date(renewalDate));
-    form.querySelector('[type=submit]').textContent = 'Preview subscription';
+    form.querySelector('[type=submit]').textContent = esLabel('Preview subscription');
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!form.reportValidity()) return;
@@ -54,8 +55,8 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
   }
   if (id.startsWith('pending-')) {
     if (!state.order || state.order.plan !== id.replace('pending-', '')) return go('plans', {}, true);
-    main.querySelector('h1').textContent = 'Check your demo payment';
-    main.querySelector('p').textContent = 'Confirm the sample order to review the membership state.';
+    main.querySelector('h1').textContent = esLabel('Check your demo payment');
+    main.querySelector('p').textContent = esLabel('Confirm the sample order to review the membership state.');
     main.querySelector('[data-target=active]').addEventListener('click', event => {
       event.preventDefault();
       store.update(draft => {
@@ -69,12 +70,12 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
   }
   if (id === 'active') {
     if (!state.plan) return go('plans', {}, true);
-    main.querySelector('h1').textContent = 'Your demo membership is active.';
+    main.querySelector('h1').textContent = esLabel('Your demo membership is active.');
     return;
   }
   if (id === 'billing' && !state.plan) {
     const panel = main.querySelector('.panel');
-    panel.replaceChildren(element('h2', 'Free'), element('p', 'No subscription'), link(url('plans'), 'See membership options', 'button'));
+    panel.replaceChildren(element('h2', esLabel('Free')), element('p', esLabel('No subscription')), link(url('plans'), esLabel('See membership options'), 'button'));
     main.querySelector('[data-target=refund]')?.remove();
     return;
   }
@@ -90,20 +91,20 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
       [name + ' · ' + plans[plan.id].amount, date, plan.remaining + ' of 30', reset]
         .forEach((value, i) => {fields[i].textContent = value;});
       if (!plan.renews) {
-        main.querySelectorAll('dt')[1].textContent = 'Membership ends';
+        main.querySelectorAll('dt')[1].textContent = esLabel('Membership ends');
         main.querySelector('[data-target=cancel]')?.remove();
       }
     }
     if (id === 'manage') {
       main.querySelector('.lead').textContent = plan.renews
-        ? 'Your demo membership renews on ' + date + '.'
-        : 'Your demo membership ends on ' + date + '.';
-      main.querySelector('dd').textContent = plan.renews ? plans[plan.id].amount + ' · Sample total' : 'None';
+        ? esLabel('Your demo membership renews on ') + date + '.'
+        : esLabel('Your demo membership ends on ') + date + '.';
+      main.querySelector('dd').textContent = plan.renews ? plans[plan.id].amount + ' · Sample total' : esLabel('None');
       if (!plan.renews) main.querySelector('[data-target=cancel]')?.remove();
     }
     if (id === 'cancel') {
       if (!plan.renews) return go('canceled', {}, true);
-      main.querySelector('.lead').textContent = 'Turn off automatic renewal. Your demo benefits continue until ' + date + '.';
+      main.querySelector('.lead').textContent = esLabel('Turn off automatic renewal. Your demo benefits continue until ') + date + '.';
       main.querySelector('[data-target=canceled]').addEventListener('click', event => {
         event.preventDefault();
         store.update(draft => {draft.plan.renews = false;});
@@ -112,12 +113,12 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
     }
     if (id === 'canceled') {
       if (plan.renews) return go('billing', {}, true);
-      main.querySelector('.lead').textContent = 'Your demo membership ends on ' + date + '.';
+      main.querySelector('.lead').textContent = esLabel('Your demo membership ends on ') + date + '.';
     }
   }
   if (id === 'refund') {
     all('form input').forEach(field => {field.value = '';});
-    form.querySelector('button').textContent = 'Preview refund request';
+    form.querySelector('button').textContent = esLabel('Preview refund request');
     form.addEventListener('submit', event => {
       event.preventDefault();
       store.update(draft => {draft.refunded = true;});
@@ -126,6 +127,6 @@ export function setupBilling({store, demo, fixture, id, url, go}) {
   }
   if (id === 'requested') {
     if (!state.refunded) return go('refund', {}, true);
-    main.querySelector('h1').textContent = 'Demo refund request received.';
+    main.querySelector('h1').textContent = esLabel('Demo refund request received.');
   }
 }

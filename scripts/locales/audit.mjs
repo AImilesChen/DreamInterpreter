@@ -1,3 +1,4 @@
+import {railwayStationPath,railwayExample} from '../../content/railway-station-example.mjs';
 import {load} from 'cheerio';
 import {chineseIndexPages,chineseMetadata,languageAlternates} from '../../lib/chinese-site.mjs';
 import {chineseDictionary} from '../../content/zh/dictionary.mjs';
@@ -47,7 +48,7 @@ async function inspect(path){
     titles.add(title); descriptions.add(description);
     const schemas=$('script[type="application/ld+json"]').map((_,el)=>JSON.parse($(el).html())).get();
     check(schemas.some(s=>s.inLanguage===lang&&s.url===url),link,'JSON-LD');
-    const visible=$('main').clone().find('a[data-letter]').remove().end().text().replace(/DeepSeek|Google|Dream Interpreter|Natural Earth|MapLibre|English|GPS/g,'');
+    const visible=$('main').clone().find('a[data-letter],.language-picker').remove().end().text().replace(/DeepSeek|Google|Dream Interpreter|Natural Earth|MapLibre|English|GPS/g,'');
     check(!/[a-z]{3}/i.test(visible),link,'English in main content');
     const slug=path.split('/').at(-1),a=path.startsWith('/dream-dictionary/')&&chineseDictionary[slug];
     const links=$('main a[href^="/zh/dream-dictionary/"]').map((_,el)=>$(el).attr('href').split(/[?#]/)[0]).get();
@@ -84,9 +85,11 @@ async function inspect(path){
     }
     await images.get(src);
     check($('#scenes article').length===6,link,'six scenes');
-    check($('#questions details').length===a.faq.length,link,'FAQ');
+    const faq=[...a.faq,...(path===railwayStationPath?railwayExample.zh.questions:[])];
+    check($('#questions details').length===faq.length,link,'FAQ');
+    for(const [q] of faq)check($('#questions').text().includes(q),link,'missing question '+q);
     for(const id of a.links)check(links.includes('/zh/dream-dictionary/'+id),link,'related '+id);
-    rows.push({slug,title,description,src,scenes:a.scenes.length,faq:a.faq.length,links:links.length,preview:'http://127.0.0.1:3442'+zh});
+    rows.push({slug,title,description,src,scenes:a.scenes.length,faq:faq.length,links:links.length,preview:'http://127.0.0.1:3442'+zh});
   }
 }
 let next=0;

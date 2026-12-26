@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {pageLocale} from './locale.js';
 import {element as el} from './dom.js';
 import {countryLabels} from './globe-labels.js';
@@ -29,6 +30,12 @@ export async function globe({select,preview,fallback}){
   const home=()=>Math.log2(Math.min(container.clientWidth,container.clientHeight)*.95*Math.PI/512);
   const center=[26,25];
   const map=new lib.Map({container,center,zoom:home(),minZoom:-.2,maxZoom:4.8,
+    ...(pageLocale()==='es' && {locale:{
+      'Map.Title':'Mapa de sueños','Marker.Title':'Sueño','Popup.Close':'Cerrar',
+      'CooperativeGesturesHandler.WindowsHelpText':'Usa Ctrl y la rueda del ratón para cambiar el zoom',
+      'CooperativeGesturesHandler.MacHelpText':'Usa ⌘ y la rueda del ratón para cambiar el zoom',
+      'CooperativeGesturesHandler.MobileHelpText':'Usa dos dedos para mover el mapa',
+    }}),
     ...(zh && {locale:{
       'Map.Title':'梦境地图','Marker.Title':'梦境标记','Popup.Close':'关闭',
       'CooperativeGesturesHandler.WindowsHelpText':'按住 Ctrl 键并滚动鼠标滚轮缩放地图',
@@ -101,8 +108,8 @@ export async function globe({select,preview,fallback}){
   function label(){
     const play=paused||inspecting();
     spin.classList.toggle('play',play);
-    spin.textContent=zh?(play?'旋转地球':'暂停'):play?'Rotate globe':'Pause';
-    spin.title=zh?(inspecting()?'返回全球视图并旋转':play?'开始旋转':'暂停旋转'):inspecting()?'Return to global view and rotate':play?'Start rotation':'Pause rotation';
+    spin.textContent=zh?(play?'旋转地球':'暂停'):play?esLabel('Rotate globe'):esLabel('Pause');
+    spin.title=zh?(inspecting()?'返回全球视图并旋转':play?'开始旋转':'暂停旋转'):inspecting()?esLabel('Return to global view and rotate'):play?esLabel('Start rotation'):esLabel('Pause rotation');
     spin.setAttribute('aria-label',spin.title);
     spin.hidden=!!active||dead;
   }
@@ -123,7 +130,7 @@ export async function globe({select,preview,fallback}){
   byId('plus').onclick=()=>zoomBy(.75);
   byId('minus').onclick=()=>zoomBy(-.75);
   byId('reset').onclick=()=>select('');
-  const names=new Intl.DisplayNames([zh?'zh-Hans':'en'],{type:'region'});
+  const names=new Intl.DisplayNames([zh?'zh-Hans':pageLocale()==='es'?'es':'en'],{type:'region'});
   const labels=countryLabels(marks,map,lib,centres,names);
   function countryAt(point){
     const code=labels.at(point)||map.queryRenderedFeatures(point,{layers:['land']})[0]?.properties.code;
@@ -177,8 +184,8 @@ export async function globe({select,preview,fallback}){
       }
       b.group=g;
       const recent=g.recentCount>0;
-      const title=zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
-        (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?'Zoom in to see '+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?'Preview recently shared dream':'Preview dream'))+' · '+names.of(key);
+      const title=pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+g.count+' sueños cercanos':(g.count>1?g.count+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
+        (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?esLabel('Zoom in to see ')+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?esLabel('Preview recently shared dream'):esLabel('Preview dream')))+' · '+names.of(key);
       if(b.title!==title||b.dataset.active!==String(g.codes.includes(active||selected))){
         b.title=title;b.setAttribute('aria-label',title);
         b.dataset.active=String(g.codes.includes(active||selected));

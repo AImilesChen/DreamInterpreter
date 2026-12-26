@@ -45,8 +45,8 @@ export function lockedReading(report){
       part+=c;
       if(!/\s/u.test(c) && --left===0)break;
     }
-    // Prefer a word boundary for English without cutting back a long CJK sentence.
-    if(/[a-z]$/i.test(part) && /[a-z]/i.test(text[part.length]||'')){
+    // Prefer a word boundary for Latin scripts without cutting back a long CJK sentence.
+    if(/\p{Script=Latin}$/u.test(part) && /\p{Script=Latin}/u.test(text[part.length]||'')){
       const shorter=part.replace(/\s+\S+$/u,'');
       if(part.length-shorter.length<=Math.max(1,length*.025))part=shorter;
     }

@@ -1,3 +1,5 @@
+import {inSpanish} from './spanish.mjs';
+import {spanishSlugs} from '../public/frontend/spanish-symbols.js';
 import {bySlug,matchSymbols} from '../backend/dictionary.mjs';
 import {chineseTerms} from './reading-zh.mjs';
 
@@ -20,7 +22,8 @@ export function readingSymbols(dream) {
     const slug=aliases.get(match[0]);
     add(slug,slug==='tea'||slug==='window'?0.5:1);
   }
-  for(const entry of matchSymbols(dream,16))add(entry.slug,1);
+  if(inSpanish(dream))for(const slug of spanishSlugs(dream))add(slug,1);
+  else for(const entry of matchSymbols(dream,16))add(entry.slug,1);
   if(hits.has('childhood-home'))hits.delete('house');
   return [...hits].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([slug])=>bySlug.get(slug));
 }
@@ -32,8 +35,8 @@ const library=[
   [/\b(teeth|tooth|dentist)\b|牙/i,'Teeth: what was the person trying to do when the change happened? Consider speech or vulnerability only if relevant.'],
   [/\b(chased|chasing|pursued|running away)\b|追赶|追逐|被追/i,'Being chased: consider distance, urgency and what the dreamer expected if caught.'],
   [/\b(fall|fell|falling)\b|坠落|掉下|跌落/i,'Falling: distinguish slipping, jumping and a change in the surroundings. Consider what happened just before the fall.'],
-  [/\b(afraid|scared|fear|terrified)\b|害怕|恐惧|惊恐/i,'Fear: locate when the feeling appeared and distinguish an event from anticipation.'],
-  [/\b(repeating|again|recurring)\b|反复|重复|又梦到/i,'Recurring dreams: notice what repeats and what changes, including the setting and emotion.']
+  [/\b(afraid|scared|fear|terrified)\b|miedo|temor|asustad[oa]|害怕|恐惧|惊恐/i,'Fear: locate when the feeling appeared and distinguish an event from anticipation.'],
+  [/\b(repeating|again|recurring)\b|otra vez|repetía|反复|重复|又梦到/i,'Recurring dreams: notice what repeats and what changes, including the setting and emotion.']
 ];
 export function readingContext(dream, matches=readingSymbols(dream)){
   const selected=library.filter(([pattern])=>pattern.test(dream)).map(([,note])=>note);

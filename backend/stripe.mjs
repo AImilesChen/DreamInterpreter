@@ -124,7 +124,7 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
     async portal(customer,locale) {
       assert(portal && customer,503,'portal_unavailable','Billing management is unavailable.');
       const session=await stripe.billingPortal.sessions.create({customer,configuration:portal,
-        ...(locale==='zh'?{locale:'zh'}:{}),return_url:origin+(locale==='zh'?'/zh':'')+'/account?view=billing'});
+        ...(['es','zh'].includes(locale)?{locale}:{}),return_url:origin+(['es','zh'].includes(locale)?'/'+locale:'')+'/account?view=billing'});
       return {url:validateUrl(session.url,'billing.stripe.com')};
     },
     async pendingCheckout(id,orderId,close=false) {

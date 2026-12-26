@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {select, all, element, link, note} from './dom.js';
 import {createDemoStore} from './demo-store.js';
 import {setupDictionary} from './dictionary.js';
@@ -43,7 +44,7 @@ async function initialize() {
           sessionStorage.setItem('dream.locale.position',JSON.stringify([Date.now(),choice.pathname,nodes.indexOf(section),-rect.top/rect.height]));
         }catch{}
       }
-      try{localStorage.setItem('dreaminterpretation.locale',choice.lang==='zh-Hans'?'zh':'en');}catch{}
+      try{localStorage.setItem('dreaminterpretation.locale',choice.lang.split('-')[0]);}catch{}
       if(location.hash&&/^#[\w-]+$/.test(location.hash)){
         const target=new URL(choice.href,location.origin);
         if(basePath(target.pathname)===basePath(location.pathname)){
@@ -63,9 +64,10 @@ async function initialize() {
   const order=query.get('order');
   if(basePath(location.pathname)==='/subscription' && /^[\da-f-]{36}$/i.test(order||'') &&
       ['left','pending-monthly','pending-annual'].includes(query.get('view')) && pageLocale()==='en' &&
-      sessionStorage.getItem('dreamintegration.order-locale-'+order)==='zh'){
+      ['es','zh'].includes(sessionStorage.getItem('dreamintegration.order-locale-'+order))){
+    const targetLocale=sessionStorage.getItem('dreamintegration.order-locale-'+order);
     sessionStorage.removeItem('dreamintegration.order-locale-'+order);
-    location.replace(localePath(location.pathname+location.search+location.hash,'zh'));
+    location.replace(localePath(location.pathname+location.search+location.hash,targetLocale));
     return;
   }
   if(id==='home' && app.dataset.symbolHint && location.hash==='#interpret'){
@@ -109,12 +111,12 @@ async function initialize() {
     return go(location.pathname.slice(1).replace('/', '-'), {}, true);
   }
   if (demo && !fixture && id === 'admin-denied') {
-    const enter = element('button', 'Open staff demo', 'button gold');
+    const enter = element('button', esLabel('Open staff demo'), 'button gold');
     enter.addEventListener('click', () => {
       store.update(state => {state.staff = true;});
       go(location.pathname.slice(1).replace('/', '-'));
     });
-    note(main, 'Use fictional records to review the staff interface.', '', [enter]);
+    note(main, esLabel('Use fictional records to review the staff interface.'), '', [enter]);
   } else if (demo && !fixture && app.dataset.staff === 'true' && !current.staff) {
     const target = location.pathname + '?view=admin-denied';
     return location.replace(target);
@@ -158,12 +160,12 @@ async function initialize() {
   }
 
   if (demo && current.profile && id === 'account-privacy' && !fixture) {
-    const clear = element('button', 'Clear local demo data', 'button');
+    const clear = element('button', esLabel('Clear local demo data'), 'button');
     const confirmation = element('dialog');
-    confirmation.append(element('h2', 'Clear local demo data?'), element('p', 'This removes the sample account, drafts, diary and billing state from this tab.'));
+    confirmation.append(element('h2', esLabel('Clear local demo data?')), element('p', esLabel('This removes the sample account, drafts, diary and billing state from this tab.')));
     const actions = element('div', '', 'row');
-    const keep = element('button', 'Keep demo data', 'button');
-    const remove = element('button', 'Clear demo data', 'button danger');
+    const keep = element('button', esLabel('Keep demo data'), 'button');
+    const remove = element('button', esLabel('Clear demo data'), 'button danger');
     actions.append(keep, remove);
     confirmation.append(actions);
     main.append(clear, confirmation);
@@ -238,18 +240,18 @@ function setupSupport({demo, fixture, store, id, url, go}) {
   if (basePath(location.pathname) !== '/contact') return;
   if (id === 'received' && !fixture) {
     if (!demo || !store.read().contactAccepted) return go('contact', {}, true);
-    main.querySelector('h1').textContent = 'Demo message reviewed.';
-    main.querySelector('p').textContent = 'No message was sent.';
+    main.querySelector('h1').textContent = esLabel('Demo message reviewed.');
+    main.querySelector('p').textContent = esLabel('No message was sent.');
     return;
   }
   const form = main.querySelector('form');
   if (!form || fixture) return;
   form.querySelector('input[type=email]').value = '';
-  if (demo) form.querySelector('button').textContent = 'Preview message';
+  if (demo) form.querySelector('button').textContent = esLabel('Preview message');
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!demo) {
-      note(main, 'Contact submissions will be available after a support channel is configured.', 'bad');
+      note(main, esLabel('Contact submissions will be available after a support channel is configured.'), 'bad');
       return;
     }
     if (!form.reportValidity()) return;

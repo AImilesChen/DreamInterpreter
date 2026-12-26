@@ -1,3 +1,4 @@
+import {esLabel} from './es.js';
 import {tab} from './integration-api.js';
 import {pageLocale,translatedPath} from './locale.js';
 import {translate} from './zh.js';
@@ -5,13 +6,13 @@ import {translate} from './zh.js';
 export function illustrationAction(state,recent){
   const balance=state.imageAllowance;
   if(state.account && balance?.tier==='member' && !balance.remaining){
-    return ['/dream-art?tab=mine','View my artwork'];
+    return ['/dream-art?tab=mine',esLabel('View my artwork')];
   }
   if(state.account && balance?.tier==='free' && !balance.remaining && state.services.stripe){
-    return ['/subscription','View image plans'];
+    return ['/subscription',esLabel('View image plans')];
   }
-  if(recent)return ['/dream-interpretation?view=result','Open my reading'];
-  return [state.account?'/dream-art?tab=create':'/#interpret','Create Dream Art'];
+  if(recent)return ['/dream-interpretation?view=result',esLabel('Open my reading')];
+  return [state.account?'/dream-art?tab=create':'/#interpret',esLabel('Create Dream Art')];
 }
 
 export function updateArtLinks(state){
@@ -56,7 +57,7 @@ export function setupArtCollection(){
     const showing=theme==='All'?matches.slice(0,limit):matches;
     for(const card of cards)card.hidden=!showing.includes(card);
     load.hidden=showing.length===matches.length;
-    count.textContent=pageLocale()==='zh'?`显示 ${showing.length} 张，共 ${matches.length} 张画作`:showing.length+' of '+matches.length+' illustrations';
+    count.textContent=pageLocale()==='zh'?`显示 ${showing.length} 张，共 ${matches.length} 张画作`:pageLocale()==='es'?showing.length+' de '+matches.length+' imágenes':showing.length+' of '+matches.length+' illustrations';
   }
   for(const b of tabs)b.addEventListener('click',()=>filter(b));
   load.addEventListener('click',()=>{
@@ -71,7 +72,7 @@ export function setupArtCollection(){
   function schedule(){
     clearInterval(rotator);
     toggle.textContent=stopped?'▶':'Ⅱ';
-    toggle.setAttribute('aria-label',translate(stopped?'Play slideshow':'Pause slideshow'));
+    toggle.setAttribute('aria-label',translate(stopped?esLabel('Play slideshow'):esLabel('Pause slideshow')));
     if(!stopped && visible && !document.hidden)
       rotator=setInterval(()=>showFeature(1),8000);
   }
