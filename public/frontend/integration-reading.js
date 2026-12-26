@@ -134,7 +134,36 @@ function readingLoginDialog(field, googleAvailable) {
   return modal;
 }
 
-export async function connectEditor({id, state, go, query, url, app, previewRequest}) {
+function saveDraft(field) {
+  if (field.value) tab.put('draft', field.value);
+  else tab.drop('draft');
+}
+
+function updateCount(count, field, limit) {
+  const length=field.value.length;
+  count.textContent = length + ' / ' + limit.toLocaleString(formatLocale());
+  count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+length+' / '+limit+' 字符':pageLocale()==='de'?length+' von '+limit+' Zeichen':pageLocale()==='es'?length+' de '+limit+' caracteres':length+' of '+limit+' characters');
+}
+
+// Bind the public input before awaiting the session. Never restore a stored draft
+// into a journal entry or replace text the reader has already started editing.
+export function startHomeDraft(query) {
+  const field=select('#dream');
+  if (!field || !select('#deepseek-consent') || query.get('journal') ||
+      tab.get('request') || location.hash==='#resume-reading') return;
+  const count=element('span');
+  select('#hint').append(count);
+  const change=()=>{
+    saveDraft(field);
+    updateCount(count,field,field.maxLength);
+  };
+  if (field.value) change();
+  else updateCount(count,field,field.maxLength);
+  field.addEventListener('input',change);
+  return {count,stop:()=>field.removeEventListener('input',change)};
+}
+
+export async function connectEditor({id, state, go, query, url, app, previewRequest, homeDraft}) {
   const field = select('#dream');
   if (!field) return;
   const form = field.form;
@@ -154,7 +183,13 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
   const exhausted=state.allowance.limit===1 && state.allowance.remaining===0 && !state.previewAvailable;
   // A returning account with no new preview should resume its reading before
   // restoring or focusing an unsent guest draft. Pending requests recover below.
-  if(consent && state.mode==='production' && state.account && exhausted && !journalId && !tab.get('request')){
+  const reportOnly=consent && state.mode==='production' && state.account && exhausted && !journalId && !tab.get('request');
+  if (id==='home' && consent && state.mode==='production' && !journalId) {
+    if (reportOnly) tab.put('reportLayout',String(Date.now()));
+    else tab.drop('reportLayout');
+  }
+  if(reportOnly){
+    homeDraft?.stop();
     if(belowEditor!==form)belowEditor.remove();
     return returnToReading(form,{state,url,go,app,previewRequest});
   }
@@ -180,8 +215,10 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     else belowEditor.append(back);
     select('.notice').textContent=translate('Your reading will be saved to this journal entry.');
   }
+  homeDraft?.stop();
   const draft = entry?.description ?? tab.get('draft');
   if (draft !== null) field.value = draft;
+  if (consent && id==='home') button.disabled=false;
   field.setAttribute('aria-describedby', 'hint status');
   const sampleOnly = state.mode === 'preview' && !state.services.ai && !tab.get('request');
   const footer = select('.notice small');
@@ -201,19 +238,17 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
     select('.notice').firstChild.textContent = translate('Unlimited dream readings with your membership.');
   }
   const hint = select('#hint');
-  const count = element('span');
-  hint.append(count);
+  const count = homeDraft?.count ?? element('span');
+  if (!homeDraft) hint.append(count);
   function update() {
-    count.textContent = consent ? field.value.length + ' / ' + state.characterLimit.toLocaleString(formatLocale())
-      : ' · ' + field.value.length + ' / ' + state.characterLimit + ' characters';
-    if (consent) count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+field.value.length+' / '+state.characterLimit+' 字符':pageLocale()==='de'?field.value.length+' von '+state.characterLimit+' Zeichen':pageLocale()==='es'?field.value.length+' de '+state.characterLimit+' caracteres':field.value.length+' of '+state.characterLimit+' characters');
+    if (consent) updateCount(count,field,state.characterLimit);
+    else count.textContent = ' · ' + field.value.length + ' / ' + state.characterLimit + ' characters';
     if (!consent && example) example.querySelector('span').textContent = field.value.trim() ? translate('Read an example') : translate('Try an example');
   }
   update();
   field.addEventListener('input', () => {
     if (entry) return;
-    if (field.value) tab.put('draft', field.value);
-    else tab.drop('draft');
+    saveDraft(field);
     form.classList.remove('error', 'over');
     field.removeAttribute('aria-invalid');
     if (!tab.get('request') && !button.disabled) status.textContent = '';

@@ -3,7 +3,7 @@ import {translate} from './zh.js';
 import {all, element, note, select} from './dom.js';
 import {basePath,translatedPath,pageLocale} from './locale.js';
 import {api, resource, tab} from './integration-api.js';
-import {connectEditor, connectResult} from './integration-reading.js';
+import {connectEditor, connectResult, startHomeDraft} from './integration-reading.js';
 import {connectAuth, connectJournal, connectGoogle} from './integration-account.js';
 import {connectBilling} from './integration-billing.js';
 import {connectGallery} from './gallery.js';
@@ -20,6 +20,7 @@ export async function setupIntegration(context) {
   const main = select('main');
   // Keep statically labelled controls inoperative if fetching the session fails.
   for (const form of all('form')) form.addEventListener('submit', event => event.preventDefault());
+  let homeDraft;
   try {
     if(id==='art')setupArtCollection();
     const privateView=app.dataset.access==='account'||app.dataset.access==='session'||id==='art'||id==='shared';
@@ -27,6 +28,7 @@ export async function setupIntegration(context) {
     // Use it only after the session confirms the same owner's current preview.
     let pendingPreview;
     if(id==='home'){
+      homeDraft=startHomeDraft(context.query);
       try{
         const hint=JSON.parse(tab.get('localePreview'));
         tab.drop('localePreview');
@@ -38,7 +40,7 @@ export async function setupIntegration(context) {
     const state = context.contentOnly && !privateView && !select('#deepseek-consent, #google-login, .tiers button[data-target=monthly]') ? {
       mode:'production', account:null, characterLimit:2000, services:{ai:false,email:false,stripe:false}, allowance:{limit:1}
     } : await api('session');
-    const integrated = {...context,state};
+    const integrated = {...context,state,homeDraft};
     if(id==='home' && state.account && state.previewId){
       if(pendingPreview?.id===state.previewId)integrated.previewRequest=pendingPreview.request;
       for(const a of all('.language-picker a[lang]:not([aria-current])')){
@@ -102,7 +104,10 @@ export async function setupIntegration(context) {
     }
     if (main) {
       // Public symbol lookup is initialized independently and needs no account session.
-      for (const control of main.querySelectorAll('form:not(#lookup) :is(button,input,textarea)')) control.disabled=true;
+      for (const control of main.querySelectorAll('form:not(#lookup) :is(button,input,textarea)')) {
+        if (homeDraft && control.id==='dream') continue;
+        control.disabled=true;
+      }
       const retry=element('button',translate('Reload page'),'button');
       retry.addEventListener('click',()=>location.reload());
       const feedback=note(main, error.message || translate('The integration is unavailable.'), 'bad', [retry]);

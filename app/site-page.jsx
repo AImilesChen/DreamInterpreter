@@ -138,6 +138,16 @@ export async function SitePage({locale,...props}) {
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
       {productionBuild && id==='home' && <>
+        {/* A same-tab layout hint only. The session still determines access and content. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{__html:`
+          try {
+            const age = Date.now() - Number(sessionStorage.getItem('dreamintegration.reportLayout'));
+            if ((age >= 0 && age < 1800000) || sessionStorage.getItem('dreamintegration.request') ||
+                new URLSearchParams(location.search).get('journal') || location.hash === '#resume-reading') {
+              document.currentScript.dataset.waitForReading = 'true';
+            }
+          } catch {}
+        `}} />
         <link rel="preload" as="image" media="(max-width:699px)" href="/ui/assets/lake-mobile.webp" fetchPriority="high" />
         <link rel="preload" as="image" media="not all and (max-width:699px)" href="/ui/assets/lake-desktop.webp" fetchPriority="high" />
       </>}

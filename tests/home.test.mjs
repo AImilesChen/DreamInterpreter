@@ -13,7 +13,7 @@ import {themes} from '../content/dictionary-themes.mjs';
 import {scenarios} from '../content/dream-scenarios.mjs';
 import {reports} from '../content/dream-reports.mjs';
 import {readingConsent} from '../public/frontend/reading-consent.js';
-import {connectEditor,connectResult,resolveReading} from '../public/frontend/integration-reading.js';
+import {connectEditor,connectResult,resolveReading,startHomeDraft} from '../public/frontend/integration-reading.js';
 import {connectGoogle} from '../public/frontend/integration-account.js';
 import {readingTools} from '../public/frontend/reading-tools.js';
 import {readHistory,showPreviousReadings,previewReading} from '../public/frontend/reading-offer.js';
@@ -181,6 +181,7 @@ test('Home keeps the original heading, introduction and editor with a simplified
   assert.equal($('#interpret label[for=dream]:not([hidden])').text(),'Your dream');
   assert.equal($('#interpret .tools').children().length,1);
   assert.equal($('#interpret .tools > [type=submit]').length,1);
+  assert.equal($('#interpret .tools > [type=submit][disabled]').length,1);
   assert.equal($('#interpret #share-on-map').length,0);
   assert.equal(home(false)('#share-on-map').length,0);
   assert.equal($('dialog#deepseek-consent').length,0);
@@ -333,6 +334,7 @@ function editorFixture(t,zh=false,reading=null){
     flatten(){return [this,...this.children.flatMap(n=>typeof n==='string'?[]:n.flatten())];},
     append(...nodes){this.children.push(...nodes);},after(n){this.next=n;},before(){},replaceChildren(...nodes){this.children=nodes;},
     addEventListener(name,fn){if(name==='close'){this.onclose=fn;return;}const previous=this[name];this[name]=previous?e=>{previous(e);return fn(e);}:fn;},
+    removeEventListener(name,fn){if(this[name]===fn)delete this[name];},
     querySelector(){return null;},setAttribute(){},removeAttribute(){},hasAttribute(){return false;},
     get firstChild(){return this.children[0]??{textContent:this.textContent};},get lastChild(){return this.children.at(-1);},
   });
@@ -370,6 +372,45 @@ function editorFixture(t,zh=false,reading=null){
   }
   return {controls,field,submit,posts,destinations,gets,node};
 }
+
+for (const typed of ['A dream before the page script ran','我梦见一座桥','']) {
+  test('Home draft survives a delayed session, including clearing text: '+typed, async t=>{
+    const {field,controls,submit,posts}=editorFixture(t,false);
+    const state={mode:'production',account:null,allowance:{limit:1,remaining:1},services:{ai:true},characterLimit:2000};
+    const query=new URLSearchParams();
+    sessionStorage.setItem('dreamintegration.draft','An older draft');
+    sessionStorage.setItem('dreamintegration.reportLayout',String(Date.now()));
+    field.maxLength=2000;
+    submit.disabled=true;
+    field.value='A dream before the page script ran';
+    const homeDraft=startHomeDraft(query);
+    if(typed!==field.value){field.value=typed;field.input();}
+    assert.equal(sessionStorage.getItem('dreamintegration.draft'),typed||null);
+    assert.equal(submit.disabled,true);
+    assert.equal(homeDraft.count.textContent,typed.length+' / 2,000');
+    await connectEditor({id:'home',query,state,homeDraft});
+    assert.equal(field.value,typed);
+    assert.equal(submit.disabled,false);
+    assert.equal(sessionStorage.getItem('dreamintegration.reportLayout'),null);
+    assert.equal(controls['#hint'].children.filter(n=>n.tag==='span').length,1);
+    field.value='New text';
+    field.input();
+    assert.equal(sessionStorage.getItem('dreamintegration.draft'),field.value);
+    assert.deepEqual(posts,[]);
+  });
+}
+
+test('Early input cannot replace a journal entry or an in-flight dream',t=>{
+  const {field}=editorFixture(t,false);
+  field.value='Do not save';
+  assert.equal(startHomeDraft(new URLSearchParams('journal=entry')),undefined);
+  location.hash='#resume-reading';
+  assert.equal(startHomeDraft(new URLSearchParams()),undefined);
+  location.hash='';
+  sessionStorage.setItem('dreamintegration.request','pending');
+  assert.equal(startHomeDraft(new URLSearchParams()),undefined);
+  assert.equal(sessionStorage.getItem('dreamintegration.draft'),null);
+});
 
 for(const zh of [false,true]){
   for(const action of ['reflect','illustrate']){
@@ -581,6 +622,7 @@ for(const zh of [false,true]){
       await connectEditor({id:'home',state,url:id=>'/'+id,query:new URLSearchParams()});
       const report=field.form.replacement;
       assert.equal(report?.id,'interpret');
+      assert.ok(Number(sessionStorage.getItem('dreamintegration.reportLayout'))>0);
       assert.ok(!field.focused);
       assert.equal(sessionStorage.getItem('dreamintegration.draft'),'A different unsent draft.');
       assert.deepEqual(posts,[]);

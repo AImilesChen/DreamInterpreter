@@ -14,7 +14,6 @@ const positionSelector='#interpret,.home-content > section,#membership-options,.
 async function initialize() {
   const app = select('.app-screen');
   if (!app) return;
-  if(app.dataset.screen==='home'&&app.dataset.integration==='true')app.dataset.initializing='true';
   setupChineseControls(app);
   // An ordinary click on the current home logo must not restart the session or reset a draft.
   const brand=app.querySelector('header a.brand');
