@@ -1,3 +1,7 @@
+import design from '../generated/design.json' with {type:'json'};
+import {localizedPage} from '../lib/chinese-site.mjs';
+import {artGuides} from '../content/art-guide/index.mjs';
+import {localeCodes,localePath} from '../public/frontend/locale.js';
 import {readFile} from 'node:fs/promises';
 import sharp from 'sharp';
 import test from 'node:test';
@@ -57,12 +61,12 @@ test('Official examples are separate from community, private and billing actions
 test('Gallery links resolve and illustrations have distinct captions and descriptions',()=>{
   const $=load(artPage());
   assert.equal($('h1').text(),'AI Dream Art Generator');
-  assert.equal($('.studio-symbols div a').length,8);
-  for(const link of $('.studio-symbols div a').toArray()){
+  assert.equal($('.symbol-entries a').length,8);
+  for(const link of $('.symbol-entries a').toArray()){
     const slug=$(link).attr('href').split('/').pop();
     assert.ok(bySlug.has(slug),slug);
   }
-  assert.equal($('.studio-faq details').length,8);
+  assert.equal($('.studio-faq details').length,11);
   assert.equal($('.print-caption small').length,collection.length);
   assert.equal($('.print img[alt=""]').length,0);
   assert.equal($('.feature-open img').attr('alt'),reports[featured[0]].alt);
@@ -103,4 +107,33 @@ test('Art creation takes the shortest available route and respects exhausted all
   assert.deepEqual(illustrationAction(paid,true),['/dream-interpretation?view=result','Open my reading']);
   paid.imageAllowance.remaining=0;
   assert.equal(illustrationAction(paid,false)[0],'/dream-art?tab=mine');
+});
+
+test('The art guide renders every section and links to localized stories and symbols',()=>{
+  for(const locale of localeCodes){
+    const $=load(localizedPage(design.screens.art.html,{path:'/dream-art',locale}));
+    const guide=artGuides[locale];
+    assert.deepEqual(Object.keys(guide).sort(),Object.keys(artGuides.en).sort());
+    assert.equal($('main h1').length,1);
+    assert.equal($('.studio-steps + .studio-collection .print').length,43);
+    assert.equal($('.studio-steps li').length,3);
+    assert.equal($('.studio-styles article').length,4);
+    assert.equal($('.symbol-entries img').length,8);
+    assert.equal($('.studio-faq details').length,11);
+    assert.equal($('.studio-finish [data-illustrate]').length,1);
+    assert.equal($('.studio-case img').attr('alt'),$('.print[data-art-id=train] img').attr('alt'));
+    assert.equal($('.studio-case strong').text(),$('.print[data-art-id=train] h3').text());
+    assert.equal($('.studio-case a').attr('href'),localePath('/dream-art/train',locale));
+    assert.equal($('.studio-faq a[href$="view=journal"]').attr('href'),localePath('/account?view=journal',locale));
+    const rendered=new Set($('main span').toArray().map(el=>$(el).text()));
+    for(const [key,value] of Object.entries(guide)){
+      assert.ok(value.trim() && rendered.has(value),locale+' '+key);
+      if(locale!=='en')assert.ok(!rendered.has(artGuides.en[key])||value===artGuides.en[key],locale+' '+key);
+    }
+    for(const a of $('.symbol-entries a,.studio-styles a').toArray()){
+      const href=$(a).attr('href'), slug=href.split('/').at(-1);
+      assert.equal(href,localePath(($(a).closest('.symbol-entries').length?'/dream-dictionary/':'/dream-art/')+slug,locale));
+      assert.ok($(a).find('img[loading=lazy]').attr('src').startsWith('/ui/assets/collection/'));
+    }
+  }
 });

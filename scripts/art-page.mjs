@@ -1,3 +1,4 @@
+import guide from '../content/art-guide/en.json' with {type:'json'};
 import {collection,featured,themes} from './art-collection.mjs';
 
 const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -15,12 +16,23 @@ function card(item){
   </article>`;
 }
 
+// Translate complete text nodes without matching English fragments or changing links.
+const copy=key=>`<span data-art-text="${key}">${escape(guide[key])}</span>`;
+const work=id=>collection.find(item=>item.id===id);
+const styles=['house','aurora','butterfly','castle'];
+const symbols={snake:'snake',floating:'hot-air-balloon',water:'river',moon:'moon',spaceship:'spaceship',butterfly:'butterfly',train:'train',forest:'forest'};
+const thumbnail=id=>`<img src="${work(id).thumb}" loading="lazy" decoding="async" width="320" height="320" alt="">`;
+const iconPaths=[
+  'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1z M14 6l4 4 M13 21h8',
+  'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  'M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1 M3 17l6-6 5 5 3-3 4 4 M15 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+];
 export function artPage(){
   const first=collection.find(item=>item.id===featured[0]);
   return `<section class="art-intro">
     <div class="studio-welcome">
       <h1>AI Dream Art Generator</h1>
-      <p class="lead">Turn last night’s dream into a picture. Describe what you remember, explore its possible meaning and see the scene come to life.</p>
+      <p class="lead">${copy('lead')}</p>
       <div class="row">${create}<a class="button" href="/dream-art?tab=mine">My artwork</a></div>
     </div>
     <div class="studio-feature" data-featured="${featured.join(' ')}" aria-label="Featured illustrations" role="region">
@@ -35,6 +47,12 @@ export function artPage(){
       </div>
     </div>
   </section>
+  <section class="studio-steps" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">${copy('steps')}</h2>
+    <ol>${['write','read','keep'].map((key,i)=>`<li>
+      <h3><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="${iconPaths[i]}"/></svg>${copy(key)}</h3>
+      <p>${copy(key+'Body')}</p></li>`).join('')}</ol>
+  </section>
   <section class="studio-collection" aria-labelledby="collection-title">
     <div class="studio-line"><h2 id="collection-title">Dream Art Gallery</h2>
       <a href="#gallery-body" hidden>Community gallery ↓</a></div>
@@ -47,27 +65,34 @@ export function artPage(){
     <span role="status"></span></div>
   </section>
   <section id="gallery-body" aria-label="Community gallery" tabindex="-1" hidden></section>
+  <section class="studio-case" aria-labelledby="case-heading">
+    <figure>
+      <img src="${work('train').src}" width="410" height="410" loading="lazy" decoding="async" alt="${escape(work('train').alt)}">
+      <figcaption><strong>${escape(work('train').title)}</strong><p>${copy('moment')}</p></figcaption>
+    </figure>
+    <div>
+      <h2 id="case-heading">${copy('example')}</h2>
+      ${['trainIntro','trainLight','trainFrame','trainTip'].map(key=>`<p>${copy(key)}</p>`).join('')}
+      <a href="/dream-art/train">${copy('story')} <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+  <section class="studio-styles" aria-labelledby="styles-heading">
+    <h2 id="styles-heading">${copy('styles')}</h2>
+    <p>${copy('stylesLead')}</p>
+    <div>${styles.map(id=>`<article>
+      <a href="/dream-art/${id}">${thumbnail(id)}<h3>${copy(id)} <span aria-hidden="true">↗</span></h3></a>
+      <p>${copy(id+'Body')}</p></article>`).join('')}</div>
+  </section>
   <section class="studio-symbols" aria-labelledby="symbol-title">
-    <h2 id="symbol-title">Explore dream art by symbol</h2>
-    <p>Remember one detail more clearly than the rest? Look it up in the <a href="/dream-dictionary">Dream Dictionary</a> to see how its meaning can change with the scene.</p>
-    <div>${['snake','floating','water','moon','spaceship','butterfly','train','forest'].map(slug=>
-      `<a href="/dream-dictionary/${slug}">${slug[0].toUpperCase()+slug.slice(1)} dreams <span aria-hidden="true">↗</span></a>`).join('')}</div>
+    <div class="studio-line"><h2 id="symbol-title">${copy('symbols')}</h2>
+      <a href="/dream-dictionary">${copy('dictionary')} <span aria-hidden="true">↗</span></a></div>
+    <div class="symbol-entries">${Object.entries(symbols).map(([slug,id])=>{
+      const key=slug==='butterfly'?'wings':slug;
+      return `<a href="/dream-dictionary/${slug}">${thumbnail(id)}<span><strong>${copy(key)}</strong>
+        ${copy(key+'Body')}</span><span aria-hidden="true">↗</span></a>`;
+    }).join('')}</div>
   </section>
   <section class="studio-guide">
-    <div>
-      <h2>What is dream art?</h2>
-      <p>Dream art gives a moment from sleep a form you can revisit. A picture can hold on to the scale of a moon, the color of a hallway or the distance between you and someone you recognized.</p>
-      <p>In <a href="/dream-art/aurora">Pull over for the lights</a>, a green sky draws two people’s attention. The picture captures the view. The story adds what happened between them when one picked up the phone. Read both and notice which detail stays with you.</p>
-      <h2>How to turn a dream into a picture</h2>
-      <ol>
-        <li><strong>Describe the moment</strong><p>Start with a place, an action and a feeling. A few words about a paper boat at dusk can tell us more about the scene than a long list of objects.</p></li>
-        <li><strong>Open your reading</strong><p>Read your first interpretation for free, then sign in to save it and choose Create Dream Art. You can also start from a saved reading in your <a href="/account?view=journal">private journal</a>.</p></li>
-        <li><strong>Keep it or share it</strong><p>Download the image or leave it in <a href="/dream-art?tab=mine">My artwork</a>. If you decide to share, review the picture and choose which details other people can see.</p></li>
-      </ol>
-      <h2>How the dream shapes the style</h2>
-      <p>The scene and mood you describe guide the art direction automatically. An old kitchen might look like a frame from a family film, while a forest at first light might open into a wide cinematic landscape.</p>
-      <p>Small details matter too. Translucent watercolor can bring out the veins of a flower. A house suspended in the sky might appear in surreal 3D, while an underwater scene might use beams of light to suggest depth. The gallery above features editorial illustrations. Your own image can look quite different.</p>
-    </div>
     <div class="studio-faq"><h2>Frequently asked questions</h2>
       <details><summary>Can I make dream art for free?</summary><p>Yes. Your first full reading is free without signing in. Sign in with Google to save it or create your first image for free.</p></details>
       <details><summary>Can AI recreate my dream exactly?</summary><p>The AI draws from your description. It may imagine details you left out, like the shape of a window or the light outside. If a detail matters to you, include it when you write the dream.</p></details>
@@ -77,7 +102,8 @@ export function artPage(){
       <details><summary>Who can see my artwork?</summary><p>Your image stays private unless you choose to share it. You can review the public details before sharing and withdraw a post later.</p></details>
       <details><summary>Can I download my dream image?</summary><p>Open <a href="/dream-art?tab=mine">My artwork</a> or revisit the reading in your journal to download a JPG. You can save a copy without posting it to the gallery.</p></details>
       <details><summary>Does browsing use image credits?</summary><p>No. Reading the stories and looking at art is free. Generating a new illustration uses an image credit, separate from your reading allowance.</p></details>
+      ${['lang','saved','style'].map(key=>`<details><summary>${copy(key+'Q')}</summary><p>${copy(key+'A')}${key==='saved'?` <a href="/account?view=journal">${copy('journal')}</a>`:''}</p></details>`).join('')}
     </div>
   </section>
-  <div class="studio-finish">${create}</div>`;
+  <div class="studio-finish"><h2>${copy('finish')}</h2>${create}</div>`;
 }

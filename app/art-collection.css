@@ -29,7 +29,7 @@
 .feature-toggle {font-size:14px}
 .feature-controls button:hover {background:var(--moon);color:var(--night)}
 .feature-open:focus-visible {outline-offset:-5px;border-radius:24px}
-.studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-symbols,.studio-guide {padding:42px 0;border-top:1px solid var(--rule)}
+.studio-collection,.gallery-main:has(.studio-collection) #gallery-body {padding:42px 0;border-top:1px solid var(--rule)}
 .studio-line {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .studio-line a {min-height:44px;display:inline-flex;align-items:center;gap:4px}
 .studio-line h2 {margin:0}
@@ -71,23 +71,53 @@
 }
 .studio-more {display:flex;align-items:center;flex-direction:column;gap:12px;margin-top:30px;color:var(--secondary);font-size:15px}
 .gallery-main:has(.studio-collection) #gallery-body {scroll-margin-top:12px}
-.studio-symbols p {margin:0 0 20px;max-width:67ch}
-.studio-symbols div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}
-.studio-symbols div a {display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--rule);text-decoration:none;font-size:17px}
-.studio-symbols div a:hover {text-decoration:underline}
-.studio-symbols span {color:var(--moon)}
-.studio-guide {display:grid;grid-template-columns:1fr 1fr;gap:7%;padding-bottom:0}
-.studio-guide p,.studio-symbols p {line-height:1.65;color:#d1ddec}
-.studio-guide h2,.studio-symbols h2 {font-size:clamp(28px,3vw,39px);text-wrap:balance}
-.studio-guide h2:not(:first-child){margin-top:32px}
-.studio-guide summary {display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.45}
-.studio-finish {display:flex;justify-content:center;border-top:1px solid var(--rule);padding-top:32px;margin-top:36px}
-.studio-guide ol {margin:24px 0;padding-left:22px}
-.studio-guide li {padding-left:6px;margin-bottom:18px}
-.studio-guide li::marker,.studio-guide strong {color:var(--moon)}
-.studio-guide li p {margin:3px 0}
-.studio-guide summary::after {content:'+';font-size:22px;color:var(--moon)}
-.studio-guide details[open] summary::after {content:'−'}
+.gallery-main :is(.studio-steps,.studio-case,.studio-styles,.studio-symbols,.studio-guide) {
+  padding-block:clamp(36px,4vw,60px);border-top:1px solid var(--rule)
+}
+.gallery-main :is(.studio-steps,.studio-case,.studio-styles,.studio-symbols,.studio-guide,.studio-finish) h2 {
+  font-size:clamp(28px,3vw,39px);text-wrap:balance;line-height:1.16
+}
+.gallery-main :is(.studio-steps,.studio-case,.studio-styles,.studio-guide) p,
+.symbol-entries a {color:#d1ddec;line-height:1.65;font-size:16px;margin:0}
+.studio-steps ol,.studio-styles>div,.symbol-entries {
+  display:grid;gap:26px;grid-template-columns:repeat(3,minmax(0,1fr));margin:28px 0 0;padding:0
+}
+.studio-steps li {list-style:none;margin:0;padding:0}
+.studio-steps h3,.studio-styles h3 {
+  font:600 18px/1.4 var(--ui);letter-spacing:normal;display:flex;align-items:center;gap:10px;margin:0 0 9px
+}
+.studio-steps h3 {color:var(--moon)}
+.studio-steps svg {flex:none}
+.studio-case {display:grid;grid-template-columns: minmax(0, .8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,76px);align-items:center}
+.studio-case figure {margin:0;max-width:440px;justify-self:center}
+.studio-case img,.studio-styles img,.symbol-entries img {width:100%;height:auto;display:block;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.studio-case figcaption {margin-top:18px;border-left:2px solid var(--moon);padding-left:16px}
+.studio-case strong {display:block;margin-bottom:6px;color:var(--moon)}
+.gallery-main .studio-case>div p {margin:0 0 16px;font-size:17px}
+.studio-case a {display:inline-block;padding-block:10px;font-weight:600}
+.studio-styles>p {max-width:78ch}
+.studio-styles>div {grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.studio-styles a,.symbol-entries a {display:block;text-decoration:none}
+.studio-styles h3 {margin-top:16px;justify-content:space-between}
+.studio-styles h3 [aria-hidden],.symbol-entries [aria-hidden] {color:var(--moon);font:500 18px var(--ui)}
+.studio-styles a:is(:hover,:focus-visible) h3,.symbol-entries a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:4px}
+.symbol-entries {grid-template-columns:repeat(2,minmax(0,1fr));gap:0 5%;margin-top:10px}
+.symbol-entries a {display:grid;grid-template-columns:84px 1fr auto;gap:16px;align-items:center;padding:20px 0;border-bottom:1px solid var(--rule)}
+.symbol-entries a:nth-last-child(-n+2) {border:0}
+.symbol-entries img {border-radius:12px}
+.symbol-entries strong {display:block;font-size:18px;line-height:1.35;color:var(--moon);margin-bottom:5px}
+.studio-faq {max-width:880px;margin:0 auto}
+.studio-faq h2 {text-align:center}
+.studio-faq summary {display:flex;align-items:center;justify-content:space-between;gap:16px;line-height:1.45;min-height:60px}
+.studio-faq summary::after {content:'+';font-size:22px;color:var(--moon)}
+.studio-faq details[open] summary::after {content:'−'}
+.studio-faq details p {padding:0 32px 20px 0}
+.studio-finish {text-align:center;background:radial-gradient(ellipse at top,#192f4b,transparent 72%);border-top:1px solid var(--rule);padding:44px 12px 12px}
+.studio-finish .button {display:inline-flex}
+@media(max-width:960px) {
+  .studio-styles>div {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .symbol-entries a {grid-template-columns:64px 1fr auto;gap:12px}
+}
 @media(max-width:980px){
   .gallery-main .art-intro {grid-template-columns:1fr 1fr;gap:26px}
   .studio-welcome .row {gap:10px}
@@ -97,14 +127,22 @@
   .studio-grid {gap:14px}
 }
 @media(max-width:800px){
-  .studio-symbols div {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
-  .gallery-main .art-intro,.studio-guide {grid-template-columns:1fr;gap:22px}
+  .studio-steps ol,.symbol-entries,.studio-case {grid-template-columns:1fr}
+  .studio-steps ol {gap:20px;margin-top:20px}
+  .studio-steps li p {padding-left:32px}
+  .studio-case {gap:22px}
+  .studio-case figure {max-width:410px}
+  .symbol-entries a:nth-last-child(2) {border-bottom:1px solid var(--rule)}
+  .studio-symbols .studio-line {gap:0}
+  .symbol-entries a {grid-template-columns:80px 1fr auto}
+  .studio-styles>div {gap:24px 16px}
+  .gallery-main .art-intro {grid-template-columns:1fr;gap:22px}
   .studio-welcome h1 {font-size:clamp(44px,8vw,60px)}
   .studio-welcome .lead {font-size:18px;margin:10px 0 15px;max-width:46ch}
   .studio-welcome .row .button {width:auto;flex:auto}
   .feature-open img {aspect-ratio:1.65}
   .feature-open>span {padding:54px 154px 16px 16px}
-  .studio-collection,.gallery-main:has(.studio-collection) #gallery-body,.studio-symbols,.studio-guide {padding-top:28px}
+  .studio-collection,.gallery-main:has(.studio-collection) #gallery-body {padding-top:28px}
   .studio-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .studio-themes {gap:7px;margin-bottom:18px}
   .studio-themes button {font-size:15px;padding:6px 13px}
@@ -116,7 +154,14 @@
   .feature-open>span {padding:62px 144px 11px 12px}
   .feature-open strong {font-size:19px}
   .feature-open small {font-size:11px;line-height:1.4;letter-spacing:.03em}
-  .studio-symbols div a {font-size:15px;gap:4px}
+  .symbol-entries a {font-size:15px;grid-template-columns:66px 1fr;align-items:start}
+  .symbol-entries a>[aria-hidden] {display:none}
+  .studio-styles>div {grid-template-columns:1fr}
+  .studio-styles article>a {display:flex;align-items:center;gap:14px;margin-bottom:10px}
+  .studio-styles img {width:76px;border-radius:12px}
+  .studio-styles h3 {flex:1;margin:0}
+  .gallery-main .studio-case>div p {font-size:16px}
+  .studio-faq details p {padding-right:0}
   .print-caption {padding:11px 10px 13px;gap:3px}
   .print-caption small {font-size:10px;letter-spacing:.06em}
   .studio-finish .button {width:100%}
@@ -126,7 +171,6 @@
   .studio-collection>p {margin-top:0}
 }
 @media(max-width:370px){
-  .studio-symbols div {grid-template-columns:1fr}
   .studio-welcome .row .button {font-size:14px;padding:8px 10px;gap:4px}
   .feature-open>span {padding:45px 12px 58px}
   .studio-themes button {font-size:14px;padding-inline:10px}
