@@ -1,6 +1,8 @@
-import {japaneseSlugs,jaName} from './japanese-symbols.js';
-import {deName,germanSlugs} from './german-symbols.js';
-import {esName,spanishSlugs} from './spanish-symbols.js';
+import {frName} from './french-symbols.js';
+import {symbolMatchers} from './symbol-matchers.js';
+import {jaName} from './japanese-symbols.js';
+import {deName} from './german-symbols.js';
+import {esName} from './spanish-symbols.js';
 import {uiLabel} from './ui-label.js';
 import {symbolNames} from './chinese-symbols.js';
 import {renderDeepReading,isChinese} from './deep-reading.js';
@@ -32,11 +34,12 @@ async function readingTopics(text){
   try{
     const catalog=await loadDictionary();
     const zh=isChinese(text);
-    const matches=['de','es','ja'].includes(pageLocale())?(pageLocale()==='ja'?japaneseSlugs:pageLocale()==='de'?germanSlugs:spanishSlugs)(text).map(slug=>catalog.find(r=>r.slug===slug)).filter(Boolean):makeMatcher(catalog)(text);
+    const matcher=symbolMatchers[pageLocale()];
+    const matches=matcher?matcher(text).map(slug=>catalog.find(r=>r.slug===slug)).filter(Boolean):makeMatcher(catalog)(text);
     if(zh){
       matches.unshift(...new Set(chineseMentions(catalog,text)));
     }
-    const links=[...new Set(matches)].map(entry=>[null,pageLocale()==='ja'?jaName(entry.slug):pageLocale()==='de'?deName(entry.slug):pageLocale()==='es'?esName(entry.slug):inChinese?symbolNames[entry.slug]||entry.title:entry.title+' dreams',dictionaryPath+'/'+entry.slug,entry.question]);
+    const links=[...new Set(matches)].map(entry=>[null,pageLocale()==='fr'?frName(entry.slug):pageLocale()==='ja'?jaName(entry.slug):pageLocale()==='de'?deName(entry.slug):pageLocale()==='es'?esName(entry.slug):inChinese?symbolNames[entry.slug]||entry.title:entry.title+' dreams',dictionaryPath+'/'+entry.slug,entry.question]);
     return [...links,...guides.filter(([, ,href])=>!links.some(item=>item[2]===href))].slice(0,6);
   }catch{return guides;}
 }
@@ -143,7 +146,7 @@ function saveDraft(field) {
 function updateCount(count, field, limit) {
   const length=field.value.length;
   count.textContent = length + ' / ' + limit.toLocaleString(formatLocale());
-  count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+length+' / '+limit+' 字符':pageLocale()==='ja'?limit+'文字中'+length+'文字入力済み':pageLocale()==='de'?length+' von '+limit+' Zeichen':pageLocale()==='es'?length+' de '+limit+' caracteres':length+' of '+limit+' characters');
+  count.setAttribute('aria-label',pageLocale()==='zh'?'已输入 '+length+' / '+limit+' 字符':pageLocale()==='fr'?length+' caractères saisis sur '+limit:pageLocale()==='ja'?limit+'文字中'+length+'文字入力済み':pageLocale()==='de'?length+' von '+limit+' Zeichen':pageLocale()==='es'?length+' de '+limit+' caracteres':length+' of '+limit+' characters');
 }
 
 // Bind the public input before awaiting the session. Never restore a stored draft
@@ -284,7 +287,7 @@ export async function connectEditor({id, state, go, query, url, app, previewRequ
   function validDream(){
     if (!field.value.trim()) return validation(uiLabel('Describe your dream to continue.'));
     if (field.value.length > state.characterLimit) {
-      return validation(pageLocale()==='ja'?'夢の内容は'+state.characterLimit+'文字以内で入力してください。':pageLocale()==='de'?'Kürze deinen Traum auf höchstens '+state.characterLimit+' Zeichen.':pageLocale()==='es'?'Reduce la descripción a '+state.characterLimit+' caracteres o menos.':pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':uiLabel('Shorten your description to ') + state.characterLimit + ' characters or fewer.', 'over');
+      return validation(pageLocale()==='fr'?'Votre rêve ne doit pas dépasser '+state.characterLimit+' caractères.':pageLocale()==='ja'?'夢の内容は'+state.characterLimit+'文字以内で入力してください。':pageLocale()==='de'?'Kürze deinen Traum auf höchstens '+state.characterLimit+' Zeichen.':pageLocale()==='es'?'Reduce la descripción a '+state.characterLimit+' caracteres o menos.':pageLocale()==='zh'?'请把梦境缩短到 '+state.characterLimit+' 字符以内。':uiLabel('Shorten your description to ') + state.characterLimit + ' characters or fewer.', 'over');
     }
     return true;
   }

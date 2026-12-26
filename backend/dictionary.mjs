@@ -1,3 +1,4 @@
+import {frName,foldFrench} from '../public/frontend/french-symbols.js';
 import {compareJapanese,jaInitial} from '../public/frontend/japanese-symbols.js';
 import {deName,foldGerman} from '../public/frontend/german-symbols.js';
 import {esName,foldSpanish} from '../public/frontend/spanish-symbols.js';
@@ -33,16 +34,17 @@ function initial(slug){
   const exceptions={'重逢':'C','长颈鹿':'C','咖啡':'K'};
   return exceptions[text]||({'鹅':'E','咖':'K','吸':'X','西':'X'})[text[0]]||alphabet[Math.max(0,initials.findLastIndex(start=>pinyin.compare(text,start)>=0))];
 }
+const alphabetic={fr:[frName,foldFrench],de:[deName,foldGerman],es:[esName,foldSpanish]};
 export function browse(query,locale='en'){
   const {letter,category,group,page='1'}=query;
   if([letter,category,group].every(x=>x===undefined) && query.page===undefined)return null;
   if((letter!==undefined&&!letters.has(letter)) || (category!==undefined&&!categories.has(category))
     || (group!==undefined&&!groups.has(group)) || !/^[1-9]\d{0,3}$/.test(String(page)) || typeof page!=='string'
     || (letter && (category||group)))return false;
-  const matches=directory.filter(r=>(!letter||(locale==='ja'?jaInitial(r.slug)===letter:locale==='de'?foldGerman(deName(r.slug))[0]?.toUpperCase()===letter:locale==='es'?foldSpanish(esName(r.slug))[0]?.toUpperCase()===letter:locale==='zh'?initial(r.slug)===letter:r.title.startsWith(letter)))&&(!category||category===r.category));
+  const [display,fold]=Object.hasOwn(alphabetic,locale)?alphabetic[locale]:[];
+  const matches=directory.filter(r=>(!letter||(locale==='ja'?jaInitial(r.slug)===letter:display?fold(display(r.slug))[0]?.toUpperCase()===letter:locale==='zh'?initial(r.slug)===letter:r.title.startsWith(letter)))&&(!category||category===r.category));
   if(locale==='ja')matches.sort(compareJapanese);
-  if(locale==='de')matches.sort((a,b)=>deName(a.slug).localeCompare(deName(b.slug),'de'));
-  if(locale==='es')matches.sort((a,b)=>esName(a.slug).localeCompare(esName(b.slug),'es'));
+  if(display)matches.sort((a,b)=>display(a.slug).localeCompare(display(b.slug),locale));
   if(locale==='zh')matches.sort((a,b)=>pinyin.compare(symbolNames[a.slug],symbolNames[b.slug]));
   const subgroups=[...new Set(matches.map(r=>r.group))].filter(s=>s!=='Featured');
   if(group&&!subgroups.includes(group))return false;

@@ -1,4 +1,4 @@
-import {uiLabel} from './ui-label.js';
+import {uiLabel,hasUiCatalog} from './ui-label.js';
 import {pageLocale} from './locale.js';
 import {translate} from './zh.js';
 
@@ -20,7 +20,7 @@ export async function api(path, method = 'GET', data) {
   if (!response.ok) {
     const fallback=uiLabel('This action is temporarily unavailable.');
     const message=translate(output.message || fallback);
-    const error=new Error(['de','es','ja'].includes(pageLocale()) && message===output.message?fallback:pageLocale()==='zh' && !/\p{Script=Han}/u.test(message)?translate(fallback):message);
+    const error=new Error(hasUiCatalog(pageLocale()) && message===output.message?fallback:pageLocale()==='zh' && !/\p{Script=Han}/u.test(message)?translate(fallback):message);
     error.code = output.code;
     error.status = response.status;
     throw error;

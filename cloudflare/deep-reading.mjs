@@ -1,4 +1,5 @@
 import {languageOf,japaneseReport} from './reading-language.mjs';
+import {frenchReport} from './french.mjs';
 import {germanReport} from './german.mjs';
 import {spanishReport} from './spanish.mjs';
 import {sceneGuide,validatedScene} from './art-scene.mjs';
@@ -18,12 +19,14 @@ const levels = [
 function lengthTarget(dream,range){
   const lang=languageOf(dream);
   const [zh,en]=range.split(' or ');
+  if(lang==='fr')return en.replace('English','French');
   if(lang==='ja')return zh.replace('Chinese','Japanese');
   if(lang==='pt')return en.replace('English','Portuguese');
   return lang==='zh'?zh:lang==='de'?en.replace('English','German'):lang==='es'?en.replace('English','Spanish'):lang==='en'?en:range;
 }
 function languageGuide(dream){
   const lang=languageOf(dream);
+  if(lang==='fr')return 'Output language: French. Rédigez l’ensemble de l’interprétation en français naturel, y compris les titres et les questions. Vouvoyez la personne sans présumer de son genre. Dès la première phrase, évoquez un ressenti précis de sa vie récente. Reliez cette piste à deux détails concrets du rêve et à un changement d’émotion. Préservez les gestes, les couleurs et leur ordre. Proposez une autre hypothèse et un exemple du quotidien pour les départager. Évitez les prédictions, les diagnostics et la simple paraphrase du rêve.';
   if(lang==='ja')return 'Output language: Japanese. 見出し、本文、問いはすべて自然な日本語で書き、本文には落ち着いた「です・ます」調を使ってください。冒頭は最近の日常で思い当たりそうな気持ちを一つ挙げ、どんな葛藤や願いがありそうかを夢の具体的な場面から読み解きます。原文の行動の順序、色、人物、感情の変化を守り、夢の説明だけで終わらせないでください。「あなた」を繰り返さず、断定や吉凶の予言を避け、別の見方や自分で確かめられる日常の例を添えてください。';
   if(lang==='pt')return 'Output language: Portuguese. Escreva em português natural, inclusive nos títulos e nas perguntas. Preserve os detalhes e evite previsões.';
   if(lang==='zh')return [
@@ -116,6 +119,7 @@ function checkLanguage(dream,report,opening){
         followUps:report.followUps?.map(({answer})=>({answer}))} : report);
   if(lang==='en' && !/\p{Script=Han}/u.test(dream))valid(!/\p{Script=Han}/u.test(text),'language');
   if(lang==='ja')valid(japaneseReport(text) && (opening||japaneseReport(report.summary)),'language');
+  if(lang==='fr')valid(frenchReport(text),'language');
   if(lang==='de')valid(germanReport(text),'language');
   if(lang==='es')valid(spanishReport(text),'language');
   if(lang==='zh')valid(/\p{Script=Han}/u.test(opening?text:report.summary),'language');

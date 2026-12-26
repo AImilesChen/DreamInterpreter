@@ -1,11 +1,9 @@
 import {inGerman} from './german.mjs';
 import {inSpanish} from './spanish.mjs';
-import {japaneseSlugs} from '../public/frontend/japanese-symbols.js';
-import {germanSlugs} from '../public/frontend/german-symbols.js';
-import {spanishSlugs} from '../public/frontend/spanish-symbols.js';
+import {inFrench} from './french.mjs';
+export {symbolMatchers} from '../public/frontend/symbol-matchers.js';
 
 // The narrative, not the interface locale or a quoted name, determines the report.
-export const symbolMatchers=Object.freeze({ja:japaneseSlugs,de:germanSlugs,es:spanishSlugs});
 const latinSignals={
   en:/^(?:i|my|the|was|dreamed|dreamt|dreaming|woke|saw|felt|and|of|then|with|when|you|me|we|in|had)$/,
   de:/^(?:ich|mir|mein|meine|mich|bin|habe|war|traum|träumte|geträumt|und|sah|eine?|einen|der|die|das)$/,
@@ -22,6 +20,7 @@ export function languageOf(value){
   const latin=Math.max(...Object.keys(latinSignals).map(strength));
   if(ko>kana&&ko>=han&&ko>=latin)return 'auto';
   if(han>kana && /我(?:梦|夢|在|看|走)|梦见|夢見了/u.test(text) && !/[をはでに]見た/u.test(text))return 'zh';
+  if(words.length>kana+han && inFrench(text,latin))return 'fr';
   if(latin>=2&&words.length>2*(kana+han)&&kana>0&&han+kana<=5){
     // A short station name or Japanese quotation in a longer Latin-script story.
     if(strength('en')===latin)return 'en';

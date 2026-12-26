@@ -1,0 +1,284 @@
+{
+  "animal-dreams": {
+    "scenes": [
+      [
+        "Un animal sauvage vous suit jusque chez vous",
+        "Un [wolf|loup] garde ses distances et s’arrête au portail. Vous retournez-vous pour vérifier qu’il vous suit encore ou pour savoir si vous avez le temps de fermer ? Le même regard en arrière peut traduire un désir de compagnie ou le besoin de protéger votre intimité."
+      ],
+      [
+        "La poursuite commence quand vous partez en courant",
+        "L’[bear|ours] cherchait de quoi manger. Est-ce votre départ qui l’a fait réagir ? Distinguez le moment où vous avez eu peur de celui où il s’est mis à courir. Dans une situation récente, qu’est-ce qui vous a fait anticiper une menace ?"
+      ],
+      [
+        "Un animal disparu revient",
+        "Votre [dog|chien] reprend toute sa place sur le canapé. Ce petit désagrément vous a peut-être manqué autant que ses élans d’affection. À votre réveil, quel geste du quotidien auriez-vous aimé retrouver ?"
+      ],
+      [
+        "Vous soignez un animal blessé",
+        "Le [rabbit|lapin] blessé se débat quand vous le prenez dans vos bras. Vous trouvez enfin comment l’aider en posant une serviette près de lui. Vous arrive-t-il de devoir laisser un peu de distance à quelqu’un dont vous voudriez prendre soin ?"
+      ],
+      [
+        "Un animal vous parle",
+        "Un [parrot|perroquet] répète une phrase que vous connaissez bien. Dans la bouche de qui l’avez-vous déjà entendue ? L’effet comique ou troublant de cette voix inhabituelle peut vous aider à réentendre les mots autrement."
+      ],
+      [
+        "Vous prenez la forme de l’animal",
+        "Vous voilà dans la peau d’un [deer|cerf]. Vous percevez le moindre bruit et pouvez filer entre les arbres. Repensez à la capacité que vous aviez alors. Dans quelle situation récente vous aurait-elle été utile ?"
+      ]
+    ]
+  },
+  "dreams-about-people": {
+    "scenes": [
+      [
+        "Un ami de longue date apparaît au travail",
+        "Un [friend|ami] d’enfance s’assoit à côté de vous en réunion. Que sait-il de vous que vos collègues ignorent ? Sa présence peut faire ressortir une facette de vous que vous montrez rarement au travail."
+      ],
+      [
+        "Un inconnu semble bien vous connaître",
+        "Un [stranger|inconnu] vous appelle par votre prénom et sait déjà ce que vous allez commander. Si ce geste vous touche, qui aimeriez-vous voir remarquer ces petits détails ? S’il vous dérange, quelle limite vous semble franchie ?"
+      ],
+      [
+        "Un parent a besoin de votre aide",
+        "Votre [mother|mère] vous tend les clés et vous demande de conduire. Avez-vous pris le volant avec plaisir ou avec inquiétude ? Cette inversion des rôles peut éclairer ce que vous ressentez face à de nouvelles responsabilités."
+      ],
+      [
+        "Un professeur continue de vous noter",
+        "Votre ancien [teacher|professeur] corrige un travail que vous venez de terminer. Avant même de voir la note, quel commentaire redoutez-vous ? Il peut ressembler au jugement que vous portez aujourd’hui sur votre travail."
+      ],
+      [
+        "Vous cherchez un visage dans la foule",
+        "Lors de [reunion|retrouvailles], vous scrutez chaque personne qui entre. Imaginez que la personne attendue arrive enfin. Qu’aimeriez-vous lui dire, et quelle réponse espérez-vous entendre ?"
+      ],
+      [
+        "Une personne prend les traits d’une autre",
+        "Au milieu d’une phrase, votre [brother|frère] prend le visage d’un collègue. Qu’est-ce qui reste identique après ce changement ? Une façon de vous interrompre, par exemple, peut relier deux relations très différentes."
+      ]
+    ]
+  },
+  "water-dreams": {
+    "scenes": [
+      [
+        "Vous nagez facilement jusqu’à l’arrivée de quelqu’un",
+        "Vous aimez [swimming|nager] à votre rythme dans le [lake|lac]. Dès que quelqu’un vous rejoint, vous surveillez votre allure. Dans quelle activité le plaisir de faire les choses à votre manière cède-t-il la place à la comparaison ?"
+      ],
+      [
+        "De l’eau passe sous une porte fermée",
+        "Vous avez fermé la [door|porte] à clé, mais une flaque s’étend à vos pieds. Un souci que vous pensiez avoir laissé au travail a-t-il trouvé le moyen de vous suivre chez vous ?"
+      ],
+      [
+        "Une vague atteint une hauteur impossible",
+        "L’[ocean|océan] se dresse au-dessus des toits. Observez ce que vous avez fait pendant les secondes qui précèdent l’impact. Chercher un proche, grimper ou rester à contempler la vague ouvre des pistes différentes."
+      ],
+      [
+        "Le courant vous entraîne trop loin",
+        "Depuis la [river|rivière], vous voyez passer l’endroit où vous vouliez accoster. Avez-vous tenté de revenir ou ressenti un soulagement inattendu ? Cette nuance compte si un projet a pris une direction que vous n’aviez pas choisie."
+      ],
+      [
+        "Vous respirez sous l’eau",
+        "Au moment où vous craignez la [drowning|noyade], vous inspirez sans difficulté. Ce retournement peut rappeler une épreuve qui vous semblait insurmontable avant que vous ne découvriez de quoi vous étiez capable."
+      ],
+      [
+        "L’eau se retire après une inondation",
+        "L’eau disparaît et les premières traces de boue apparaissent sur le [floor|sol]. Qu’avez-vous voulu récupérer en premier ? Une fois l’urgence passée, ce choix peut révéler ce à quoi vous tenez le plus."
+      ]
+    ],
+    "intro": "Commencez par décrire ce que l’[water|eau] vous permettait de faire et ce qui devenait impossible. Regardez ensuite si vous étiez seul et à quel moment le courant, la profondeur ou votre respiration a changé."
+  },
+  "nightmares": {
+    "scenes": [
+      [
+        "Quelqu’un vous rattrape",
+        "Vous avez beau [running|courir], les pas se rapprochent. Est-ce l’idée de vous faire rattraper qui vous effraie, ou celle de ne plus avoir la force de continuer ? Une échéance et un épuisement peuvent donner lieu à des rêves très proches."
+      ],
+      [
+        "Une pièce familière n’a plus de sortie",
+        "Dans votre [bedroom|chambre], le mur est lisse à la place de la porte. Quel recours habituel vous manque en ce moment ? Il est parfois plus inquiétant de perdre un repère familier que de se retrouver dans un lieu inconnu."
+      ],
+      [
+        "Vous appelez à l’aide sans émettre un son",
+        "Vous ouvrez la [mouth|bouche] mais aucun son ne sort. Qui espériez-vous alerter ? Demandez-vous si vous avez récemment eu du mal à trouver les mots ou si vous doutiez que quelqu’un vous écoute."
+      ],
+      [
+        "Une présence se tient dans le noir",
+        "Une [shadow|ombre] reste immobile. D’où vient la certitude qu’elle vous veut du mal ? Distinguer ce que vous avez vu de ce que vous avez imaginé peut aider à comprendre la peur au réveil."
+      ],
+      [
+        "Vous tombez au moment où une main se tend",
+        "Au bord d’une [cliff|falaise], une main manque la vôtre de peu. Gardez-vous surtout en mémoire la chute ou la tentative de vous retenir ? Le rêve peut faire écho à une aide arrivée trop tard."
+      ],
+      [
+        "Vous faites demi-tour pour aider quelqu’un",
+        "La sortie est toute proche, puis vous revenez chercher un [child|enfant]. Qu’est-ce qui vous semblait impossible à laisser derrière vous ? Pensez à une obligation qui vous retient alors que vous auriez besoin de souffler."
+      ]
+    ]
+  },
+  "relationship-dreams": {
+    "scenes": [
+      [
+        "Votre ex souhaite reprendre votre relation",
+        "Votre [former-partner|ex] propose de recommencer. Avant de vous demander si vous en avez envie, rappelez-vous ce qui vous a fait du bien dans la scène. Était-ce la perspective du retour ou le fait d’entendre enfin des excuses ?"
+      ],
+      [
+        "Votre partenaire est avec quelqu’un d’autre",
+        "Lors d’une [party|fête], vous reconnaissez un geste tendre que vous pensiez réservé à votre couple. Le rêve ne prouve aucune infidélité. Cette attention particulière vous a-t-elle manqué ces derniers temps ?"
+      ],
+      [
+        "Vous tombez sous le charme d’un inconnu",
+        "Auprès de cet [stranger|inconnu], vous parlez sans surveiller vos mots. Qu’osez-vous dire dans le rêve qui vous coûte davantage au quotidien ? L’attrait de cette rencontre tient peut-être à votre liberté nouvelle."
+      ],
+      [
+        "Vous cherchez votre partenaire pendant la cérémonie",
+        "Les invités arrivent, mais le [groom|marié] reste introuvable. Avez-vous peur de le perdre ou de devoir répondre seul aux questions de toute la famille ? Le regard des autres joue parfois un rôle décisif."
+      ],
+      [
+        "La même dispute recommence",
+        "Vous savez déjà à quel moment vous allez [fighting|vous disputer]. Quelle phrase auriez-vous voulu changer ? Repérer le point où le dialogue bascule peut vous en apprendre davantage que le sujet de la dispute."
+      ],
+      [
+        "Des adieux étonnamment paisibles",
+        "À la [railway-station|gare], après une dernière [hugging|étreinte], vous laissez partir le train. La séparation peut être triste et pourtant vous apaiser. Qu’est-ce qui s’est enfin dit ou réglé à ce moment-là ?"
+      ]
+    ]
+  },
+  "dreams-about-death": {
+    "scenes": [
+      [
+        "Une personne vivante meurt dans le rêve",
+        "Vous apprenez la mort d’un [friend|ami] bien vivant. Ce rêve ne prédit pas son décès. Quel projet commun ou quelle conversation avez-vous aussitôt regretté de remettre à plus tard ?"
+      ],
+      [
+        "Un proche disparu reprend ses habitudes",
+        "Votre [grandmother|grand-mère] coupe du pain dans la cuisine comme autrefois. Que vous apportait ce moment ordinaire ? Une odeur ou un geste peut raviver une sensation de proximité que vous aviez du mal à retrouver."
+      ],
+      [
+        "La personne vous laisse un objet",
+        "Votre [grandfather|grand-père] vous remet un objet avant de partir. Aviez-vous envie de le garder ou craigniez-vous de l’abîmer ? Ce contraste peut éclairer votre manière de vivre ce qu’il vous a transmis."
+      ],
+      [
+        "Vous arrivez trop tard à la cérémonie",
+        "Les [funeral|funérailles] se terminent à votre arrivée. À quel moment auriez-vous voulu être là ? Le besoin de participer, de soutenir une personne ou de dire quelques mots mérite d’être distingué d’un sentiment de faute."
+      ],
+      [
+        "Vous voyez ce qui se passe en votre absence",
+        "Votre [chair|chaise] est vide et le repas de famille continue. Vous regardez qui remarque votre absence. Peut-être aimeriez-vous savoir ce que votre présence apporte aux autres, au-delà de ce que vous faites pour eux."
+      ],
+      [
+        "Vous devez à nouveau dire au revoir",
+        "Vous savez que cette [hugging|étreinte] sera la dernière. Au réveil, le réconfort peut côtoyer la peine. Quelle part de la rencontre aimeriez-vous garder avec vous aujourd’hui ?"
+      ]
+    ]
+  },
+  "travel-dreams": {
+    "scenes": [
+      [
+        "Vous manquez votre vol d’une minute",
+        "À l’[airport|aéroport], on ferme la porte juste au moment où vous arrivez. Votre colère vise-t-elle le règlement, la personne qui vous a retenu ou votre propre retard ? La réponse peut éclairer ce qui vous pèse dans un délai récent."
+      ],
+      [
+        "La photo du passeport est celle d’un autre",
+        "Votre [passport|passeport] porte le bon nom, mais la photo montre quelqu’un d’autre. Devant qui avez-vous l’impression de devoir prouver votre identité ou votre légitimité en ce moment ?"
+      ],
+      [
+        "Il reste toujours quelque chose à emporter",
+        "Chaque fois que vous fermez la [suitcase|valise], vous trouvez un autre objet indispensable. Qu’auriez-vous peur de regretter en le laissant sur place ? Une décision en attente peut vous demander un tri comparable."
+      ],
+      [
+        "Vous conduisez depuis le mauvais siège",
+        "Vous tentez de diriger la [car|voiture] depuis la banquette arrière. Vous a-t-on récemment confié la responsabilité d’un résultat sans vous donner les moyens de décider comment y parvenir ?"
+      ],
+      [
+        "Vous dépassez encore votre arrêt",
+        "Le [train|train] repart avant que vous ne descendiez. Qu’est-ce qui vous a retenu cette fois ? Une distraction, une hésitation et une porte bloquée n’indiquent pas le même obstacle."
+      ],
+      [
+        "Personne ne vous attend à l’arrivée",
+        "Dans le hall de l’[hotel|hôtel], vous cherchez en vain un visage connu. Vous réjouissiez-vous surtout du voyage ou du plaisir de le partager ? Remarquez si la solitude fait peu à peu place à un sentiment de liberté."
+      ]
+    ]
+  },
+  "house-dreams": {
+    "scenes": [
+      [
+        "Quelqu’un d’autre habite la maison de votre enfance",
+        "Vous connaissez chaque recoin de votre [childhood-home|maison d’enfance], mais il faut désormais sonner. Quelle habitude vous revient devant cette porte ? Ce geste peut mesurer le chemin parcouru depuis que vous êtes parti."
+      ],
+      [
+        "Une pièce cachée est déjà meublée",
+        "La [secret-room|pièce secrète] semble avoir servi hier encore. Reconnaissez-vous les objets qui s’y trouvent ? Ils peuvent évoquer une activité que vous pensiez avoir abandonnée mais à laquelle vous pourriez reprendre goût."
+      ],
+      [
+        "La cuisine se remplit d’invités",
+        "Dans la [kitchen|cuisine], chacun vient vous demander quelque chose. Qui remarque que vous n’avez pas encore mangé ? Le rêve peut mettre en lumière le plaisir de recevoir autant que le coût de cette disponibilité."
+      ],
+      [
+        "Vous descendez pour identifier un bruit",
+        "Le bruit vient du [basement|sous-sol]. Au bas de l’escalier, qu’avez-vous découvert ? La différence entre la menace imaginée et sa cause réelle peut être la partie la plus parlante du rêve."
+      ],
+      [
+        "La porte de la salle de bains ne ferme pas",
+        "Vous retenez la poignée de la [bathroom|salle de bains] pour empêcher les autres d’entrer. Quand avez-vous dû défendre pour la dernière fois quelques minutes de solitude ?"
+      ],
+      [
+        "Vous devez réparer une fuite",
+        "Le [roof|toit] fuit et tout le monde se tourne vers vous. Avez-vous les outils nécessaires ? Demander de l’aide ou déplacer seul tous les meubles peut rappeler votre manière de répartir les responsabilités."
+      ]
+    ],
+    "intro": "Refaites le trajet dans la [house|maison] en partant de la première pièce. Qui pouvait entrer sans frapper ? La façon dont vous passiez d’une pièce à l’autre peut en dire long sur la place que vous aviez dans cette maison."
+  },
+  "spiritual-dreams": {
+    "scenes": [
+      [
+        "Une présence attend que vous choisissiez",
+        "Un [angel|ange] vous attend à la croisée des chemins sans montrer de direction. Espériez-vous un signe précis ou simplement de la compagnie au moment de choisir ? Laissez vos convictions guider votre lecture."
+      ],
+      [
+        "Vous entrez seul dans un lieu sacré",
+        "Le [temple|temple] est vide. Comment avez-vous vécu ce silence ? Un lieu désert peut offrir une pause bienvenue ou rendre plus sensible l’absence d’une communauté."
+      ],
+      [
+        "Un rite familier se déroule autrement",
+        "Pendant un [baptism|baptême], quelqu’un change les paroles que vous attendiez. Qu’auriez-vous voulu préserver ? Une tradition peut continuer à compter pour vous même si votre façon de la vivre évolue."
+      ],
+      [
+        "Une petite flamme résiste au vent",
+        "Vous protégez une [candle|bougie] de vos mains. Qu’est-ce qui vous paraît assez fragile et précieux pour mériter la même attention aujourd’hui ? Pensez au geste avant de chercher une signification universelle."
+      ],
+      [
+        "Un animal vous transmet un message",
+        "Un [snake|serpent] vous parle et vous retenez une seule phrase. À quoi ces mots vous font-ils penser ? Votre histoire personnelle et les récits de votre entourage peuvent donner à cet animal des sens très différents."
+      ],
+      [
+        "Tout le monde s’arrête pour regarder le ciel",
+        "Pendant une [eclipse|éclipse], même les passants pressés lèvent les yeux. Est-ce le spectacle qui vous bouleverse ou le fait de le partager avec des inconnus ? Ce moment peut rappeler un besoin de vous sentir relié aux autres."
+      ]
+    ]
+  },
+  "recurring-dreams": {
+    "scenes": [
+      [
+        "Vous avez encore oublié de préparer un examen",
+        "Vous retournez à l’[school|école] et découvrez l’épreuve du jour. Notez les soirs où le rêve revient. Coïncident-ils avec une évaluation, même informelle, dans votre vie actuelle ?"
+      ],
+      [
+        "Vous descendez toujours un arrêt trop tard",
+        "À chaque rêve, le [train|train] dépasse votre arrêt. Comparez les raisons du retard et la manière dont vous vous en rendez compte. Un détail nouveau peut indiquer un changement dans votre façon de réagir."
+      ],
+      [
+        "Vous retrouvez une maison qui n’existe qu’en rêve",
+        "Vous pourriez dessiner le plan de cette [house|maison] de mémoire. Quelles pièces connaissez-vous bien et lesquelles évitez-vous encore ? À chaque visite, notez où vous vous dirigez en premier."
+      ],
+      [
+        "Les visages changent, la poursuite continue",
+        "Vous cherchez toujours où [hiding|vous cacher], mais la personne qui vous suit change de visage. Que ressentez-vous juste avant de fuir ? Cette émotion peut être le fil commun entre plusieurs situations."
+      ],
+      [
+        "Vous perdez sans cesse un objet précieux",
+        "La [key|clé] disparaît chaque fois que vous approchez de la porte. Qu’est-ce qui vous devient inaccessible à cet instant ? Comparez les conséquences de la perte d’un rêve à l’autre."
+      ],
+      [
+        "La fin change enfin",
+        "Dans le même [maze|labyrinthe], vous empruntez pour la première fois un passage différent. Qu’est-ce qui vous a permis d’essayer ? Une décision récente ou un soutien nouveau pourrait avoir modifié votre façon d’aborder l’obstacle."
+      ]
+    ]
+  }
+}

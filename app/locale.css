@@ -1,10 +1,10 @@
-html:is([lang="es"],[lang="de"],[lang="ja"]) :is(h1,h2) {text-wrap:balance;overflow-wrap:break-word}
-html:is([lang="es"],[lang="de"],[lang="ja"]) .home-hero h1 {font-size:clamp(2.2rem,5.5vw,5rem);line-height:1.08}
-html:is([lang="es"],[lang="de"],[lang="ja"]) :is(.reading-actions,.flight-links,.studio-welcome .row,.analytics-actions) {flex-wrap:wrap}
-html:is([lang="es"],[lang="de"],[lang="ja"]) .button {white-space:normal;text-align:center}
-html:is([lang="es"],[lang="de"],[lang="ja"]) .analytics-choice {flex-wrap:wrap}
-html:is([lang="es"],[lang="de"],[lang="ja"]) .analytics-actions {margin-inline-start:auto}
-@media(max-width:540px){html:is([lang="es"],[lang="de"],[lang="ja"]) .flight-copy h1 {font-size:clamp(2rem,9vw,3.25rem)}}
+html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) :is(h1,h2) {text-wrap:balance;overflow-wrap:break-word}
+html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) .home-hero h1 {font-size:clamp(2.2rem,5.5vw,5rem);line-height:1.08}
+html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) :is(.reading-actions,.flight-links,.studio-welcome .row,.analytics-actions) {flex-wrap:wrap}
+html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) .button {white-space:normal;text-align:center}
+html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) .analytics-choice {flex-wrap:wrap}
+html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) .analytics-actions {margin-inline-start:auto}
+@media(max-width:540px){html:is([lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) .flight-copy h1 {font-size:clamp(2rem,9vw,3.25rem)}}
 html[lang="zh-Hans"] {
   --display: Georgia, "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei", serif;
   font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -24,13 +24,13 @@ header:has(> .language-picker) > .button { margin-inline-start:auto; }
   .language-picker summary { font-size:13px; padding-inline:4px; }
 }
 @media(max-width:950px) {
-  html:is([lang="zh-Hans"],[lang="es"],[lang="de"],[lang="ja"]) header nav,html:is([lang="zh-Hans"],[lang="es"],[lang="de"],[lang="ja"]) header>.button { display:none; }
-  html:is([lang="zh-Hans"],[lang="es"],[lang="de"],[lang="ja"]) header #menu { display:block; border:0; }
-  html:is([lang="zh-Hans"],[lang="es"],[lang="de"],[lang="ja"]) header #menu[open]>div {
+  html:is([lang="zh-Hans"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header nav,html:is([lang="zh-Hans"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header>.button { display:none; }
+  html:is([lang="zh-Hans"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header #menu { display:block; border:0; }
+  html:is([lang="zh-Hans"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header #menu[open]>div {
     position:absolute; right:4%; top:96%; min-width:190px; padding:12px 18px;
     background:var(--surface); border:1px solid var(--line); border-radius:14px;
   }
-  html:is([lang="zh-Hans"],[lang="es"],[lang="de"],[lang="ja"]) header #menu a { display:flex; }
+  html:is([lang="zh-Hans"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header #menu a { display:flex; }
 }
 
 :lang(zh-Hans) .flight-cards h3 { font:inherit;margin:0 }
@@ -38,7 +38,7 @@ html[lang="zh-Hans"] .flight-copy h1 {line-height:1.18;text-wrap:balance}
 html[lang="zh-Hans"] :is(.flight,.dream-topic,.dictionary-home,.home-content) p {line-height:1.8}
 html[lang="zh-Hans"] .flight-scenes > div > article {display:contents}
 
-html[lang="de"] :is(h1,h2,h3,.button,th,td) {hyphens:auto;overflow-wrap:anywhere}
+html:is([lang="de"],[lang="fr"]) :is(h1,h2,h3,.button,th,td) {hyphens:auto;overflow-wrap:anywhere}
 
 html[lang="ja"] main {line-break:strict;overflow-wrap:anywhere}
 html[lang="ja"] main :is(h1,h2,h3) {line-height:1.35;letter-spacing:normal}

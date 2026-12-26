@@ -1,3 +1,4 @@
+import {frName} from './french-symbols.js';
 import {jaName} from './japanese-symbols.js';
 import {deName} from './german-symbols.js';
 import {esName} from './spanish-symbols.js';
@@ -101,7 +102,7 @@ export function reportBody(data,item,url,{publicCopy=false}={}) {
     nav.setAttribute('aria-label',t('相关梦境词条',uiLabel('Related dream meanings')));
     for(const item of data.related){
       const path='/dream-dictionary/'+encodeURIComponent(item.slug);
-      nav.append(link(path,(pageLocale()==='ja'?jaName(item.slug):pageLocale()==='de'?deName(item.slug):pageLocale()==='es'?esName(item.slug)||item.title:zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
+      nav.append(link(path,(pageLocale()==='fr'?frName(item.slug):pageLocale()==='ja'?jaName(item.slug):pageLocale()==='de'?deName(item.slug):pageLocale()==='es'?esName(item.slug)||item.title:zh?symbolNames[item.slug]||item.zh||item.title:item.title)+(pageLocale()==='zh'&&path===translatedPath(path)?' · 英文版':'')+' ↗'));
     }
     symbols.append(el('small',t('延伸阅读 · 梦境词典',uiLabel('Explore the dream dictionary'))),nav);
   }

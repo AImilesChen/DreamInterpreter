@@ -30,6 +30,12 @@ export async function globe({select,preview,fallback}){
   const home=()=>Math.log2(Math.min(container.clientWidth,container.clientHeight)*.95*Math.PI/512);
   const center=[26,25];
   const map=new lib.Map({container,center,zoom:home(),minZoom:-.2,maxZoom:4.8,
+    ...(pageLocale()==='fr' && {locale:{
+      'Map.Title':'Carte des rêves','Marker.Title':'Rêve','Popup.Close':'Fermer',
+      'CooperativeGesturesHandler.WindowsHelpText':'Maintenez Ctrl et faites défiler pour zoomer',
+      'CooperativeGesturesHandler.MacHelpText':'Maintenez ⌘ et faites défiler pour zoomer',
+      'CooperativeGesturesHandler.MobileHelpText':'Déplacez la carte avec deux doigts',
+    }}),
     ...(pageLocale()==='ja' && {locale:{
       'Map.Title':'夢マップ','Marker.Title':'夢','Popup.Close':'閉じる',
       'CooperativeGesturesHandler.WindowsHelpText':'Ctrlキーを押しながらスクロールすると地図を拡大・縮小できます',
@@ -196,7 +202,7 @@ export async function globe({select,preview,fallback}){
       }
       b.group=g;
       const recent=g.recentCount>0;
-      const title=pageLocale()==='ja'?(multiple?'拡大して周辺の夢'+g.count+'件を表示':'夢 '+g.count+'件'):pageLocale()==='de'?(multiple?'Zum Anzeigen von '+g.count+' Träumen in der Nähe vergrößern':(g.count>1?g.count+' Träume':'Traumvorschau')+' · '+names.of(key)):pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+g.count+' sueños cercanos':(g.count>1?g.count+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
+      const title=pageLocale()==='fr'?(multiple?'Agrandir pour voir les '+g.count+' rêves à proximité':g.count+(g.count>1?' rêves':' rêve')):pageLocale()==='ja'?(multiple?'拡大して周辺の夢'+g.count+'件を表示':'夢 '+g.count+'件'):pageLocale()==='de'?(multiple?'Zum Anzeigen von '+g.count+' Träumen in der Nähe vergrößern':(g.count>1?g.count+' Träume':'Traumvorschau')+' · '+names.of(key)):pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+g.count+' sueños cercanos':(g.count>1?g.count+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
         (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?uiLabel('Zoom in to see ')+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?uiLabel('Preview recently shared dream'):uiLabel('Preview dream')))+' · '+names.of(key);
       if(b.title!==title||b.dataset.active!==String(g.codes.includes(active||selected))){
         b.title=title;b.setAttribute('aria-label',title);

@@ -10,6 +10,7 @@ export function trialNotice(plan,zh,now=Date.now()){
   if(!plan.trialDays)return '';
   const end=new Intl.DateTimeFormat(zh?'zh-CN':formatLocale(),{year:'numeric',month:zh?'long':'short',day:'numeric'})
     .format(now+plan.trialDays*86400000);
+  if(!zh&&pageLocale()==='fr')return 'Fin de l’essai gratuit prévue le '+end+'. À cette date, vous paierez '+price(plan)+' TTC, puis l’abonnement se renouvellera automatiquement chaque année.';
   if(!zh&&pageLocale()==='ja')return '無料体験は'+end+'に終了する予定です。その後、年額'+price(plan)+'（税込）が請求され、以降は毎年自動更新されます。';
   if(!zh&&pageLocale()==='de')return 'Die kostenlose Testphase endet voraussichtlich am '+end+'. Dann werden '+price(plan)+' inkl. Steuern fällig. Das Abo verlängert sich automatisch um jeweils ein Jahr.';
   if(!zh&&pageLocale()==='es')return 'La prueba gratuita termina aproximadamente el '+end+'. Ese día se cobrarán '+price(plan)+' (impuestos incluidos). La suscripción se renovará automáticamente cada año.';
@@ -49,7 +50,7 @@ export async function openCheckout(state,plan,go,reading) {
 
 export async function stripeBilling({id,state,go,url,query}) {
   const zh=pageLocale()==='zh';
-  const cycle=period=>pageLocale()==='ja'?(period==='year'?'年':'月'):pageLocale()==='de'?(period==='year'?'Jahr':'Monat'):pageLocale()==='es'?(period==='year'?'año':'mes'):zh?(period==='year'?'年':'月'):period;
+  const cycle=period=>pageLocale()==='fr'?(period==='year'?'an':'mois'):pageLocale()==='ja'?(period==='year'?'年':'月'):pageLocale()==='de'?(period==='year'?'Jahr':'Monat'):pageLocale()==='es'?(period==='year'?'año':'mes'):zh?(period==='year'?'年':'月'):period;
   const main=select('main'),member=state.membership;
   const test=state.mode!=='production';
   const subscribed=member && member.status!=='ended';
@@ -89,10 +90,10 @@ export async function stripeBilling({id,state,go,url,query}) {
       if(plan==='annual'){
         const description=control.closest('section')?.querySelector('.amount + p');
         if(description)description.textContent=trial && !subscribed
-          ? (zh?'首次年付免费试用 '+trial+' 天。':pageLocale()==='ja'?'初めて年額プランを利用する場合は'+trial+'日間無料です。':pageLocale()==='de'?'Beim ersten Jahresabo sind '+trial+' Tage kostenlos. ':pageLocale()==='es'?'Primera suscripción anual · '+trial+' días gratis. ':'First annual membership only · '+trial+' days free. ')+trialNotice(state.plans.annual,zh)
+          ? (zh?'首次年付免费试用 '+trial+' 天。':pageLocale()==='fr'?trial+' jours gratuits pour le premier abonnement annuel. ':pageLocale()==='ja'?'初めて年額プランを利用する場合は'+trial+'日間無料です。':pageLocale()==='de'?'Beim ersten Jahresabo sind '+trial+' Tage kostenlos. ':pageLocale()==='es'?'Primera suscripción anual · '+trial+' días gratis. ':'First annual membership only · '+trial+' days free. ')+trialNotice(state.plans.annual,zh)
           : translate('US$39.99 billed yearly until canceled.');
       }
-      const label=trial?uiLabel('Try free for 7 days'):zh?(plan==='annual'?'选择年付':'选择月付'):pageLocale()==='ja'?(plan==='annual'?'年額プランを選ぶ':'月額プランを選ぶ'):pageLocale()==='de'?(plan==='annual'?'Jahresabo wählen':'Monatsabo wählen'):pageLocale()==='es'?(plan==='annual'?'Elegir plan anual':'Elegir plan mensual'):'Continue with '+plan;
+      const label=trial?uiLabel('Try free for 7 days'):zh?(plan==='annual'?'选择年付':'选择月付'):pageLocale()==='fr'?(plan==='annual'?'Choisir l’abonnement annuel':'Choisir l’abonnement mensuel'):pageLocale()==='ja'?(plan==='annual'?'年額プランを選ぶ':'月額プランを選ぶ'):pageLocale()==='de'?(plan==='annual'?'Jahresabo wählen':'Monatsabo wählen'):pageLocale()==='es'?(plan==='annual'?'Elegir plan anual':'Elegir plan mensual'):'Continue with '+plan;
       control.replaceWith(link(target,subscribed?translate('Manage membership'):label,'button gold'));
     }
     return;
@@ -114,7 +115,7 @@ export async function stripeBilling({id,state,go,url,query}) {
     const consent=element('label',null,'agree');
     const check=element('input');
     check.type='checkbox';check.required=true;check.autocomplete='off';
-    consent.append(check,element('span',pageLocale()==='ja'?(trial?'無料体験の'+trial+'日間が終了した時点で'+amount+'を支払い、以降は毎年自動更新することに同意します。無料体験の終了前に「アカウント」→「お支払い」で解約すると料金はかかりません。':'本日'+amount+'を支払い、解約するまで毎'+cycle(period)+'自動更新することに同意します。次回のお支払い前に「お支払い」から自動更新を停止できます。'):pageLocale()==='de'?(trial?'Ich stimme zu, nach der '+trial+'-tägigen Testphase und danach jährlich '+amount+' zu zahlen. Vor der ersten Abbuchung kann ich unter Konto → Abrechnung kündigen.':'Ich stimme zu, heute und danach einmal pro '+cycle(period)+' '+amount+' zu zahlen, bis ich das Abo unter Abrechnung kündige.'):pageLocale()==='es'?(trial?'Acepto pagar '+amount+' al terminar los 7 días de prueba y cada año a partir de entonces. Puedo cancelar antes del primer cobro en Cuenta → Facturación.':'Acepto pagar '+amount+' hoy y cada '+cycle(period)+' hasta que cancele la renovación en Facturación.') : zh ? (trial
+    consent.append(check,element('span',pageLocale()==='fr'?(trial?'J’accepte de payer '+amount+' à la fin des '+trial+' jours d’essai, puis chaque année. Je peux résilier avant la fin de l’essai dans Mon compte → Facturation pour éviter tout prélèvement.':'J’accepte de payer '+amount+' aujourd’hui puis chaque '+cycle(period)+' jusqu’à résiliation dans la rubrique Facturation.'):pageLocale()==='ja'?(trial?'無料体験の'+trial+'日間が終了した時点で'+amount+'を支払い、以降は毎年自動更新することに同意します。無料体験の終了前に「アカウント」→「お支払い」で解約すると料金はかかりません。':'本日'+amount+'を支払い、解約するまで毎'+cycle(period)+'自動更新することに同意します。次回のお支払い前に「お支払い」から自動更新を停止できます。'):pageLocale()==='de'?(trial?'Ich stimme zu, nach der '+trial+'-tägigen Testphase und danach jährlich '+amount+' zu zahlen. Vor der ersten Abbuchung kann ich unter Konto → Abrechnung kündigen.':'Ich stimme zu, heute und danach einmal pro '+cycle(period)+' '+amount+' zu zahlen, bis ich das Abo unter Abrechnung kündige.'):pageLocale()==='es'?(trial?'Acepto pagar '+amount+' al terminar los 7 días de prueba y cada año a partir de entonces. Puedo cancelar antes del primer cobro en Cuenta → Facturación.':'Acepto pagar '+amount+' hoy y cada '+cycle(period)+' hasta que cancele la renovación en Facturación.') : zh ? (trial
       ? '我同意在 7 天后支付 '+amount+'，此后每年自动续费。试用结束前可在个人中心的账单管理中取消，届时不会扣款。'
       : '我同意今天支付 '+amount+'，此后每'+cycle(period)+'自动续费，直至取消。可在下次扣款前通过账单管理停止续订。') : trial
       ? uiLabel('I agree to pay ')+amount+' after 7 days and yearly thereafter. I can cancel in Account → Billing before the trial ends to avoid the charge.'
@@ -187,7 +188,7 @@ export async function stripeBilling({id,state,go,url,query}) {
     const actions=element('div',null,'row');
     actions.append(link(pending.checkoutUrl?url('left',{order:pending.id}):url(pending.plan),translate('Review checkout'),'button gold'));
     if(!member)actions.append(link(url('plans'),translate('Change plan'),'button'));
-    main.append(element('p',zh?'你有一笔未完成的'+(pending.plan==='annual'?'年付':'月付')+'订单。':pageLocale()==='ja'?(pending.plan==='annual'?'年額':'月額')+'プランのお支払い手続きが完了していません。':pageLocale()==='de'?'Für dein '+(pending.plan==='annual'?'Jahresabo':'Monatsabo')+' ist noch eine Zahlung offen.':pageLocale()==='es'?'Tienes un pedido pendiente del plan '+(pending.plan==='annual'?'anual':'mensual')+'.':'You have an unfinished '+pending.plan+' checkout.'),actions);
+    main.append(element('p',zh?'你有一笔未完成的'+(pending.plan==='annual'?'年付':'月付')+'订单。':pageLocale()==='fr'?'Le paiement de votre abonnement '+(pending.plan==='annual'?'annuel':'mensuel')+' est en attente.':pageLocale()==='ja'?(pending.plan==='annual'?'年額':'月額')+'プランのお支払い手続きが完了していません。':pageLocale()==='de'?'Für dein '+(pending.plan==='annual'?'Jahresabo':'Monatsabo')+' ist noch eine Zahlung offen.':pageLocale()==='es'?'Tienes un pedido pendiente del plan '+(pending.plan==='annual'?'anual':'mensual')+'.':'You have an unfinished '+pending.plan+' checkout.'),actions);
   }
   if(!member) {
     if(!pending)main.append(element('p',translate('You are on the free plan.'),'lead'),plansLink());
@@ -200,8 +201,8 @@ export async function stripeBilling({id,state,go,url,query}) {
     const end=new Date(member.periodEnd);
     const rows=[[uiLabel('Plan'),price(plan)+' / '+cycle(plan.interval)], [boundary,member.trialing?end.toLocaleString(zh?'zh-CN':formatLocale(),{dateStyle:'medium',timeStyle:'short'}):formatDate.format(end)]];
     if(active) {
-      rows.push([uiLabel('Dream readings'),state.allowance.unlimited?uiLabel('Unlimited'):zh?'剩余 '+state.allowance.remaining+' / '+state.allowance.limit:pageLocale()==='ja'?'残り '+state.allowance.remaining+' / '+state.allowance.limit+'回':pageLocale()==='de'?state.allowance.remaining+' von '+state.allowance.limit+' verfügbar':pageLocale()==='es'?state.allowance.remaining+' de '+state.allowance.limit+' disponibles':state.allowance.remaining+' of '+state.allowance.limit+' left']);
-      if(state.imageAllowance)rows.push([uiLabel('Images left'),state.imageAllowance.remaining+(zh?' / ':pageLocale()==='ja'?' / ':pageLocale()==='de'?' von ':pageLocale()==='es'?' de ':' of ')+state.imageAllowance.limit]);
+      rows.push([uiLabel('Dream readings'),state.allowance.unlimited?uiLabel('Unlimited'):zh?'剩余 '+state.allowance.remaining+' / '+state.allowance.limit:pageLocale()==='fr'?state.allowance.remaining+' / '+state.allowance.limit+' disponibles':pageLocale()==='ja'?'残り '+state.allowance.remaining+' / '+state.allowance.limit+'回':pageLocale()==='de'?state.allowance.remaining+' von '+state.allowance.limit+' verfügbar':pageLocale()==='es'?state.allowance.remaining+' de '+state.allowance.limit+' disponibles':state.allowance.remaining+' of '+state.allowance.limit+' left']);
+      if(state.imageAllowance)rows.push([uiLabel('Images left'),state.imageAllowance.remaining+(zh?' / ':pageLocale()==='fr'?' / ':pageLocale()==='ja'?' / ':pageLocale()==='de'?' von ':pageLocale()==='es'?' de ':' of ')+state.imageAllowance.limit]);
       const reset=state.imageAllowance?.resetsAt;
       if(reset && (member.renews || reset<member.periodEnd))rows.push([uiLabel('Image credits reset'),formatDate.format(new Date(reset))]);
     }

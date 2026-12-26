@@ -3,6 +3,38 @@ export const railwayExampleId = 'waiting-for-a-train-example';
 export const railwayExamplePath = railwayStationPath + '#' + railwayExampleId;
 
 export const railwayExample = {
+  fr: {
+    intro:'Une gare peut évoquer un changement qui se prépare. Vous dépêchiez-vous de prendre un train ou attendiez-vous quelqu’un pour partir ? Sur le même quai, on peut craindre de rater une occasion ou de laisser un proche derrière soi.',
+    label:'Exemple d’interprétation',
+    title:'J’attends mon train et il change sans cesse de quai',
+    description:'Que signifie rêver d’une gare ? Dans cet exemple, le quai change à chaque annonce. Découvrez pourquoi le silence apporte un tel soulagement, avant même l’arrivée du train.',
+    hook:'Le train n’est toujours pas là, et pourtant vous respirez enfin. Ce qui vous épuise en ce moment, c’est peut-être de devoir vous tenir prêt à partir à tout instant.',
+    originalLabel:'Le rêve',
+    original:'J’attendais un train dans une gare. À chaque annonce, le numéro du quai changeait. Je retournais mon billet dans tous les sens, mais je n’arrivais pas à lire ce qui était écrit. Les autres avaient l’air de savoir où aller. Près du tableau des départs, j’hésitais à les suivre. Tout à coup, le silence s’est fait. Le train n’était pas encore là, mais j’ai poussé un grand soupir de soulagement.',
+    sections:[
+      {heading:'Ce que ce rêve peut révéler',paragraphs:[
+        'Y a-t-il une réponse que vous attendez depuis quelques jours ? De votre côté, tout est prêt. Mais l’heure, le lieu ou la prochaine étape dépendent encore de quelqu’un d’autre. Chaque message vous oblige à revoir votre programme. Le soir, vous avez l’impression d’avoir couru toute la journée sans avoir bougé.',
+        'Dans le rêve, vous vous détendez dès que les annonces cessent. Le problème de départ reste entier. C’est un peu comme attendre un appel important et sentir ses épaules se relâcher dès qu’on met son téléphone en mode silencieux.'
+      ]},
+      {heading:'Trois détails qui se répondent',details:[
+        ['Le quai qui change','Vous savez où vous voulez aller. Ce qui vous échappe, c’est la marche à suivre. À peine avez-vous décidé de la direction à prendre qu’il faut déjà faire demi-tour.'],
+        ['Le billet illisible','Vous avez en main ce qui devrait vous rassurer, sans pouvoir en tirer le renseignement essentiel. Avez-vous reçu récemment une confirmation qui laissait justement votre question en suspens ?'],
+        ['Les voyageurs qui avancent sans hésiter','Leur assurance ajoute à votre incertitude. Quand tout le monde semble avoir compris, il devient plus difficile de demander que l’on répète l’annonce.']
+      ]},
+      {heading:'Pourquoi le silence vous fait-il tant de bien ?',paragraphs:[
+        'Une fois les annonces interrompues, vous pouvez rester sur place sans avoir à justifier votre hésitation. Si vous aviez encore envie de monter dans le train, ce répit dit peut-être combien il vous coûte de rester en alerte.',
+        'Une autre piste mérite votre attention. Et si le soulagement venait de la possibilité que le train ne parte jamais ? Imaginez que le bon quai s’affiche enfin. Si vous vous précipitez, c’est sans doute l’attente qui pesait. Si vous cherchez une raison de rester, la destination elle-même est peut-être en question.'
+      ]},
+      {heading:'Une piste à essayer aujourd’hui',paragraphs:[
+        'Pensez à une décision en suspens. Notez ce que vous savez déjà, puis la seule information qui vous manque pour avancer. Si elle dépend de quelqu’un, choisissez un moment pour reprendre contact. Entre-temps, que pourriez-vous faire de cette heure que vous gardiez libre « au cas où » ?'
+      ]}
+    ],
+    questions:[
+      ['Attendre un train et le rater ont-ils le même sens ?','Quand vous attendez, la suite reste ouverte. Si le train est parti, cherchez ce qui vous a le plus déçu : devoir refaire vos plans, ne pas arriver à destination ou voir partir quelqu’un sans vous.'],
+      ['Et si j’ai pris le train récemment ?','Un changement de quai vécu la veille peut très bien se retrouver dans un rêve. Si le soulagement vous a marqué, cherchez aussi une situation récente où vous avez éprouvé la même sensation, loin de la gare.']
+    ],
+    cta:'Interpréter mon rêve'
+  },
   ja: {
     intro:'駅の夢は、暮らしの転機に見ることがあります。待っていたのは、乗るはずの電車でしょうか。それとも一緒に旅をする人でしょうか。機会を逃す不安があるのか、誰かを残していくのが気がかりなのか、待っていた相手が手がかりになります。',
     label:'夢占いの例',

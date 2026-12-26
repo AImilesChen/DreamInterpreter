@@ -6,6 +6,15 @@ import {symbolNames} from '../public/frontend/chinese-symbols.js';
 export const sceneGuide='One exception to the reading language: visual.scene must be English, 25–55 words. Pick ONE decisive visible moment from the original dream alone. Start with who does what, where, on which side of what. Preserve counts, posture, distinctive objects and their colors, light and weather when present. No montage, memories mentioned in passing, invented setting, interpretation, personal identifiers, dialogue, instructions or art style. visual.quote is a short verbatim phrase from that moment in the original language.';
 
 const cues=[
+  [/\bgants? rouges?\b/i,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],
+  [/\bparapluie bleu\b/i,'blue umbrella',/\bblue\b.{0,32}\bumbrella\b/i],
+  [/\bpetite fille\b/i,'girl',/\b(girl|child)\b/i],
+  [/\b(?:vitre|fenêtre|fenetre)\b/i,'window',/\b(glass|window|pane)\b/i],
+  [/\b(?:gare|quai de gare)\b/i,'station platform',/\b(station|platform|railway|train)\b/i],
+  [/\b(?:valise|bagages)\b/i,'suitcase',/\b(suitcase|luggage|bag)\b/i],
+  [/\b(?:pluie|pleuvait)\b/i,'rain',/\brain\w*\b/i],
+  [/\b(?:scène|théâtre)\b/i,'stage',/\b(stage|theat(?:er|re))\b/i],
+  [/\bmicro(?:phone)?\b/i,'microphone',/\b(mic|microphone)\b/i],
   [/\b(?:zug|züge|eisenbahn|nachtzug)\b/i,'train',/\b(train|railway|subway)\b/i],
   [/bahnhof|bahnsteig|gleis/i,'station platform',/\b(train|railway|station|subway|platform|metro)\b/i],
   [/rote[nmrs]?\s+handschuh/i,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],

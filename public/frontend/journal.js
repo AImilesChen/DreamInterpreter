@@ -1,3 +1,4 @@
+import {frName} from './french-symbols.js';
 import {jaName} from './japanese-symbols.js';
 import {deName} from './german-symbols.js';
 import {esName} from './spanish-symbols.js';
@@ -12,7 +13,7 @@ import {formatLocale,pageLocale} from './locale.js';
 import {translate} from './zh.js';
 
 const dateLabel=(day,options={dateStyle:'medium'})=>new Date(day+'T12:00:00Z').toLocaleDateString(formatLocale(),{...options,timeZone:'UTC'});
-const dreamCount=count=>pageLocale()==='ja'?count+'件の夢':pageLocale()==='de'?count+(count===1?' Traum':' Träume'):pageLocale()==='es'?count+(count===1?' sueño':' sueños'):pageLocale()==='zh'?`${count} 条梦境`:count+(count===1?' dream':' dreams');
+const dreamCount=count=>pageLocale()==='fr'?count+(count>1?' rêves':' rêve'):pageLocale()==='ja'?count+'件の夢':pageLocale()==='de'?count+(count===1?' Traum':' Träume'):pageLocale()==='es'?count+(count===1?' sueño':' sueños'):pageLocale()==='zh'?`${count} 条梦境`:count+(count===1?' dream':' dreams');
 const dayOf=e=>e.date||new Date(e.recordedAt||e.updatedAt).toISOString().slice(0,10);
 const titleOf=e=>e.title.trim()||e.description.trim().split(/[.!?。！？\n]/)[0].slice(0,54)||translate('Untitled dream');
 function button(text,run,cls='jr-link'){
@@ -103,7 +104,7 @@ function calendar(month,entries,selected,changeMonth,chooseDay){
   };
   header.append(labelled(button('‹',()=>move(-1)),uiLabel('Previous month')),el('h2',label),labelled(button('›',()=>move(1)),uiLabel('Next month')));
   const grid=el('div',null,'jr-days');
-  const weekdays=pageLocale()==='ja'?['日','月','火','水','木','金','土']:pageLocale()==='de'?['So','Mo','Di','Mi','Do','Fr','Sa']:pageLocale()==='es'?['Do','Lu','Ma','Mi','Ju','Vi','Sá']:pageLocale()==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa'];
+  const weekdays=pageLocale()==='fr'?['dim.','lun.','mar.','mer.','jeu.','ven.','sam.']:pageLocale()==='ja'?['日','月','火','水','木','金','土']:pageLocale()==='de'?['So','Mo','Di','Mi','Do','Fr','Sa']:pageLocale()==='es'?['Do','Lu','Ma','Mi','Ju','Vi','Sá']:pageLocale()==='zh'?['日','一','二','三','四','五','六']:['Su','Mo','Tu','We','Th','Fr','Sa'];
   for(const day of weekdays)grid.append(el('small',day));
   for(let i=0;i<start.getUTCDay();i++)grid.append(el('span'));
   const dates=new Map();
@@ -123,6 +124,7 @@ function calendar(month,entries,selected,changeMonth,chooseDay){
 }
 
 async function review(target,month,entries,url,state){
+  const french=pageLocale()==='fr';
   const japanese=pageLocale()==='ja';
   const german=pageLocale()==='de';
   const spanish=pageLocale()==='es';
@@ -143,7 +145,7 @@ async function review(target,month,entries,url,state){
       return;
     }
     const {total,nights,moods,symbols,patterns}=report;
-    const summary=japanese?nights+'晩で'+dreamCount(total)+'を記録':german?dreamCount(total)+' in '+nights+(nights===1?' Nacht':' Nächten'):spanish?dreamCount(total)+' en '+nights+(nights===1?' noche':' noches'):chinese?`${nights} 晚记录了 ${dreamCount(total)}`:dreamCount(total)+' across '+nights+(nights===1?' night':' nights');
+    const summary=french?dreamCount(total)+' sur '+nights+(nights>1?' nuits':' nuit'):japanese?nights+'晩で'+dreamCount(total)+'を記録':german?dreamCount(total)+' in '+nights+(nights===1?' Nacht':' Nächten'):spanish?dreamCount(total)+' en '+nights+(nights===1?' noche':' noches'):chinese?`${nights} 晚记录了 ${dreamCount(total)}`:dreamCount(total)+' across '+nights+(nights===1?' night':' nights');
     const lines=[heading,summary];
     target.append(el('p',summary,'jr-total'));
     const previous=new Date(month+'-01T00:00:00Z');
@@ -152,7 +154,7 @@ async function review(target,month,entries,url,state){
     const older=entries.filter(e=>dayOf(e).startsWith(prior)).length;
     if(older){
       const difference=Math.abs(total-older);
-      const trend=japanese?(total===older?'先月と同じ件数です。':'先月より'+difference+'件'+(total>older?'増えました。':'減りました。')):german?(total===older?'Genauso viele Träume wie im Vormonat.':dreamCount(difference)+(total>older?' mehr':' weniger')+' als im Vormonat.'):spanish?(total===older?'El mismo número de sueños que el mes pasado.':dreamCount(difference)+(total>older?' más':' menos')+' que el mes pasado.'):chinese
+      const trend=french?(total===older?'Autant de rêves que le mois dernier.':dreamCount(difference)+(total>older?' de plus':' de moins')+' que le mois dernier.'):japanese?(total===older?'先月と同じ件数です。':'先月より'+difference+'件'+(total>older?'増えました。':'減りました。')):german?(total===older?'Genauso viele Träume wie im Vormonat.':dreamCount(difference)+(total>older?' mehr':' weniger')+' als im Vormonat.'):spanish?(total===older?'El mismo número de sueños que el mes pasado.':dreamCount(difference)+(total>older?' más':' menos')+' que el mes pasado.'):chinese
         ? total===older?'梦境记录数与上月相同。':`比上个月${total>older?'多':'少'}记录了 ${dreamCount(difference)}。`
         : total===older?uiLabel('Same number of dreams as last month.'):difference+(total>older?' more':' fewer')+' than in '+dateLabel(prior+'-01',{month:'long'})+'.';
       target.append(el('small',trend));lines.push(trend);
@@ -162,7 +164,7 @@ async function review(target,month,entries,url,state){
     function group(title){const label=translate(title);target.append(el('h3',label));lines.push('',label);}
     group(uiLabel('Feelings'));
     if(!tagged)target.append(el('p',translate('Tag a feeling when writing or editing a dream to see it here.')));
-    else if(tagged<total)target.append(el('small',japanese?total+'件中'+tagged+'件に感情を記録':german?tagged+' von '+total+' Träumen mit Gefühlsangabe':spanish?tagged+' de '+total+' sueños con etiquetas':chinese?`${total} 条梦境中有 ${tagged} 条标记了感受`:tagged+' of '+total+' dreams tagged'));
+    else if(tagged<total)target.append(el('small',french?'Émotions notées pour '+tagged+' rêve'+(tagged>1?'s':'')+' sur '+total:japanese?total+'件中'+tagged+'件に感情を記録':german?tagged+' von '+total+' Träumen mit Gefühlsangabe':spanish?tagged+' de '+total+' sueños con etiquetas':chinese?`${total} 条梦境中有 ${tagged} 条标记了感受`:tagged+' of '+total+' dreams tagged'));
     for(const [mood,n] of moods){
       const row=el('div',null,'jr-bar'),bar=el('meter');
       const label=translate(mood);
@@ -174,14 +176,14 @@ async function review(target,month,entries,url,state){
     if(!symbols.length)target.append(el('p',translate('No dictionary matches yet.')));
     const tags=el('div',null,'jr-tags');
     for(const item of symbols){
-      const label=(japanese?jaName(item.slug):german?deName(item.slug):spanish?esName(item.slug):chinese?symbolNames[item.slug]||item.title:item.title)+' · '+item.ids.length;
+      const label=(french?frName(item.slug):japanese?jaName(item.slug):german?deName(item.slug):spanish?esName(item.slug):chinese?symbolNames[item.slug]||item.title:item.title)+' · '+item.ids.length;
       tags.append(link('/dream-dictionary/'+resource(item.slug),label));lines.push(label);
     }
     target.append(tags);
     group(uiLabel('Recurring scenes'));
     function related(ids){
       const details=el('details');
-      details.append(el('summary',japanese?ids.length+'件の夢を比較する':german?dreamCount(ids.length)+' vergleichen':spanish?'Comparar '+dreamCount(ids.length):chinese?`比较这 ${dreamCount(ids.length)}`:uiLabel('Compare ')+ids.length+' dreams'));
+      details.append(el('summary',french?'Comparer ces '+dreamCount(ids.length):japanese?ids.length+'件の夢を比較する':german?dreamCount(ids.length)+' vergleichen':spanish?'Comparar '+dreamCount(ids.length):chinese?`比较这 ${dreamCount(ids.length)}`:uiLabel('Compare ')+ids.length+' dreams'));
       for(const id of ids){
         const e=byId.get(id);
         if(!e)continue;
@@ -193,14 +195,14 @@ async function review(target,month,entries,url,state){
     }
     if(!patterns.length){
       const repeat=symbols.find(item=>item.ids.length>1);
-      const text=japanese?(repeat?'「'+jaName(repeat.slug)+'」が'+repeat.ids.length+'件の夢に登場しました。毎回どんな違いがありましたか？':'今月は同じ組み合わせで繰り返し登場したものはありません。'):german?(repeat?'„'+deName(repeat.slug)+'“ kommt in '+repeat.ids.length+' Träumen vor. Was war jedes Mal anders?':'Diesen Monat gab es keine wiederkehrenden Symbolpaare.'):spanish?(repeat?esName(repeat.slug)+' aparece en '+dreamCount(repeat.ids.length)+'. ¿Qué cambió cada vez?':'No hay pares de símbolos repetidos este mes.'):chinese?(repeat?'有 '+dreamCount(repeat.ids.length)+'出现了「'+symbolNames[repeat.slug]+'」。每一次有什么不同？':'本月暂未发现反复一起出现的意象。'):repeat?repeat.title+' appears in '+repeat.ids.length+' dreams. What changed each time it appeared?':uiLabel('No pair of symbols repeated this month.');
+      const text=french?(repeat?'Le thème « '+frName(repeat.slug)+' » revient dans '+dreamCount(repeat.ids.length)+'. Qu’est-ce qui change à chaque fois ?':'Ce mois-ci, aucune association de thèmes ne se répète.'):japanese?(repeat?'「'+jaName(repeat.slug)+'」が'+repeat.ids.length+'件の夢に登場しました。毎回どんな違いがありましたか？':'今月は同じ組み合わせで繰り返し登場したものはありません。'):german?(repeat?'„'+deName(repeat.slug)+'“ kommt in '+repeat.ids.length+' Träumen vor. Was war jedes Mal anders?':'Diesen Monat gab es keine wiederkehrenden Symbolpaare.'):spanish?(repeat?esName(repeat.slug)+' aparece en '+dreamCount(repeat.ids.length)+'. ¿Qué cambió cada vez?':'No hay pares de símbolos repetidos este mes.'):chinese?(repeat?'有 '+dreamCount(repeat.ids.length)+'出现了「'+symbolNames[repeat.slug]+'」。每一次有什么不同？':'本月暂未发现反复一起出现的意象。'):repeat?repeat.title+' appears in '+repeat.ids.length+' dreams. What changed each time it appeared?':uiLabel('No pair of symbols repeated this month.');
       target.append(el('p',text));lines.push(text);
       if(repeat)related(repeat.ids);
     }
     for(const {names,ids,slugs=[]} of patterns){
       const taggedEntries=ids.map(id=>byId.get(id)).filter(e=>e?.mood);
       const first=taggedEntries[0],last=taggedEntries.at(-1);
-      const text=japanese?slugs.map(jaName).join('と')+'が'+ids.length+'件の夢に一緒に登場しました。場面ごとに何が違いましたか？':german?(slugs.map(deName).join(' und ')+' kommen in '+ids.length+' Träumen gemeinsam vor. Was hat sich jeweils verändert?'):spanish?slugs.map(esName).join(' y ')+' aparecen juntos en '+dreamCount(ids.length)+'. ¿Qué cambió en cada escena?':chinese?('「'+(slugs.length?slugs.map(slug=>symbolNames[slug]):names).join('」和「')+'」在 '+dreamCount(ids.length)+'中一起出现。'+
+      const text=french?slugs.map(frName).join(' et ')+' apparaissent ensemble dans '+dreamCount(ids.length)+'. Qu’est-ce qui change d’une scène à l’autre ?':japanese?slugs.map(jaName).join('と')+'が'+ids.length+'件の夢に一緒に登場しました。場面ごとに何が違いましたか？':german?(slugs.map(deName).join(' und ')+' kommen in '+ids.length+' Träumen gemeinsam vor. Was hat sich jeweils verändert?'):spanish?slugs.map(esName).join(' y ')+' aparecen juntos en '+dreamCount(ids.length)+'. ¿Qué cambió en cada escena?':chinese?('「'+(slugs.length?slugs.map(slug=>symbolNames[slug]):names).join('」和「')+'」在 '+dreamCount(ids.length)+'中一起出现。'+
         (first&&last.mood!==first.mood?'最早标记的感受是「'+translate(first.mood)+'」，最近一次是「'+translate(last.mood)+'」。这期间，梦里的情景发生了什么变化？':'哪些细节一直没变？结局有什么不同？')):names.join(' and ')+' appear together in '+ids.length+' dreams. '+
         (first&&last.mood!==first.mood?uiLabel('You marked the first tagged dream ')+first.mood.toLowerCase()+' and the last '+last.mood.toLowerCase()+'. What changed in the scene?':
         uiLabel('What stayed the same, and how did the ending change?'));
@@ -209,12 +211,12 @@ async function review(target,month,entries,url,state){
     if(report.recurring?.length){
       group(uiLabel('Also last month'));
       for(const {names,ids,slugs=[]} of report.recurring){
-        const text=japanese?(slugs.length?'今月も'+slugs.map(jaName).join('と')+'が登場しました。今回はどうしましたか？':'先月と同じ場面が出てきました。それぞれどんな気持ちでしたか？'):german?(slugs.length?'Auch diesen Monat taucht dieses Motiv auf: '+slugs.map(deName).join(' und ')+'. Was hast du diesmal getan?':'Dieselbe Szene in beiden Monaten. Wie hast du dich jeweils gefühlt?'):spanish?(slugs.length?slugs.map(esName).join(' y ')+' vuelven a aparecer este mes. ¿Qué hiciste esta vez?':'La misma escena en ambos meses. ¿Cómo te sentiste en cada ocasión?'):chinese?(slugs.length?'这个月又梦到了「'+slugs.map(slug=>symbolNames[slug]).join('」和「')+'」。这次你的做法有什么不同？':'连续两个月都记录了相同的场景。两次感受有什么不同？'):names.length?names.join(' and ')+' came back this month. Did you do something different this time?':
+        const text=french?(slugs.length?'Ces thèmes réapparaissent ce mois-ci : '+slugs.map(frName).join(' et ')+'. Comment avez-vous réagi cette fois ?':'Vous avez revu une scène du mois dernier. Qu’avez-vous ressenti à chaque fois ?'):japanese?(slugs.length?'今月も'+slugs.map(jaName).join('と')+'が登場しました。今回はどうしましたか？':'先月と同じ場面が出てきました。それぞれどんな気持ちでしたか？'):german?(slugs.length?'Auch diesen Monat taucht dieses Motiv auf: '+slugs.map(deName).join(' und ')+'. Was hast du diesmal getan?':'Dieselbe Szene in beiden Monaten. Wie hast du dich jeweils gefühlt?'):spanish?(slugs.length?slugs.map(esName).join(' y ')+' vuelven a aparecer este mes. ¿Qué hiciste esta vez?':'La misma escena en ambos meses. ¿Cómo te sentiste en cada ocasión?'):chinese?(slugs.length?'这个月又梦到了「'+slugs.map(slug=>symbolNames[slug]).join('」和「')+'」。这次你的做法有什么不同？':'连续两个月都记录了相同的场景。两次感受有什么不同？'):names.length?names.join(' and ')+' came back this month. Did you do something different this time?':
           uiLabel('You recorded the same scene in both months. How did you feel each time?');
         target.append(el('p',text));lines.push(text);related(ids);
       }
     }
-    target.append(el('small',japanese?'記録した感情と夢占い辞典の語句をもとに集計しています。同じものは夢ごとに1回だけ数えます。':german?'Grundlage sind deine Angaben und Treffer im Traumlexikon. Jedes Symbol zählt einmal pro Traum.':spanish?'Según tus etiquetas y las coincidencias con el diccionario. Cada símbolo se cuenta una vez por sueño.':translate('Based on your tags and English or Chinese dictionary matches. Each symbol counts once per dream.')),
+    target.append(el('small',french?'Ce bilan tient compte des émotions que vous avez notées et des symboles du dictionnaire. Chaque symbole est compté une fois par rêve.':japanese?'記録した感情と夢占い辞典の語句をもとに集計しています。同じものは夢ごとに1回だけ数えます。':german?'Grundlage sind deine Angaben und Treffer im Traumlexikon. Jedes Symbol zählt einmal pro Traum.':spanish?'Según tus etiquetas y las coincidencias con el diccionario. Cada símbolo se cuenta una vez por sueño.':translate('Based on your tags and English or Chinese dictionary matches. Each symbol counts once per dream.')),
       button(uiLabel('Download review'),()=>download('dream-review-'+month+'.txt',lines.join('\n'))));
   }catch(err){status.textContent=err.message;target.append(button(uiLabel('Retry'),()=>{target.replaceChildren();review(target,month,entries,url,state);}));}
 }
@@ -299,7 +301,7 @@ export function showJournal(main,state,url,entries,preferences){
       const info=el('div',null,'jr-meta');
       info.append(el('time',dateLabel(dayOf(e))));
       if(e.mood)info.append(el('span',translate(e.mood),'jr-mood'));
-      copy.append(info,el('h2',titleOf(e)),el('p',e.description),el('small',e.interpretations?e.interpretations+(pageLocale()==='zh'?' 次解读':pageLocale()==='ja'?'件の解釈':pageLocale()==='de'?(e.interpretations===1?' Deutung':' Deutungen'):pageLocale()==='es'?(e.interpretations===1?' interpretación':' interpretaciones'):e.interpretations===1?' reading':' readings'):pageLocale()==='zh'?'梦境日记':uiLabel('Journal entry')));
+      copy.append(info,el('h2',titleOf(e)),el('p',e.description),el('small',e.interpretations?e.interpretations+(pageLocale()==='zh'?' 次解读':pageLocale()==='fr'?(e.interpretations===1?' interprétation':' interprétations'):pageLocale()==='ja'?'件の解釈':pageLocale()==='de'?(e.interpretations===1?' Deutung':' Deutungen'):pageLocale()==='es'?(e.interpretations===1?' interpretación':' interpretaciones'):e.interpretations===1?' reading':' readings'):pageLocale()==='zh'?'梦境日记':uiLabel('Journal entry')));
       a.append(cover,copy);
       card.append(a,favorite(e,state,library,()=>{if(filter==='Favorites')render(false);}));
       list.append(card);
@@ -404,7 +406,7 @@ export function journalDetail(main,state,entry,url){
   if(entry.history.length>1){
     const picker=select(uiLabel('Saved interpretations'),entry.history.map((r,i)=>{
       const number=entry.history.length-i;
-      const label=pageLocale()==='ja'?'解釈 '+number:pageLocale()==='de'?'Deutung '+number:pageLocale()==='es'?'Interpretación '+number:pageLocale()==='zh'?`第 ${number} 次解读`:`Reading ${number}`;
+      const label=pageLocale()==='fr'?'Interprétation '+number:pageLocale()==='ja'?'解釈 '+number:pageLocale()==='de'?'Deutung '+number:pageLocale()==='es'?'Interpretación '+number:pageLocale()==='zh'?`第 ${number} 次解读`:`Reading ${number}`;
       return [r.id,label+' · '+new Date(r.createdAt).toLocaleString(formatLocale(),{dateStyle:'medium',timeStyle:'short'})];
     }));
     content.before(picker);
