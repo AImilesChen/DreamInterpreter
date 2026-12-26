@@ -1,3 +1,4 @@
+import {ptName,foldPortuguese} from '../public/frontend/portuguese-symbols.js';
 import {frName,foldFrench} from '../public/frontend/french-symbols.js';
 import {compareJapanese,jaInitial} from '../public/frontend/japanese-symbols.js';
 import {deName,foldGerman} from '../public/frontend/german-symbols.js';
@@ -34,7 +35,7 @@ function initial(slug){
   const exceptions={'重逢':'C','长颈鹿':'C','咖啡':'K'};
   return exceptions[text]||({'鹅':'E','咖':'K','吸':'X','西':'X'})[text[0]]||alphabet[Math.max(0,initials.findLastIndex(start=>pinyin.compare(text,start)>=0))];
 }
-const alphabetic={fr:[frName,foldFrench],de:[deName,foldGerman],es:[esName,foldSpanish]};
+const alphabetic={pt:[ptName,foldPortuguese],fr:[frName,foldFrench],de:[deName,foldGerman],es:[esName,foldSpanish]};
 export function browse(query,locale='en'){
   const {letter,category,group,page='1'}=query;
   if([letter,category,group].every(x=>x===undefined) && query.page===undefined)return null;

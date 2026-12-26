@@ -176,7 +176,7 @@ function wirePreferences({id,go,state}) {
   const choice=getAnalyticsChoice();
   select('main').querySelectorAll('[data-target=cookie-confirm]').forEach((option, i) => {
     const value = i === 0 ? 'allow' : 'reject';
-    if (choice === value) option.textContent += zh?' · 当前选择':pageLocale()==='fr'?' · Sélection actuelle':pageLocale()==='ja'?'（選択中）':pageLocale()==='de'?' · Ausgewählt':pageLocale()==='es'?' · Actual':' · current';
+    if (choice === value) option.textContent += zh?' · 当前选择':pageLocale()==='pt'?' · Selecionado':pageLocale()==='fr'?' · Sélection actuelle':pageLocale()==='ja'?'（選択中）':pageLocale()==='de'?' · Ausgewählt':pageLocale()==='es'?' · Actual':' · current';
     if (navigator.globalPrivacyControl && value==='allow') {
       option.hidden=true;
       select('main p').append(zh?' 浏览器已开启全局隐私控制，访问统计将保持关闭。':uiLabel(' Your browser’s Global Privacy Control keeps analytics off.'));

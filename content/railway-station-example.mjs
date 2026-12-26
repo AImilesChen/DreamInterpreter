@@ -3,6 +3,37 @@ export const railwayExampleId = 'waiting-for-a-train-example';
 export const railwayExamplePath = railwayStationPath + '#' + railwayExampleId;
 
 export const railwayExample = {
+  pt: {
+    intro:'Sonhar com uma estação de trem pode ter a ver com uma mudança que está por vir. Você corria para não perder o trem ou esperava alguém para embarcar junto? A mesma plataforma pode ser o lugar de duas preocupações bem diferentes: perder uma oportunidade ou deixar alguém para trás.',
+    label:'Exemplo de interpretação',
+    title:'Estou esperando o trem e a plataforma muda toda hora',
+    description:'O que significa sonhar com estação de trem? Neste exemplo, a plataforma muda a cada anúncio. Entenda por que o alívio chega antes mesmo do trem.',
+    hook:'O trem ainda não chegou, mas você já respira melhor. Talvez o que esteja cansando você seja ter que ficar de prontidão o tempo todo.',
+    originalLabel:'O sonho',
+    original:'Sonhei que estava numa estação esperando um trem. A cada aviso no alto-falante, o número da plataforma mudava. Eu virava a passagem de um lado para o outro, mas não conseguia ler o que estava escrito. Todo mundo parecia saber para onde ir. Fiquei perto do painel de horários, sem saber se devia seguir as outras pessoas. De repente, a estação ficou em silêncio. O trem nem tinha chegado e eu já sentia um alívio enorme.',
+    sections:[
+      {heading:'O que esse sonho pode significar',paragraphs:[
+        'Tem alguma resposta que você espera há dias? Talvez você já tenha feito a sua parte, mas ainda dependa de uma confirmação para organizar o resto da semana. Se o horário de uma reunião muda três vezes, por exemplo, você acaba reservando a tarde inteira para um compromisso de meia hora.',
+        'No sonho, você já tem a passagem. Ainda assim, cada anúncio obriga você a decidir de novo onde esperar. É uma combinação que pode desgastar muito: ter um compromisso assumido e pouca influência sobre as condições para cumpri-lo.'
+      ]},
+      {heading:'Por que ninguém mais parece ter dúvidas?',paragraphs:[
+        'As pessoas seguem em frente enquanto você tenta decifrar a passagem. Se bateu vergonha de pedir ajuda, talvez pese a impressão de que todo mundo já entendeu algo que você ainda está tentando descobrir.',
+        'Agora imagine que outra pessoa pare ao seu lado e pergunte qual é a plataforma. Se isso já trouxer alívio, parte do incômodo pode vir de se sentir só nessa dúvida. Se você continuar de olho no painel, talvez o mais importante seja ter uma informação confiável.'
+      ]},
+      {heading:'O silêncio muda a interpretação',paragraphs:[
+        'O detalhe mais revelador é quando vem o alívio. A estação se cala e, por alguns instantes, você não precisa reagir a mais um aviso. Pense em como seu corpo relaxa quando você silencia um grupo de mensagens, mesmo sabendo que a decisão continua pendente.',
+        'Há outra possibilidade. Imagine que o número certo finalmente apareça no painel. Se der vontade de correr para o trem, provavelmente a espera estava pesando. Se você procurar uma desculpa para ficar, talvez tenha dúvidas sobre o próprio destino.'
+      ]},
+      {heading:'Uma experiência para hoje',paragraphs:[
+        'Pense em uma decisão que ficou em aberto. Anote o que já sabe e a informação que ainda falta para seguir em frente. Se a resposta depende de alguém, escolha uma hora para retomar o assunto. Até lá, o que você gostaria de fazer com aquele tempo que vinha deixando livre por precaução?'
+      ]}
+    ],
+    questions:[
+      ['Sonhar que espero o trem é o mesmo que sonhar que perdi o trem?','Enquanto você espera, ainda pode embarcar. Se o trem já partiu, tente identificar o que mais doeu: refazer os planos, perder uma oportunidade ou ver alguém ir embora sem você.'],
+      ['E se viajei de trem há pouco tempo?','Uma mudança de plataforma na viagem pode reaparecer no sonho. Se o que ficou na memória foi o alívio, procure também algum momento recente em que você sentiu algo parecido longe da estação.']
+    ],
+    cta:'Interpretar meu sonho'
+  },
   fr: {
     intro:'Une gare peut évoquer un changement qui se prépare. Vous dépêchiez-vous de prendre un train ou attendiez-vous quelqu’un pour partir ? Sur le même quai, on peut craindre de rater une occasion ou de laisser un proche derrière soi.',
     label:'Exemple d’interprétation',

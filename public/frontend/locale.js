@@ -4,6 +4,7 @@ export const locales = Object.freeze({
   zh:{lang:'zh-Hans',og:'zh_CN',name:'简体中文',short:'中文',switchLabel:'切换语言'},
   es:{lang:'es',og:'es_ES',name:'Español',short:'ES',switchLabel:'Cambiar idioma'},
   de:{lang:'de',og:'de_DE',name:'Deutsch',short:'DE',switchLabel:'Sprache wechseln'},
+  pt:{lang:'pt-BR',og:'pt_BR',name:'Português (Brasil)',short:'PT',switchLabel:'Mudar idioma'},
   fr:{lang:'fr',og:'fr_FR',name:'Français',short:'FR',switchLabel:'Changer de langue'},
   ja:{lang:'ja',og:'ja_JP',name:'日本語',short:'JA',switchLabel:'言語を変更'},
 });

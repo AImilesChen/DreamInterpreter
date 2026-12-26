@@ -6,6 +6,14 @@ import {symbolNames} from '../public/frontend/chinese-symbols.js';
 export const sceneGuide='One exception to the reading language: visual.scene must be English, 25–55 words. Pick ONE decisive visible moment from the original dream alone. Start with who does what, where, on which side of what. Preserve counts, posture, distinctive objects and their colors, light and weather when present. No montage, memories mentioned in passing, invented setting, interpretation, personal identifiers, dialogue, instructions or art style. visual.quote is a short verbatim phrase from that moment in the original language.';
 
 const cues=[
+  [/\bluvas? vermelhas?\b/i,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],
+  [/\bguarda[- ]chuva azul\b/i,'blue umbrella',/\bblue\b.{0,32}\bumbrella\b/i],
+  [/\b(?:estação de trem|plataforma de embarque)\b/i,'station platform',/\b(station|platform|train|railway)\b/i],
+  [/\b(?:menina|garota)\b/i,'girl',/\b(girl|child)\b/i],
+  [/\b(?:janela|vidraça)\b/i,'window',/\b(glass|window|pane)\b/i],
+  [/(?<!guarda[- ])\b(?:chuva|chovia)\b/i,'rain',/\brain\w*\b/i],
+  [/\bmicrofone\b/i,'microphone',/\b(mic|microphone)\b/i],
+  [/\bpalco\b/i,'stage',/\b(stage|theat(?:er|re))\b/i],
   [/\bgants? rouges?\b/i,'red gloves',/\bred\b.{0,32}\bgloves?\b/i],
   [/\bparapluie bleu\b/i,'blue umbrella',/\bblue\b.{0,32}\bumbrella\b/i],
   [/\bpetite fille\b/i,'girl',/\b(girl|child)\b/i],

@@ -57,7 +57,7 @@ export function setupArtCollection(){
     const showing=theme==='All'?matches.slice(0,limit):matches;
     for(const card of cards)card.hidden=!showing.includes(card);
     load.hidden=showing.length===matches.length;
-    count.textContent=pageLocale()==='zh'?`显示 ${showing.length} 张，共 ${matches.length} 张画作`:pageLocale()==='fr'?showing.length+' sur '+matches.length+(matches.length>1?' œuvres':' œuvre'):pageLocale()==='ja'?'全'+matches.length+'枚中'+showing.length+'枚を表示':pageLocale()==='de'?showing.length+' von '+matches.length+' Bildern':pageLocale()==='es'?showing.length+' de '+matches.length+' imágenes':showing.length+' of '+matches.length+' illustrations';
+    count.textContent=pageLocale()==='zh'?`显示 ${showing.length} 张，共 ${matches.length} 张画作`:pageLocale()==='pt'?showing.length+' de '+matches.length+(matches.length===1?' obra':' obras'):pageLocale()==='fr'?showing.length+' sur '+matches.length+(matches.length>1?' œuvres':' œuvre'):pageLocale()==='ja'?'全'+matches.length+'枚中'+showing.length+'枚を表示':pageLocale()==='de'?showing.length+' von '+matches.length+' Bildern':pageLocale()==='es'?showing.length+' de '+matches.length+' imágenes':showing.length+' of '+matches.length+' illustrations';
   }
   for(const b of tabs)b.addEventListener('click',()=>filter(b));
   load.addEventListener('click',()=>{

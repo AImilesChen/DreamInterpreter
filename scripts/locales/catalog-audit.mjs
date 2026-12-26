@@ -2,9 +2,11 @@ import {load} from 'cheerio';
 import {chineseIndexPages as paths,languageAlternates} from '../../lib/chinese-site.mjs';
 import {origin} from '../../lib/routes.mjs';
 import {save,work} from './catalog.mjs';
+import {locales} from '../../public/frontend/locale.js';
 import {catalogSites} from '../../lib/locale-sites.mjs';
 const locale=process.argv[3]||'es';
 if(!Object.hasOwn(catalogSites,locale))throw Error('Unknown locale');
+const language=locales[locale].lang;
 const prefix='/'+locale;
 const port=Number(process.argv[2]||3451);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid local port');
@@ -27,10 +29,10 @@ for(const file of [prefix+'/sitemap.xml',prefix+'/dream-dictionary/sitemap.xml']
 }
 check(seen.size===paths.length,prefix,'sitemap count');
 async function inspect(path){
-  const alternates=languageAlternates(path),url=alternates[locale],p=new URL(url).pathname;
+  const alternates=languageAlternates(path),url=alternates[language],p=new URL(url).pathname;
   check(seen.has(url),p,'missing');
   const $=await get(p);
-  check($('html').attr('lang')===locale,p,'lang');
+  check($('html').attr('lang')===language,p,'lang');
   check($('main h1').length===1,p,'single h1');
   check($('link[rel=canonical]').attr('href')===url,p,'canonical');
   check(/^index\b/.test($('meta[name=robots]').attr('content')),p,'index');
@@ -40,7 +42,7 @@ async function inspect(path){
   check(description&&!descriptions.has(description),p,'description');
   titles.add(title);descriptions.add(description);
   const schemas=$('script[type="application/ld+json"]').map((_,el)=>JSON.parse($(el).html())).get();
-  check(schemas.some(s=>s.inLanguage===locale&&s.url===url),p,'JSON-LD');
+  check(schemas.some(s=>s.inLanguage===language&&s.url===url),p,'JSON-LD');
   $('.language-picker,script,style,svg').remove();
   for(const el of $('main a[href^="/"],footer a[href^="/"]')){
     const href=$(el).attr('href').split(/[?#]/)[0];
@@ -71,7 +73,7 @@ for(const route of ['/account','/account?view=journal','/subscription','/privacy
   const p=prefix+route,$=await get(p);
   $('.language-picker,script,style,svg').remove();
   const copy=$('body').text().replaceAll('Dream Interpreter','').replaceAll('Cloudflare Workers AI','').replaceAll('fal.ai','').replace(/\bAI\b/g,locale==='ja'?'':'AI');
-  check($('html').attr('lang')===locale,p,'language');
+  check($('html').attr('lang')===language,p,'language');
   for(const m of copy.matchAll(/\p{Script=Han}|(?<!\p{L})(?:the|your|when|would|choose|please|dreams?|reading|you|we|free|using|paid|of|account|review|click|learn|help|AI|membreo)(?!\p{L})/giu))
     if(locale!=='ja'||!/^\p{Script=Han}$/u.test(m[0]))check(false,p,copy.slice(Math.max(0,m.index-18),m.index+20));
 }

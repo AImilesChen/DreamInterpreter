@@ -1,3 +1,4 @@
+import {ptName} from './portuguese-symbols.js';
 import {frName} from './french-symbols.js';
 import {jaName} from './japanese-symbols.js';
 import {deName} from './german-symbols.js';
@@ -189,7 +190,7 @@ function addTopics(fragment,r){
     const symbols=el('small',translate('Common symbols · '));
     r.symbols.forEach(({label,n},i)=>{
       if(i)symbols.append(' · ');
-      symbols.append(link('/dream-dictionary/'+label,(locale==='fr'?frName(label):locale==='ja'?jaName(label):locale==='de'?deName(label):locale==='es'?esName(label):locale==='zh'?symbolNames[label]||symbolName(label):symbolName(label))+' ('+n+')'));
+      symbols.append(link('/dream-dictionary/'+label,(locale==='pt'?ptName(label):locale==='fr'?frName(label):locale==='ja'?jaName(label):locale==='de'?deName(label):locale==='es'?esName(label):locale==='zh'?symbolNames[label]||symbolName(label):symbolName(label))+' ('+n+')'));
     });
     fragment.append(symbols);
   }
@@ -235,7 +236,7 @@ function render(restore=0,scroll=0,refresh=false){
   if(!data)return;
   const here=data.countries.find(r=>r.country===country);
   if(country||nearby)fragment.append(button(uiLabel('← Back to global view'),()=>select('')));
-  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count+(locale==='zh'?' 个梦境':locale==='fr'?(here.count>1?' rêves':' rêve'):locale==='ja'?'件':locale==='de'?(here.count===1?' Traum':' Träume'):locale==='es'?(here.count===1?' sueño':' sueños'):here.count===1?' dream':' dreams'):'')));
+  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count+(locale==='zh'?' 个梦境':locale==='pt'?(here.count===1?' sonho':' sonhos'):locale==='fr'?(here.count>1?' rêves':' rêve'):locale==='ja'?'件':locale==='de'?(here.count===1?' Traum':' Träume'):locale==='es'?(here.count===1?' sueño':' sueños'):here.count===1?' dream':' dreams'):'')));
   if(country?!here:!data.total){
     fragment.append(invitation(),picks());
   }else if(nearby){
