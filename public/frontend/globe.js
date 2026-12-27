@@ -1,5 +1,5 @@
 import {uiLabel} from './ui-label.js';
-import {pageLocale} from './locale.js';
+import {pageLocale,formatLocale} from './locale.js';
 import {element as el} from './dom.js';
 import {countryLabels} from './globe-labels.js';
 import {countries} from './gallery-options.js';
@@ -154,6 +154,7 @@ export async function globe({select,preview,fallback}){
   byId('plus').onclick=()=>zoomBy(.75);
   byId('minus').onclick=()=>zoomBy(-.75);
   byId('reset').onclick=()=>select('');
+  const numbers=new Intl.NumberFormat(formatLocale());
   const names=new Intl.DisplayNames([zh?'zh-Hans':pageLocale()],{type:'region'});
   const labels=countryLabels(marks,map,lib,centres,names);
   function countryAt(point){
@@ -208,13 +209,14 @@ export async function globe({select,preview,fallback}){
       }
       b.group=g;
       const recent=g.recentCount>0;
-      const title=pageLocale()==='pt'?(multiple?'Aproxime para ver os '+g.count+' sonhos por perto':g.count+(g.count===1?' sonho':' sonhos')):pageLocale()==='fr'?(multiple?'Agrandir pour voir les '+g.count+' rêves à proximité':g.count+(g.count>1?' rêves':' rêve')):pageLocale()==='ja'?(multiple?'拡大して周辺の夢'+g.count+'件を表示':'夢 '+g.count+'件'):pageLocale()==='de'?(multiple?'Zum Anzeigen von '+g.count+' Träumen in der Nähe vergrößern':(g.count>1?g.count+' Träume':'Traumvorschau')+' · '+names.of(key)):pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+g.count+' sueños cercanos':(g.count>1?g.count+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+g.count+' 个梦境':
-        (g.count>1?g.count+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?uiLabel('Zoom in to see ')+g.count+' nearby dreams':(g.count>1?g.count+' dreams':(recent?uiLabel('Preview recently shared dream'):uiLabel('Preview dream')))+' · '+names.of(key);
+      const amount=numbers.format(g.count);
+      const title=pageLocale()==='pt'?(multiple?'Aproxime para ver os '+amount+' sonhos por perto':amount+(g.count===1?' sonho':' sonhos')):pageLocale()==='fr'?(multiple?'Agrandir pour voir les '+amount+' rêves à proximité':amount+(g.count>1?' rêves':' rêve')):pageLocale()==='ja'?(multiple?'拡大して周辺の夢'+amount+'件を表示':'夢 '+amount+'件'):pageLocale()==='de'?(multiple?'Zum Anzeigen von '+amount+' Träumen in der Nähe vergrößern':(g.count>1?amount+' Träume':'Traumvorschau')+' · '+names.of(key)):pageLocale()==='es'?(multiple?'Acerca el mapa para ver '+amount+' sueños cercanos':(g.count>1?amount+' sueños':'Vista previa del sueño')+' · '+names.of(key)):zh?(multiple?'放大查看附近的 '+amount+' 个梦境':
+        (g.count>1?amount+' 个梦境':recent?'预览最近分享的梦境':'预览梦境')+' · '+names.of(key)):multiple?uiLabel('Zoom in to see ')+amount+' nearby dreams':(g.count>1?amount+' dreams':(recent?uiLabel('Preview recently shared dream'):uiLabel('Preview dream')))+' · '+names.of(key);
       if(b.title!==title||b.dataset.active!==String(g.codes.includes(active||selected))){
         b.title=title;b.setAttribute('aria-label',title);
         b.dataset.active=String(g.codes.includes(active||selected));
         b.className=(g.count>1?'group':recent?'recent':'')+(b.dataset.active==='true'?' active':'');
-        b.textContent=g.count>1?String(g.count):'';
+        b.textContent=g.count>1?amount:'';
       }
       b.style.transform='translate(-50%,-50%) translate('+g.x+'px,'+g.y+'px)';
     }

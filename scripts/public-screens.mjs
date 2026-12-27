@@ -118,6 +118,7 @@ export function preparePublicScreen($,id,routes,settings) {
       if (id==='new' || id==='edit-entry') {
         $('main input').removeAttr('value');
         $('main form').attr('autocomplete','off');
+        $('main input[type=date]').attr('type','text');
         $('main input[type=text]').attr('spellcheck','false');
         $('main textarea').empty().attr({maxlength:2000,spellcheck:'false','aria-describedby':'journal-limit'});
         $('main form').removeAttr('data-next');

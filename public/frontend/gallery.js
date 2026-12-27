@@ -1,3 +1,4 @@
+import {dateField} from './local-forms.js';
 import {ptName} from './portuguese-symbols.js';
 import {frName} from './french-symbols.js';
 import {jaName} from './japanese-symbols.js';
@@ -112,7 +113,8 @@ function publicCard(p){
 async function browse(target,query){
   const search=el('input');search.type='search';search.name='q';search.maxLength=120;search.placeholder=translate('Search artwork by dream title');search.value=query.get('q')||'';
   const country=countryList(true);country.name='country';country.value=query.get('country')||'';
-  const date=el('input');date.type='date';date.name='date';date.value=query.get('date')||'';
+  const date=el('input');date.name='date';
+  const dateFilter=dateField(date,el('label',translate('Date')),query.get('date'));
   const filters=el('form',null,'gallery-filters');
   const submit=el('button',translate('Search'),'button');submit.type='submit';
   const sorts=box();sorts.classList.add('art-sorts');
@@ -120,7 +122,7 @@ async function browse(target,query){
   const status=el('div',null,'art-results');status.setAttribute('role','status');
   const results=el('section');
   const heading=el('div',null,'art-line');heading.append(el('h2',translate('Community gallery')),sorts);
-  filters.append(field(uiLabel('Search the gallery'),search),field(uiLabel('Country'),country),field(uiLabel('Date'),date),submit);
+  filters.append(field(uiLabel('Search the gallery'),search),field(uiLabel('Country'),country),dateFilter,submit);
   const symbol=query.get('symbol');
   if(symbol&&/^[a-z0-9-]{1,80}$/.test(symbol)){
     const tag=el('input');
@@ -142,6 +144,7 @@ async function browse(target,query){
     if(jump)jump.hidden=!visible;
   }
   async function load(order,more=false){
+    if(!filters.hidden&&!filters.reportValidity())return;
     const seq=++version;
     if(order!=='random')sort=order;
     if(!more){offset=0;list.replaceChildren();}

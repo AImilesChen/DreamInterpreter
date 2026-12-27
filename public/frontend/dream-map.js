@@ -9,7 +9,7 @@ import {api,resource,tab} from './integration-api.js';
 import {element as el,link,formatDate} from './dom.js';
 import {countries,symbolName} from './gallery-options.js';
 import {globe} from './globe.js';
-import {pageLocale,translatedPath} from './locale.js';
+import {formatLocale,pageLocale,translatedPath} from './locale.js';
 import {translate} from './zh.js';
 
 const get=id=>document.getElementById('dm-'+id);
@@ -17,7 +17,7 @@ const locale=pageLocale();
 const names=new Intl.DisplayNames([locale==='zh'?'zh-Hans':pageLocale()],{type:'region'});
 const englishNames=new Intl.DisplayNames(['en'],{type:'region'});
 const name=c=>names.of(c);
-const sorted=[...countries].sort((a,b)=>name(a).localeCompare(name(b)));
+const sorted=[...countries].sort((a,b)=>name(a).localeCompare(name(b),formatLocale()));
 const panel=get('list'),card=get('card'),input=get('find'),results=get('results');
 const mobile=matchMedia('(max-width:820px)');
 if(matchMedia('(pointer: coarse)').matches)get('hint').querySelector('span').textContent=translate('Rotate with two fingers');
@@ -62,7 +62,7 @@ function updateDirectory(){
     const a=link('/dream-map?country='+c,name(c));
     a.dataset.country=c;
     if(c===country)a.setAttribute('aria-current','true');
-    if(counts.has(c))a.append(el('span',counts.get(c).toLocaleString('en')));
+    if(counts.has(c))a.append(el('span',counts.get(c).toLocaleString(formatLocale())));
     return a;
   }));
   if(focused)directory.querySelector('[data-country="'+focused+'"]')?.focus({preventScroll:true});
@@ -95,7 +95,7 @@ function search(){
   results.replaceChildren(...hits.map(c=>{
     const b=button(name(c),()=>select(c));
     const row=data?.countries.find(item=>item.country===c);
-    if(row)b.append(el('span',String(row.count)));
+    if(row)b.append(el('span',row.count.toLocaleString(formatLocale())));
     return b;
   }));
   if(!hits.length)results.append(el('p',locale==='zh'?'没有找到这个国家或地区。':uiLabel('No countries found.')));
@@ -132,7 +132,7 @@ async function preview(id,from,refresh=false){
     if(item.hasArt){
       const img=el('img');img.alt=item.title;img.src='/api/gallery/'+resource(id)+'/image';img.onerror=()=>img.remove();card.append(img);
     }
-    card.append(el('p',name(item.country)+' · '+formatDate.format(new Date(item.publishedAt))+' · ♡ '+item.likes),go);
+    card.append(el('p',name(item.country)+' · '+formatDate.format(new Date(item.publishedAt))+' · ♡ '+item.likes.toLocaleString(formatLocale())),go);
     if(!refresh){dismiss.focus({preventScroll:true});reveal(document.querySelector('.dm-sky'));}
   }catch{
     if(previewId!==id)return;
@@ -181,7 +181,7 @@ function ranking(rows){
   list.append(el('h2',nearby?translate('Nearby countries'):rows.length>1?translate('Most shared by country'):translate('Dreams by country')));
   for(const r of rows){
     const b=button('',()=>select(r.country),'dm-row');
-    b.append(el('span',name(r.country)),el('span',r.count.toLocaleString('en')+'  ›'));list.append(b);
+    b.append(el('span',name(r.country)),el('span',r.count.toLocaleString(formatLocale())+'  ›'));list.append(b);
   }
   return list;
 }
@@ -236,7 +236,7 @@ function render(restore=0,scroll=0,refresh=false){
   if(!data)return;
   const here=data.countries.find(r=>r.country===country);
   if(country||nearby)fragment.append(button(uiLabel('← Back to global view'),()=>select('')));
-  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count+(locale==='zh'?' 个梦境':locale==='pt'?(here.count===1?' sonho':' sonhos'):locale==='fr'?(here.count>1?' rêves':' rêve'):locale==='ja'?'件':locale==='de'?(here.count===1?' Traum':' Träume'):locale==='es'?(here.count===1?' sueño':' sueños'):here.count===1?' dream':' dreams'):'')));
+  if(country)fragment.append(el('h2',name(country)+(here?' · '+here.count.toLocaleString(formatLocale())+(locale==='zh'?' 个梦境':locale==='pt'?(here.count===1?' sonho':' sonhos'):locale==='fr'?(here.count>1?' rêves':' rêve'):locale==='ja'?'件':locale==='de'?(here.count===1?' Traum':' Träume'):locale==='es'?(here.count===1?' sueño':' sueños'):here.count===1?' dream':' dreams'):'')));
   if(country?!here:!data.total){
     fragment.append(invitation(),picks());
   }else if(nearby){
@@ -260,9 +260,9 @@ async function load(mode=''){
     if(seq!==request)return;
     data=result;
     showMapControls(data.total>0);
-    get('total').textContent=data.total.toLocaleString('en');
-    get('places').textContent=data.countries.length;
-    get('new').textContent=data.recentCount?.toLocaleString('en')??'–';
+    get('total').textContent=data.total.toLocaleString(formatLocale());
+    get('places').textContent=data.countries.length.toLocaleString(formatLocale());
+    get('new').textContent=data.recentCount?.toLocaleString(formatLocale())??'–';
     earth?.update(data.countries);
     const restore=mode==='?load=1'?saved:null;
     if(previewId)preview(previewId,opener,true);

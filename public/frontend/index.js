@@ -1,4 +1,5 @@
-import {prefixedLocales} from './locale.js';
+import {setupFormMessages} from './local-forms.js';
+import {locales,prefixedLocales} from './locale.js';
 import {uiLabel} from './ui-label.js';
 import {select, all, element, link, note} from './dom.js';
 import {createDemoStore} from './demo-store.js';
@@ -15,6 +16,7 @@ async function initialize() {
   const app = select('.app-screen');
   if (!app) return;
   setupChineseControls(app);
+  setupFormMessages(document);
   // An ordinary click on the current home logo must not restart the session or reset a draft.
   const brand=app.querySelector('header a.brand');
   if(app.dataset.screen==='home' && brand)brand.addEventListener('click',event=>{
@@ -39,11 +41,7 @@ async function initialize() {
       }
     });
     const choices=[...language.querySelectorAll('a[lang]')];
-    try {
-      const preferred=localStorage.getItem('dreaminterpretation.locale');
-      const suggested=preferred==='zh'||(!preferred&&navigator.languages?.[0]?.startsWith('zh'));
-      if(pageLocale()==='en'&&suggested)language.querySelector('summary').title='简体中文可用';
-    }catch{/* The selector works without browser storage. */}
+    language.querySelector('summary').title=locales[pageLocale()].switchLabel;
     for(const choice of choices)choice.addEventListener('click',event=>{
       if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
       if(choice.hasAttribute('aria-current')){event.preventDefault();language.open=false;return;}

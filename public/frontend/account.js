@@ -1,3 +1,4 @@
+import {journalDate} from './local-forms.js';
 import {uiLabel} from './ui-label.js';
 import {select, all, element, link, note, entryTitle, formatDate} from './dom.js';
 
@@ -121,7 +122,7 @@ export function setupAccount(context) {
   if (id === 'new' || id === 'edit-entry') {
     const fields = form.querySelectorAll('input,textarea');
     fields[0].value = entry?.title || '';
-    fields[1].value = entry?.date || '';
+    journalDate(fields[1],entry?.date);
     fields[2].value = entry?.description || '';
     fields[0].maxLength = 120;
     fields[2].maxLength = 2000;

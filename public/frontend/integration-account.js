@@ -1,3 +1,4 @@
+import {journalDate,forms} from './local-forms.js';
 import {uiLabel} from './ui-label.js';
 import {translate} from './zh.js';
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
@@ -307,12 +308,12 @@ export async function connectJournal({id, state, go, url, query}) {
     const [title, date, text] = form.querySelectorAll('input,textarea');
     const feeling=state.mode==='production'?feelingPicker(form,entry,(await api('journal/preferences')).moods):null;
     title.value = entry?.title || '';
-    date.value = entry?.date || '';
+    journalDate(date,entry?.date);
     text.value = entry?.description || '';
     title.maxLength = 120;
     text.maxLength = state.characterLimit;
     const limit=select('#journal-limit');
-    const update=()=>{if (limit) limit.textContent=text.value.length+' / '+state.characterLimit+' characters';};
+    const update=()=>{if (limit) limit.textContent=text.value.length.toLocaleString(formatLocale())+' / '+state.characterLimit.toLocaleString(formatLocale())+' '+forms[pageLocale()].characters;};
     update();
     text.addEventListener('input',update);
     const requestKey=crypto.randomUUID();
