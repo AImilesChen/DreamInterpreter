@@ -17955,23 +17955,23 @@
     ]
   },
   "garage": {
-    "lead": "Eine Garage im Traum kann für eine Pause, eine Reparatur oder die Vorbereitung einer Fahrt stehen. Was war dort abgestellt?",
-    "focus": "Könnte das Ding, das du verwenden wolltest, tatsächlich herauskommen?",
+    "lead": "Eine Garage im Traum kann zeigen, was dir noch fehlt, um aufzubrechen. Versperren Kisten den Weg zum Auto oder machst du dir Sorgen, weil das Tor offen steht?",
+    "focus": "Was hat dich daran gehindert, loszufahren?",
     "overview": [
       "In einer Garage können Pläne verborgen sein, die bereit sind, umgesetzt zu werden – oder die auf ihre Umsetzung warten. Eine Garage kann oft mehrere Aufgaben in demselben Raum erledigen. Ein Auto braucht einen klaren Weg, eine Reparatur benötigt einen Platz, und eine Reihe von Kisten muss auch einen Platz haben. Welche Aufgabe zuerst stattfand, kann dir verraten, warum dieser Raum nützlich oder schwierig zu nutzen war.",
       "Überlege, ob du angekommen bist, etwas repariert hast oder an einem anderen Ort gegangen bist. Die gleiche offene Tür kann einer Person signalisieren, dass sie sicher zu Hause ist – und andererseits kann sie auch dazu führen, dass jemand sich fragt, ob er seine Werkzeuge im Freien gelassen hat. Wenn du an deine nächste Handlung denkst, kannst du die Situation besser verstehen."
     ],
     "scenes": [
       [
-        "Bereinigen des Weges für das Fahrrad",
+        "Den Weg für das Fahrrad freiräumen",
         "Den Weg zu seinem Fahrrad nach monatelanger Lagerung zu freieren zu machen, kann wie eine Art „Freiraum“ in deiner Woche sein, in dem du wieder Fahrrad fahren kannst. Hat der erste freie Weg dazu geführt, dass du sofort mit dem Fahrradfahren beginnen wolltest? Vielleicht verpasst du die eigentliche Aktivität oder die Möglichkeit, das Fahrradfahren ohne die Notwendigkeit, erst einige andere Dinge zu organisieren, zu machen. Denke darüber nach, welcher Schritt du aus deiner Routine entfernen könntest, damit der Beginn des Fahrradfahrns weniger Energie kostet."
       ],
       [
-        "Ein Auto, das von einem Lagerraum umgeben ist",
+        "Das Auto steht hinter Stapeln von Kisten",
         "Das Finden des Autos, das durch Kisten blockiert ist, zeigt vielleicht, wie ältere Verpflichtungen eine neue Anfänge verzögern. Überlege, wer die Kisten dort platziert hat und was du für die Entfernung vor der Abreise benötigen würdest. Der Hindernisfall könnte eine Reihe von Verpflichtungen sein, die sinnvoll waren, als du sie dort platziert hast. Du kannst entscheiden, welche dieser Verpflichtungen noch erfüllt werden müssen und wessen Hilfe du für die Entfernung benötigst."
       ],
       [
-        "Ein gemeinsames Badezimmer mit jemandem, der eine Maschine repariert",
+        "Sich einen Stellplatz mit jemandem teilen, der eine Maschine repariert",
         "Vielleicht könntest du ihnen die Werkzeuge geben – oder ihr Projekt hat den letzten Platz, den du brauchst, in Anspruch genommen. Achte darauf, ob du wirklich über den Platz gesprochen hast. Der Traum kann dir dabei helfen zu erkennen, wie viel Platz jede Aufgabe tatsächlich benötigt."
       ],
       [
@@ -17994,7 +17994,7 @@
         "Was könnte durch den Spalt hindurchkommen?"
       ],
       [
-        "Eine Satz von Schlüsseln auf dem Bänkchen",
+        "Ein Schlüsselbund auf der Werkbank",
         "Wenn man weiß, wo die Schlüssel sind, kann eine komplizierte Abreise möglich erscheinen. Wenn jemand anderes die Schlüssel normalerweise aufbewahrt, kann man erkennen, welche Veränderungen stattfinden, wenn man entscheiden kann, wann man abreisen will.",
         "Hat jemand erwartet, dass die Schlüssel bis zu einem bestimmten Zeitpunkt zurückgegeben werden?"
       ],
@@ -18011,19 +18011,19 @@
     ],
     "context": [
       [
-        "Mach einen praktischen Ausweg",
+        "Den ersten Schritt erleichtern",
         "Nenne ein Ding, das du theoretisch tun möchtest. Stelle das Werkzeug oder den ersten Schritt an den Ort, an dem du es morgen erreichen kannst. Bereite nur den notwendigen Weg vor. Überlege, welche anderen Aufgaben warten können."
       ],
       [
-        "Eine gemeinsame Arbeitsfläche vereinbaren",
+        "Absprechen, wer wie viel Platz braucht",
         "Wenn ein Projekt die gesamte Fläche einnimmt, sag dem anderen Menschen, wofür du den Boden oder die Bank brauchst und wann. Frag ihn auch, was er noch an seinem Platz lassen möchte, bevor du mit dem Umbau beginnst."
       ],
       [
-        "Wähle eine ungelöste Anstellung aus",
+        "Eine liegen gebliebene Aufgabe aufgreifen",
         "Kennzeichne eine überfällige Aufgabe, eine Reparatur oder eine wiederkehrende Aufgabe entsprechend dem Aufwand, der erforderlich ist, um sie zu erledigen. Entscheide darüber, ob du ein Werkzeug, einen Termin oder eine andere Person benötigst. Erledige die kleinste Aufgabe, die dir dabei hilft, die nächste Entscheidung zu treffen."
       ]
     ],
-    "life": "Markiere den Gegenstand, für den du gekommen bist, sowie das erste Ding, das du bewegen musst. Stell dir vor, dass du dieses Ding heute bewegen kannst. Würde dir das genug Platz geben, um zu beginnen?",
+    "life": "Denk an etwas, das du diese Woche vorhattest. Was könntest du heute aus dem Weg räumen, damit du morgen anfangen kannst?",
     "faq": [
       [
         "Warum blieb meine Garage weiterhin voll?",

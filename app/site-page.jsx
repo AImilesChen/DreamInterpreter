@@ -133,7 +133,7 @@ export async function SitePage({locale,...props}) {
   const cover=focus?scenarioCover(focus,design.screens.story.images).url:topic?topicCover(topic).url:undefined;
   const markup=localizedPage(html,{path,locale,entry,selection,cover,query});
   const meta=catalogSites[locale]?catalogSites[locale].metadata(path,{entry,story,topic,scenario}):locale==='zh'?chineseMetadata(path):{};
-  const localizedSchema=locale!=='en' && chineseIndexPages.includes(path) && !Object.keys(query).length
+  const localizedSchema=!entry && locale!=='en' && chineseIndexPages.includes(path) && !Object.keys(query).length
     ? JSON.stringify({'@context':'https://schema.org','@type':path==='/'?'WebSite':entry||topic||scenario||story?'Article':'WebPage',
       ...(story?{headline:catalogSites[locale]?catalogSites[locale].copy(story.title):chineseArtStories[story.id].title,image:'https://dreaminterpretation.online'+story.image.src,about:catalogSites[locale]?catalogSites[locale].copy(story.topic):chineseArtStories[story.id].topic}:{}),
       name:meta.title,description:meta.description,inLanguage:locales[locale].lang,url:'https://dreaminterpretation.online'+localePath(path,locale)}).replaceAll('<','\\u003c')
@@ -171,7 +171,7 @@ export async function SitePage({locale,...props}) {
       {localizedSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:localizedSchema}} />}
       {locale==='en' && id==='home' && productionBuild && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:homeSchema()}} />}
       {locale==='en' && (story || id==='art') && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:artSchema(route,story,design.screens.story.images)}} />}
-      {locale==='en' && entry && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:symbolSchema(entry)}} />}
+      {entry && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:symbolSchema(entry,locale,meta.description)}} />}
       {locale==='en' && scenario && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:scenarioSchema(scenario)}} />}
       {locale==='en' && topic && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:themeSchema(topic)}} />}
       {!productionBuild && (demoEnabled || cloudflareBuild) && <aside className="preview-bar" aria-label="Preview">

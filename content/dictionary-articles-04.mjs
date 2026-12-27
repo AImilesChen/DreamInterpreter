@@ -802,8 +802,8 @@ addHomeArticle('fireplace', {
 });
 
 addHomeArticle('garage', {
-  intro: "A garage dream can bring up preparing to leave, making space to repair something, or getting access to a resource you need. A blocked car, an open garage door, and not finding your vehicle in a parking garage make the next step difficult for different reasons.",
-  lead: "Could the thing you wanted to use actually get out?",
+  intro: "A garage dream can reflect what still needs your attention before you leave. Boxes blocking the car might bring a neglected job to mind. An open door can make you wonder what you left exposed.",
+  lead: "Were you trying to get out or looking back to check the door?",
   overview: [
     "A garage can prepare you to leave or make leaving take longer",
     "A garage often does several jobs with the same floor space. A car needs a clear route, a repair needs a bench and a stack of boxes needs somewhere to sit. **Which job came first** in the dream may tell you why the space felt useful or difficult.",

@@ -17955,23 +17955,23 @@
     ]
   },
   "garage": {
-    "lead": "Sonhar com garagem pode ter relação com os preparativos para sair, a necessidade de abrir espaço para um conserto ou o acesso a algo de que você precisa. Um carro bloqueado, um portão aberto e não encontrar o carro no estacionamento trazem dúvidas diferentes sobre o próximo passo.",
-    "focus": "Será que a coisa que você queria usar realmente conseguiria sair?",
+    "lead": "Sonhar com uma garagem pode indicar o que falta para você sair do lugar. As caixas bloqueavam o carro ou o que preocupava você era ter deixado o portão aberto?",
+    "focus": "O que impedia você de sair da garagem?",
     "overview": [
       "A garagem pode conter planos que estão prontos para serem utilizados ou que ainda estão esperando para serem atendidos. Uma garagem geralmente realiza várias tarefas em um mesmo espaço. Um carro precisa ter um caminho claro para circular; uma reparação precisa ser feita em um local adequado; e um monte de caixas precisa ter um lugar para ficar. Qual das tarefas aconteceu primeiro no sonho pode indicar por que aquele espaço era útil ou difícil de ser utilizado.",
       "Procure saber se você estava chegando, consertando algo, ou indo para algum lugar. A mesma porta aberta pode fazer com que uma pessoa saiba que está em segurança em casa, enquanto outra pessoa se pergunta se deixou suas ferramentas expostas. Lembrar-se da próxima ação a ser tomada pode ajudá-lo a entender a situação."
     ],
     "scenes": [
       [
-        "Limpar o caminho para a bicicleta",
+        "Abrir caminho para tirar a bicicleta",
         "Limpar o caminho para a sua bicicleta, após meses de armazenamento, pode parecer como abrir espaço na sua semana para andar de bicicleta novamente. O primeiro percurso limpo fez com que você quisesse andar imediatamente? Você pode perder a própria atividade ou a possibilidade de realizá-la sem precisar organizar várias outras coisas antes. Pense em um passo que você poderia eliminar da rotina, para que o início seja mais fácil."
       ],
       [
-        "Um carro bloqueado por armazenamento",
+        "Um carro cercado de caixas",
         "O fato de encontrar o carro bloqueado por caixas pode refletir como compromissos antigos atrasam o início de algo novo. Verifique quem colocou essas caixas lá e o que você precisará fazer para mover o carro antes da partida. Esse obstáculo pode ser um conjunto de obrigações que faziam sentido no momento em que você as colocou lá. Você pode decidir quais dessas obrigações ainda precisam ser resolvidas e de quem você precisa da ajuda para movê-las."
       ],
       [
-        "Compartilhar um espaço com alguém que está consertando uma máquina",
+        "Dividir a vaga com alguém que conserta uma máquina",
         "Talvez você possa entregar as ferramentas para eles. Ou talvez o projeto tenha ocupado todo o espaço que você precisava. Preste atenção se você realmente discutiu o espaço necessário para cada tarefa. O sonho pode ajudá-lo a descrever quanto espaço cada tarefa realmente precisa."
       ],
       [
@@ -18011,19 +18011,19 @@
     ],
     "context": [
       [
-        "Torne a saída prática",
+        "Deixar o caminho livre",
         "Cite algo que você esteja disposto a fazer, em teoria. Coloque a ferramenta ou o primeiro passo onde você possa alcançá-lo amanhã. Reserve apenas o caminho necessário para realizá-lo. Observe quais outras tarefas podem esperar."
       ],
       [
-        "Concordar em um local de trabalho compartilhado",
+        "Combinar como dividir o espaço",
         "Se um projeto ocupar toda a área, informe à outra pessoa para que serve o chão ou a bancada, e quando será necessário realizar os trabalhos. Pergunte o que eles precisam manter no lugar antes de começar a realizar os trabalhos."
       ],
       [
-        "Escolha um trabalho que ainda não tenha sido resolvido",
+        "Retomar uma tarefa pendente",
         "Etiquete a tarefa atrasada, faça a reparação ou a tarefa recorrente, considerando o tempo necessário para concluí-la. Decida se você precisa de um instrumento, de uma data ou de outra pessoa para realizar essa tarefa. Faça o mínimo necessário para tomar a próxima decisão."
       ]
     ],
-    "life": "Marque o objeto para o qual você veio, e a primeira coisa que você precisará mover. Imagine que você pode mover apenas esse objeto hoje. Será que isso lhe daria espaço suficiente para começar?",
+    "life": "Pense em algo que você queria fazer esta semana. Que obstáculo dá para remover hoje para começar amanhã?",
     "faq": [
       [
         "Por que a minha garagem continuava a encher de água?",
