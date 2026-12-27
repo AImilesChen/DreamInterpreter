@@ -109,7 +109,7 @@
     "scenes": [
       [
         "Du verpasst deinen Flug",
-        "Eine geschlossene Tür kann dazu führen, dass das Timing entscheidender erscheint als deine eigene Entschlossenheit, zu gehen. Überlege, ob du eher enttäuscht oder befreit von einem Plan bist, bei dem du dir nicht sicher warst. Überlege auch, ob die Gelegenheit immer noch für dich geeignet ist, falls eine andere Entscheidung möglich ist."
+        "Eine geschlossene Tür kann dazu führen, dass das Timing entscheidender erscheint als deine eigene Entschlossenheit, zu gehen. Frag dich, ob du eher enttäuscht oder befreit von einem Plan bist, bei dem du dir nicht sicher warst. Frag dich auch, ob die Gelegenheit immer noch für dich geeignet ist, falls eine andere Entscheidung möglich ist."
       ],
       [
         "Geschicktes Abfliegen",
@@ -206,7 +206,7 @@
     "scenes": [
       [
         "Ich suche nach einem unbekannten Tor",
-        "Der Weg kann bereits während der Entscheidungsfindung festgelegt werden – die konkrete Route zum Startpunkt bleibt jedoch noch unklar. Beachte, wie viel Zeit du nachdem du die Informationen erhalten hast hast. Vergleiche, ob es besser ist, eine genaue Anweisung frühzeitig zu erhalten, anstatt mehr Motivation zum Handeln zu benötigen."
+        "Der Weg kann bereits während der Entscheidungsfindung festgelegt werden – die konkrete Route zum Startpunkt bleibt jedoch noch unklar. Beachte, wie viel Zeit du nachdem du die Informationen erhalten hast. Vergleiche, ob es besser ist, eine genaue Anweisung frühzeitig zu erhalten, anstatt mehr Motivation zum Handeln zu benötigen."
       ],
       [
         "Von jemandem in der Sicherheitsabteilung getrennt werden",
@@ -404,7 +404,7 @@
         "Du könntest dich freuen, weil ein schüchternes Tier sich dazu entschlossen hat, in deiner Nähe zu bleiben. Wenn du unbedingt mehr Kontakt wünschst, könnte dieser Traum darauf hinweisen, wie leicht eine Willkommensgeste zu einer Annahme wird. Vergleiche eine Beziehung, in der das Wiederholen einer kleinen Einladung dazu beiträgt, das bereits vorhandene Vertrauen zu bewahren."
       ],
       [
-        "An die Alpaka, die davonläuft, wenn du nach ihr greifst",
+        "Ein Alpaka weicht zurück, als du die Hand ausstreckst",
         "Es könnte sein, dass es versuchte, Raum zu teilen – aber es brauchte eine größere Entfernung von deiner Hand. Enttäuschung kann darauf hindeuten, dass man mehr Sicherheit wünscht. Respekt bedeutet vielleicht einfach, dass man die Grenzen verstanden hat. Denke an eine Person, mit der man in einer Weise befreundet sein kann, die weniger Beweise für Nähe erfordert."
       ],
       [
@@ -686,7 +686,7 @@
     "overview": [
       "Ein Jubiläum stellt einen vergangenen Moment neben den Moment, in dem du dich gerade befindest. Die Anzahl der Jahre zu betrachten, ist vielleicht weniger wichtig als zu erkennen, wie sich das Ereignis immer noch auf deine Routine auswirkt.",
       "Wenn eine andere Person etwas vergisst, denke darüber nach, was du gerne vergessen hättest. Du möchtest vielleicht eine Bestätigung dafür, dass die Pflege weiterhin gewährleistet wird – oder einfach nur Gesellschaft, während du mit einer schwierigen Situation konfrontiert bist.",
-      "Wie du es jetzt markierst, kann zeigen, was dir am wichtigsten ist – und das ist besser als das Nachahmen eines alten Rituals. Überlege, welche Teile du beibehalten möchtest und welche Teile nicht mehr passen. Überlege, ob du eine Geste wiederholen möchtest oder ob das Ereignis in den heutigen Termini verstanden werden soll. Das gleiche Essen kann eine Art Kontinuität darstellen, wenn beide es wollen. Wenn du dich erleichtert fühlst, wenn der Plan sich ändert, möchtest du vielleicht eine Möglichkeit haben, den Tag zu erinnern – ohne dass dabei zu viele Anforderungen entstehen."
+      "Wie du es jetzt markierst, kann zeigen, was dir am wichtigsten ist – und das ist besser als das Nachahmen eines alten Rituals. Überlege, welche Teile du beibehalten möchtest und welche Teile nicht mehr passen. Frag dich, ob du eine Geste wiederholen möchtest oder ob das Ereignis in den heutigen Termini verstanden werden soll. Das gleiche Essen kann eine Art Kontinuität darstellen, wenn beide es wollen. Wenn du dich erleichtert fühlst, wenn der Plan sich ändert, möchtest du vielleicht eine Möglichkeit haben, den Tag zu erinnern – ohne dass dabei zu viele Anforderungen entstehen."
     ],
     "scenes": [
       [
@@ -721,7 +721,7 @@
         "Welcher Teil des Essens war es wert, wiederholt zu werden – und wer hat ihn eigentlich wirklich gewollt?"
       ],
       [
-        "An einem leeren Platz",
+        "Ein verwaister Platz am gedeckten Tisch",
         "Ein leeres Platzset kann die Abwesenheit sichtbar machen – schließlich erwartet ein gewöhnlicher Gegenstand immer noch die Anwesenheit von jemandem. Wenn man dieses Platzset freiwillig beibehält, könnte es eine ruhige Art sein, an sie zu denken. Das Verschieben des Platzsets könnte auch eine Art sein, der heutigen Situation eine andere Bedeutung zu geben.",
         "Was hat dir der leere Platz in Erinnerung gebracht oder gefühlt lassen?"
       ],
@@ -1208,7 +1208,7 @@
         "Was hast du nur dann gesehen, als das Licht sich bewegte?"
       ],
       [
-        "An einer leeren Regalwand",
+        "Ein leeres Regalbrett",
         "Eine leere Regalplatte kann wie eine enttäuschende Lücke erscheinen, wenn man sie als Andenken benutzen möchte. Wenn man jedoch nach einem Platz sucht, um etwas darin zu verstauen, kann dieser Raum sogar eine überraschende Erleichterung sein.",
         "Wurdest du dabei, um die Sachen abzuholen oder zu lagern?"
       ],
@@ -2061,7 +2061,7 @@
   },
   "banana": {
     "lead": "Eine Banane im Traum kann für eine unkomplizierte Stärkung stehen. War sie gerade reif, noch grün oder schon zu lange liegen geblieben?",
-    "focus": "Wie beeinflusste die Reife des Frühs die Art und Weise, wie du mit dem Frühe am liebsten umgehen wolltest?",
+    "focus": "Was wolltest du mit der Banane machen, und welche Rolle spielte dabei ihr Reifegrad?",
     "overview": [
       "Die Schale macht die Eigenschaften des Früchten sichtbar, verdeckt aber das Innere des Früchtes. Die Reife kann beeinflussen, was man mit dem Früchte eigentlich tun kann – und nicht unbedingt bedeutet das, dass eine bestimmte Reife stets besser ist.",
       "Schau dir an, wo du es verwenden möchtest. Ein Obst, das für eine kurze Reise geeignet ist, kann unpraktisch werden, wenn du nicht anhalten kannst, um die Schale zu entfernen oder das Obst zu entsorgen."
@@ -2778,7 +2778,7 @@
         "Hättest du es überhaupt mit nach Hause genommen?"
       ],
       [
-        "An leerer Stuhl",
+        "Ein leerer Stuhl am Strand",
         "Eine unbesetzte Stuhlleiste kann dazu dienen, einen Platz für jemanden freizuhalten, den man erwartet. Die Überlegung, die Stuhlleiste bis zum Sand zu tragen – für eine Person, die nie ankommt – könnte dazu führen, dass man erkennt, wie viel Platz man immer noch für einen verlorenen Freund freihält.",
         "Wer sollte eigentlich dort sitzen?"
       ],
@@ -3391,7 +3391,7 @@
         "Könnte es sich von einem Fehler erholen?"
       ],
       [
-        "An der unsichtbaren Öffnung unter dem Blatt",
+        "Eine Öffnung, die das Blatt verdeckt",
         "Eine Route kann versteckt sein, wenn man von oben herangeht. Beachte, wie die Sicht auf die Person, die diese Route nutzt, erklären kann, warum eine kleine Öffnung wichtig ist.",
         "Was hast du auf der Unterseite gesehen?"
       ],
@@ -4507,7 +4507,7 @@
       ],
       [
         "Warum tauchte mein alter Chef in meinem aktuellen Büro auf?",
-        "Überlege, welche Erwartungen dir in den verschiedenen Rollen entgegengebracht wurden. Überlege auch, ob die in der vorherigen Stelle erlernten Fähigkeiten bei einem anderen Manager weiterhin von Nutzen sind."
+        "Überlege, welche Erwartungen dir in den verschiedenen Rollen entgegengebracht wurden. Frag dich auch, ob die in der vorherigen Stelle erlernten Fähigkeiten bei einem anderen Manager weiterhin von Nutzen sind."
       ],
       [
         "Was wäre, wenn ich der Chef im Traum bin?",
@@ -4653,7 +4653,7 @@
       ],
       [
         "Beim Abwaschen entdeckst du eine alte Spur an der Schüssel",
-        "Eine Farbe, die bei normaler Reinigung noch erhalten bleibt, kann dazu führen, dass ein alltägliches Objekt eine Geschichte enthält. Wenn dich das ärgert, vergleiche bitte die Erwartung, dass die Ordnung wiederhergestellt werden sollte – ohne dabei alle Spuren dessen zu beseitigen, was passiert ist. Entscheide, welche Spuren noch beeinflusst werden. Würde die Farbe die Art und Weise, wie du das Objekt nutzt, ändern?"
+        "Eine Farbe, die bei normaler Reinigung noch erhalten bleibt, kann dazu führen, dass ein alltägliches Objekt eine Geschichte enthält. Wenn dich das ärgert, vergleiche bitte die Erwartung, dass die Ordnung wiederhergestellt werden sollte – ohne dabei alle Spuren dessen zu beseitigen, was passiert ist. Entscheide, welche Spuren noch beeinflusst werden. Würde die Farbe die Art, wie du das Objekt nutzt, ändern?"
       ]
     ],
     "details": [
@@ -4669,7 +4669,7 @@
       ],
       [
         "Eine flache Schüssel",
-        "Eine breite Oberfläche sorgt dafür, dass die einzelnen Teile sichtbar bleiben, während man beim Bewegen kaum Platz für Veränderungen lässt. Überlege, ob man die Teile schrittweise hinzufügen kann. Überlege auch, wer dazu in der Lage wäre, anstatt den ersten Teil schwerer zu transportieren.",
+        "Eine breite Oberfläche sorgt dafür, dass die einzelnen Teile sichtbar bleiben, während man beim Bewegen kaum Platz für Veränderungen lässt. Frag dich, ob man die Teile schrittweise hinzufügen kann. Frag dich auch, wer dazu in der Lage wäre, anstatt den ersten Teil schwerer zu transportieren.",
         "Wann wurde es zu voll?"
       ],
       [
@@ -4855,7 +4855,7 @@
         "Wessen Geschichte hat das wieder hervorgeholt?"
       ],
       [
-        "An eine verstellbare Kette",
+        "Eine verstellbare Kette",
         "Die Verbindung kann weiterhin erkennbar bleiben, während gleichzeitig eine Anpassung möglich ist. Überprüfe, ob die neue Einstellung nach dem Umzug immer noch bequem zu verwenden ist. Die Möglichkeit, die Einstellung zu lockern, kann dir dabei helfen, sie weiterhin zu nutzen.",
         "Wer könnte das anpassen?"
       ],
@@ -5628,7 +5628,7 @@
         "Wer kann noch eine andere Richtung wählen?"
       ],
       [
-        "An dem Tier, das seinen Kopf an der Kante dreht",
+        "Ein Büffel am Rand der Herde dreht den Kopf",
         "Der Blickpunkt am Rand des Gebäudes könnte Informationen enthalten, die ein geschützter Bereich nicht sehen kann. Überprüfe, ob die Gruppe diese Veränderung bemerkt hat oder ob sie weiterhin nach einem vertrauten Signal vorankommt.",
         "Was hat seine Aufmerksamkeit von der richtigen Stelle abgelenkt?"
       ],
@@ -5801,7 +5801,7 @@
       ],
       [
         "Mit vertrauten Menschen mit dem Bus zu fahren",
-        "Die Firma kann es schaffen, dass eine festgelegte Route angenehm erscheint – oder dass es schwierig wird, frühzeitig zu gehen. Überlege, welche Personen tatsächlich erwarten, dass du bleibst. Überlege auch, ob es eine Gruppenaktivität gibt, die du immer noch magst – mit einer anderen Länge oder Verpflichtung. Hast du ihnen gesagt, wo du vorhast, zu bleiben?"
+        "Die Firma kann es schaffen, dass eine festgelegte Route angenehm erscheint – oder dass es schwierig wird, frühzeitig zu gehen. Überlege, welche Personen tatsächlich erwarten, dass du bleibst. Frag dich auch, ob es eine Gruppenaktivität gibt, die du immer noch magst – mit einer anderen Länge oder Verpflichtung. Hast du ihnen gesagt, wo du vorhast, zu bleiben?"
       ],
       [
         "Warten auf eine Route, die sich geändert hat",
@@ -6138,7 +6138,7 @@
         "Was beendete die Pause?"
       ],
       [
-        "An einem unleserlichen Menübrett",
+        "Eine unleserliche Menütafel",
         "Unklare Entscheidungen können eine einfache Anweisung unter Druck setzen, wenn andere auf ihre Antwort warten. Die fehlende Information kann eine gewöhnliche Aufgabe so erscheinen lassen, als wäre sie öffentlich, wenn die Leute wollen, dass du schnell entscheidest.",
         "Könntest du bitte ein Beispiel nennen?"
       ],
@@ -6681,7 +6681,7 @@
     ],
     "scenes": [
       [
-        "An Echo-Antworten",
+        "Ein Echo antwortet dir",
         "Als man seine eigene Stimme hört, die durch einen Canyon dringt, fühlt es sich anders an als wenn man die Antwort einer anderen Person hört. Welche Stimme hattest du eigentlich erwartet? Vielleicht klang die erste Silbe so sehr wie eine Antwort, dass du wiederholt hast. Als du deine eigenen Worte erkannte hast, hast du gelacht oder bist in Ruhe geblieben? Diese Pause könnte an eine Unterhaltung erinnern, in der jemand genau das wiederholte, was du gesagt hast – und du hatte keine Ahnung, wie die Person sich fühlte."
       ],
       [
@@ -6836,7 +6836,7 @@
         "Könntest du es bitte öffnen oder jemanden bitten, es zu öffnen?"
       ],
       [
-        "An leerem Tankanzeiger",
+        "Die Tankanzeige steht auf null",
         "Ein geringer Vorrat führt dazu, dass eine anhaltende Reise sofort endet. Überlege, was nachgelegt werden kann, bevor du wieder eine Reise unternimmst – und wer eigentlich die Kontrolle darüber hat, wie viel noch übrig ist.",
         "Wann hast du die Messung bemerkt?"
       ]
@@ -7828,7 +7828,7 @@
     ],
     "details": [
       [
-        "An unebenen Beinen",
+        "Ein Stuhlbein ist kürzer als die anderen",
         "Eine kleine Fehlstelle kann eine ständige Aufmerksamkeit erfordern, während du mit anderen Aufgaben beschäftigt bist. Achte darauf, ob eine Anpassung einfach ist. Die Fehlstelle kann sogar leicht behoben werden, auch wenn du sie bereits durch eine Änderung der Haltung beseitigt hast.",
         "Kann jemand es bitte für eine kurze Zeit festhalten?"
       ],
@@ -8608,7 +8608,7 @@
     ],
     "details": [
       [
-        "An einem leeren Platz im Raum",
+        "Ein leerer Platz im Zimmer",
         "Ein leeres Platz in dem Raum zeigt, dass eine wünschenswerte Veränderung immer noch eine praktische Umsetzung erfordert. Es kann einfacher sein, sich auf das konkrete Problem zu konzentrieren, das die ersten Stunden erträglich macht, als die unvollendete Einrichtung als Urteil über deine Bereitschaft zu verstehen.",
         "Was würdest du von jemandem verlangen, dass er etwas in Reichweite platzieren würde?"
       ],
@@ -8984,7 +8984,7 @@
       ],
       [
         "Stehend vor einer offenen Kirche",
-        "Die Türöffnung ermöglicht den Eintritt – und gibt dir die Möglichkeit, deine Entscheidung zu treffen. Überlege, ob du eine Einladung benötigst oder lieber deinen eigenen Rhythmus bevorzugst. Überlege auch, ob es eine Gemeinschaft oder eine Praxis gibt, die du erkunden könntest – ohne dass dabei eine langfristige Bindung eingegangen würde. Könnte man ohne Erklärung eintreten und sich setzen?"
+        "Die Türöffnung ermöglicht den Eintritt – und gibt dir die Möglichkeit, deine Entscheidung zu treffen. Frag dich, ob du eine Einladung benötigst oder lieber deinen eigenen Rhythmus bevorzugst. Frag dich auch, ob es eine Gemeinschaft oder eine Praxis gibt, die du erkunden könntest – ohne dass dabei eine langfristige Bindung eingegangen würde. Könnte man ohne Erklärung eintreten und sich setzen?"
       ],
       [
         "Die Familienmitglieder an ihren üblichen Plätzen zu sehen",
@@ -9665,8 +9665,8 @@
         "Eine berührende, vertraute Form kann zeigen, was du suchst – oder wer deine Abwesenheit ausmacht."
       ],
       [
-        "Haben Wolken im Traum etwas mit Nebel zu tun?",
-        "Durch Wolken kann sich die Sicht sowie das Licht von anderen Orten ändern. Nebel macht die Route, die du beschreitest, ungewiss."
+        "Was unterscheidet einen Traum von Wolken von einem Traum über Nebel?",
+        "Eine Wolke kann die Sonne verdecken, während der Weg vor dir gut zu sehen bleibt. Im Nebel musst du dich vielleicht Schritt für Schritt vortasten."
       ]
     ],
     "links": [
@@ -9695,7 +9695,7 @@
       ],
       [
         "Ich versuche, einen schweren Mantel aus dem Inneren des Hauses zu holen",
-        "Eine Eigenschaft, die du vorher benötigt hast, kann weiterhin Aufmerksamkeit erfordern, nachdem sich die Situation geändert hat. Überlege, ob du die Eigenschaft weiterhin nutzen kannst. Überlege auch, welche Routinen du nach dem Ende des Risikos noch beibehalten kannst – und ob du diese Routinen für die aktuelle Situation anpassen kannst."
+        "Eine Eigenschaft, die du vorher benötigt hast, kann weiterhin Aufmerksamkeit erfordern, nachdem sich die Situation geändert hat. Frag dich, ob du die Eigenschaft weiterhin nutzen kannst. Frag dich auch, welche Routinen du nach dem Ende des Risikos noch beibehalten kannst – und ob du diese Routinen für die aktuelle Situation anpassen kannst."
       ],
       [
         "Ein Kindermantel hängt an einem Haken für Erwachsene",
@@ -9932,7 +9932,7 @@
       ],
       [
         "Trennen von Energie und Prioritäten",
-        "Nenne die tatsächlichen Entscheidungen, die du vermeidest, und wähle eine davon aus. Überlege, ob es besser wäre, diese Entscheidung zu überdenken, anstatt weiterhin Anstrengungen zu unternehmen. Überlege, wer die restlichen Fragen beantworten könnte, bevor du mit der Arbeit beginnst."
+        "Nenne die tatsächlichen Entscheidungen, die du vermeidest, und wähle eine davon aus. Frag dich, ob es besser wäre, diese Entscheidung zu überdenken, anstatt weiterhin Anstrengungen zu unternehmen. Überlege, wer die restlichen Fragen beantworten könnte, bevor du mit der Arbeit beginnst."
       ],
       [
         "Bei einem Besuch ins Gespräch kommen",
@@ -10083,7 +10083,7 @@
       ],
       [
         "Das Haar fällt an den Zähnen herunter",
-        "Überlege, ob du eigentlich einige lose Strähnen erwartet hast oder ob du überrascht warst, wie viel herauskam. Ein Veränderungsprozess, den man nicht erwartet hat, kann dazu führen, dass man darüber nachdenkt, was man noch kontrollieren kann, was die eigene Erscheinung angeht. Überlege, wer anwesend war und welche Art von Bestätigung du begrüßt hättest."
+        "Frag dich, ob du eigentlich einige lose Strähnen erwartet hast oder ob du überrascht warst, wie viel herauskam. Ein Veränderungsprozess, den man nicht erwartet hat, kann dazu führen, dass man darüber nachdenkt, was man noch kontrollieren kann, was die eigene Erscheinung angeht. Überlege, wer anwesend war und welche Art von Bestätigung du begrüßt hättest."
       ],
       [
         "Das Haar einer anderen Person kämmen",
@@ -10432,7 +10432,7 @@
     ],
     "context": [
       [
-        "Höre dir die Übergabe an an",
+        "Klären, wer als Nächstes dran ist",
         "Schreibe die eine Frage, auf die du von jemand anderem eine Antwort erhalten möchtest, bevor eine Aufgabe ausgeführt werden kann. Schicke diese Frage anstelle von jedem offenen Dokument."
       ],
       [
@@ -10517,13 +10517,13 @@
         "Welcher Teil der Erfahrung wolltest du näher betrachten?"
       ],
       [
-        "An offener Bühne",
+        "Eine offene Bühne",
         "Eine offene Bühne kann dazu führen, dass das Zuhören in eine öffentliche Beteiligung übergeht – bevor man beschließt, gesehen zu werden. Wenn die Situation so aussieht, als wäre sie für einen geeignet, aber die Rolle, die man spielen soll, nicht klar definiert ist, dann kann die Szene eine Einladung widerspiegeln, deren erwartete Beiträge nie erklärt wurden.",
         "Wurdest du eingeladen, etwas zu sagen – oder hast du einfach erkannt, dass die Leute auf dich warteten?"
       ],
       [
         "Eine Zugabe",
-        "An noch kann das Ende des Konzerts schwieriger sein. Wenn du bei einem bestimmten Song bleiben möchtest, könnte es noch etwas geben, was dir wichtig ist. Wenn du eigentlich dazu gezwungen bist, weiterhin mit der Gruppe zu bleiben, dann könnte das Ende darin bestehen, dass du die Erlaubnis hast zu gehen.",
+        "Bei einer Zugabe ist plötzlich unklar, wann der Abend endet. Bleibst du, weil du noch ein bestimmtes Lied hören möchtest? Oder fällt es dir schwer, vor den anderen zu gehen?",
         "Was würde dazu führen, dass es sich lohnt, zu bleiben?"
       ]
     ],
@@ -12276,7 +12276,7 @@
         "Worauf hatte jede Person noch Zugang benötigt?"
       ],
       [
-        "Ein gemeinsames Objekt",
+        "Ein Gegenstand, den ihr beide benutzt habt",
         "Ein gemeinsames Objekt kann eine Art von Zuneigung zu einer bestimmten Erinnerung enthalten – und hat dennoch einen praktischen Besitzer bzw. einen Nutzen. Wenn die Erklärung der Funktion des Objekts dazu beiträgt, die Meinungsverschiedenheiten zu lösen, dann deutet der Traum auf ein lösbar Problem bezüglich der täglichen Bedürfnisse hin. Wenn niemand das Objekt loslassen kann, dann ist die damit verbundene Erinnerung vielleicht näher an dem Problem selbst.",
         "Welche Meinungsverschiedenheiten gab es bezüglich dessen, wer es brauchte – oder was es eigentlich bedeutete?"
       ],
@@ -12495,7 +12495,7 @@
         "Wähle eine Aktivität aus, die du mit anderen teilen kannst, ohne dass du die ganze Zeit im gleichen Tempo weitermachen musst. Vereinbare einen Treffpunkt oder ein Endpunkt, damit es sich anfühlt, langsamer zu werden."
       ],
       [
-        "An den alten Haustier erinnert man sich",
+        "Sich an ein früheres Haustier erinnern",
         "Notiere dir eine bestimmte Gewohnheit auf, die du vermisst – zum Beispiel das Geräusch von Pfoten an der Tür. Überlege, ob ein kleines Ritual, ein Foto oder eine Geschichte dazu beitragen könnten, dass diese Erinnerung einen Platz in deinem Leben bekommt."
       ]
     ],
@@ -13733,7 +13733,7 @@
       ],
       [
         "Das Entfernen eines Ohrrings, das immer wieder hängen bleibt",
-        "Eine kleine Hindernisquelle kann allmählich mehr Aufmerksamkeit erfordern, als die Situation eigentlich verdient. Überlege, ob du das Hindernis an einem sicheren Ort platzieren kannst. Überlege auch eine praktische Lösung, mit der du weiterhin teilnehmen kannst, ohne dass du einen Teil der Besprechung oder der Besuchszeit unnötig verbringst. War die Veränderung notwendig, um eine einzige Bewegung durchzuführen, oder musste sie für die ganze Nacht notwendig sein?"
+        "Eine kleine Hindernisquelle kann allmählich mehr Aufmerksamkeit erfordern, als die Situation eigentlich verdient. Frag dich, ob du das Hindernis an einem sicheren Ort platzieren kannst. Überlege auch eine praktische Lösung, mit der du weiterhin teilnehmen kannst, ohne dass du einen Teil der Besprechung oder der Besuchszeit unnötig verbringst. War die Veränderung notwendig, um eine einzige Bewegung durchzuführen, oder musste sie für die ganze Nacht notwendig sein?"
       ],
       [
         "Die Entdeckung deiner eigenen Ohrringe in den Händen einer anderen Person",
@@ -13957,7 +13957,7 @@
       ],
       [
         "Eine stabile Oberfläche",
-        "Eine stabile Oberfläche macht es einfacher, die verbleibende Unterstützung zu erkennen – schließlich hat sich der Rest des Raumes verändert. Es könnte sinnvoll sein, zu überprüfen, ob die Oberfläche nur für dich geeignet ist oder ob sie Platz für jemand anderen bietet. Das beeinflusst wiederum die Art und Weise, wie du von dieser Oberfläche erwartest.",
+        "Eine stabile Oberfläche macht es einfacher, die verbleibende Unterstützung zu erkennen – schließlich hat sich der Rest des Raumes verändert. Es könnte sinnvoll sein, zu überprüfen, ob die Oberfläche nur für dich geeignet ist oder ob sie Platz für jemand anderen bietet. Das beeinflusst wiederum die Art, wie du von dieser Oberfläche erwartest.",
         "Was konnte das Stallgebäude dir sofort ermöglichen?"
       ]
     ],
@@ -14799,7 +14799,7 @@
     "overview": [
       "Das Examen konzentriert eine längere Vorbereitungszeit in ein sichtbares Ergebnis. Das kann fair erscheinen, wenn man weiß, welche Aufgabe vorliegt und was sie beinhaltet. Es kann jedoch beunruhigend sein, wenn die Regeln sich ändern, sobald man mit dem Examen beginnt.",
       "Die Zeitdruck kann zeigen, ob du bereit bist, das zu nutzen, was du weißt. Das Verlieren deines Platzes könnte in einem Raum, in dem die Geschwindigkeit anderer sichtbar ist, wichtiger sein.",
-      "Überlege, welche Entscheidungen oder Bewertungen in deinem Wachlebensleben stattfinden, bei denen du dich um die Bewertungen kümmerst. Überlege, ob die Unsicherheit bezüglich der Vorbereitung, der Art und Weise, wie die Situation bewertet wird, oder bezüglich der Ergebnisse besteht. Es kann hilfreich sein, die Situation mit dem zu vergleichen, was man von einer Autorität erwartet hat. Du könntest dann gute Entscheidungen treffen, wenn jemand ein klares Standardbild beschreibt. Andererseits kann ein vernünftiges Standardbild unter Zeitdruck immer noch schwer zu erreichen sein."
+      "Überlege, welche Entscheidungen oder Bewertungen in deinem Wachlebensleben stattfinden, bei denen du dich um die Bewertungen kümmerst. Frag dich, ob die Unsicherheit bezüglich der Vorbereitung, der Art und Weise, wie die Situation bewertet wird, oder bezüglich der Ergebnisse besteht. Es kann hilfreich sein, die Situation mit dem zu vergleichen, was man von einer Autorität erwartet hat. Du könntest dann gute Entscheidungen treffen, wenn jemand ein klares Standardbild beschreibt. Andererseits kann ein vernünftiges Standardbild unter Zeitdruck immer noch schwer zu erreichen sein."
     ],
     "scenes": [
       [
@@ -14932,7 +14932,7 @@
         "Was haben sie als Nächstes gefragt?"
       ],
       [
-        "Überlege dir, was in deinem Leben in letzter Zeit verändert wurde",
+        "Auffällig hochgezogene Augenbrauen",
         "Die Aussage kann dazu dienen, einen Witz zu machen – oder sie kann dazu verwendet werden, etwas weniger ernst zu nehmen.",
         "Wer sah diese Geste aus der Position, in der er stand?"
       ],
@@ -15474,7 +15474,7 @@
   },
   "father": {
     "lead": "Dein Vater im Traum kann Erinnerungen an Rückhalt, Erwartungen oder gemeinsame Gewohnheiten wecken. Wie hast du seine Nähe erlebt?",
-    "focus": "Was fühlte sich angenehm an an der Art und Weise, wie ihr miteinander umgingt?",
+    "focus": "Was kam dir daran vertraut vor, wie ihr miteinander umgegangen seid?",
     "overview": [
       "Fangen wir mit der Beziehung an, die du kennst. Seine Wartezeit auf deine Antwort kann auf echtes Geduld hindeuten – oder auf eine bestimmte Stille, die du früher durch Vermutungen über seine Wünsche ausfülltest. Ein Traum über einen Vater, mit dem du kaum Kontakt hast, kann stattdessen die Gespräche beschreiben, die du dir vorstellst.",
       "Wenn du an seinen Rat denkst, überprüfe, ob dieser der aktuellen Situation entspricht. Ein nützlicher Vorschlag kann Unterstützung bringen. Eine Ratschläge, die für eine frühere Lebensphase geeignet gewesen wären, könnte die Distanz zwischen der Person, an die du dich erinnerst, und der Entscheidung, die vor dir liegt, vergrößern.",
@@ -15570,7 +15570,7 @@
     ]
   },
   "feet": {
-    "lead": "Füße im Traum können zeigen, wie sicher du auf deinem Weg bist. Wie fühlte sich der Boden an?",
+    "lead": "Träume von deinen Füßen können zeigen, wie sicher oder willkommen du dich auf ungewohntem Boden fühlst. Konntest du barfuß frei laufen, tat jeder Schritt weh oder kamst du gar nicht von der Stelle?",
     "focus": "Was hat sich unter deinen Füßen verändert, als du den nächsten Schritt gemacht hast?",
     "overview": [
       "Deine Füße könnten darauf hinweisen, wie sicher oder willkommen du dich fühltest, wenn du auf unbekannter Boden trittst. Ein warmes Schrittgeräusch an einer Tür könnte dir zeigen, dass du angekommen bist. Doch wenn du auf einen nassen Weg trittst, werden deine nackten Füße dich wohl vorsichtig machen. Was die Oberfläche von dir verlangt, kann erklären, warum ein einfacher Schritt von dir wichtig war.",
@@ -16017,7 +16017,7 @@
         "Was dachtest du, was es ankündigte?"
       ],
       [
-        "An Zuschauern",
+        "Zuschauer beim Streit",
         "Die Art und Weise, wie andere Menschen reagieren, kann dazu beitragen, was du sagen kannst.",
         "Welche Teile würdest du gerne privat besprechen?"
       ],
@@ -16282,7 +16282,7 @@
         "Wenn jemand einen Platz für dich freigemacht hat, damit du neben dem Feuer sitzen kannst, dann achte darauf, wie du dich fühlst – als wärst du dabei eingeschlossen. Vielleicht wurde dir der Platz am heißesten Ort angeboten, oder ein Hocker mit genug Platz zum Sitzen. Denke daran, welche Art von Willkommensgesten dir wichtig waren. Als gesehen zu werden kann ein angenehmer Moment sein – ein ruhiger Ort am Rand des Feuers – oder aber eine Aufgabe, die jemand anderen übernehmen lässt."
       ],
       [
-        "An der leeren Stuhle gegenüber dem Feuer",
+        "Ein leerer Stuhl gegenüber dem Kamin",
         "Der leere Stuhl gegenüber dem Feuer gibt der Abwesenheit einen bestimmten Platz. Überlege, wer normalerweise dort saß und worüber man damals sprach. Wenn du jedes Mal in diese Richtung blicktest, wenn jemand sprach, dann kann dein Körper sich noch an den Ort erinnern, an dem eine Person früher saß. Die Wärme, die du empfingst, kann neben dem Verlust dieser Personen existieren – und der Traum kann dir dabei helfen, dich an die Art von Gesellschaft zu erinnern, die diese Personen dir gegeben haben."
       ],
       [
@@ -16664,7 +16664,7 @@
     "focus": "Wo hast du beschlossen, den Strahl zu richten?",
     "overview": [
       "Ein Taschenlampenlicht beleuchtet nur einen Teil eines dunklen Raumes. Der Ort, an dem du zuerst hinschaust, ist ein Hinweis darauf, was dringend war. Ein Taschenlampenlicht gibt dir einen nutzbaren Bereich vor, bevor du weißt, was weiter vor dir liegt. Versuche, zurückzugehen und zu überlegen, wohin du deine Lampe gerichtet hast. Vielleicht hast du den nächsten Treppenabsatz betrachtet, den Raum hinter dir oder die Person, die sagte, dass sie den Weg kannte.",
-      "Überlege, ob sich deine Frage nach dem Auslösen verändert hat. Was sichtbar wird, kann eine Situation weniger beängstlich machen – oder gibt es etwas Konkretes, worüber man sich Sorgen machen sollte? Überlege, was du mit dieser Information gemacht hast."
+      "Frag dich, ob sich deine Frage nach dem Auslösen verändert hat. Was sichtbar wird, kann eine Situation weniger beängstlich machen – oder gibt es etwas Konkretes, worüber man sich Sorgen machen sollte? Überlege, was du mit dieser Information gemacht hast."
     ],
     "scenes": [
       [
@@ -17377,7 +17377,7 @@
     "lead": "Eine Gabel im Traum kann mit einer Mahlzeit, einer Auswahl oder dem Teilen zu tun haben. Was lag vor dir?",
     "focus": "Wessen Führung hast du am Tisch befolgt?",
     "overview": [
-      "Eine Tischgabel hat eine andere Funktion als eine Gabel, die auf dem Boden steht. Überlege, was genau geholt, festgehalten oder getrennt werden muss. Beobachte außerdem, wann deine Technik für andere Menschen sichtbar wird.",
+      "Bei einer Gabel am Esstisch kommt es darauf an, was du damit aufspießen, festhalten oder teilen wolltest. Wann hattest du das Gefühl, dass dir dabei jemand auf die Finger schaut?",
       "Beachte, ob es einen physischen Unterschied zwischen dem Objekt gibt, das du nicht leicht greifen kannst, und dem Objekt, das alle anderen problemlos greifen können. Eine Technik, die unangenehm aussieht, könnte einfach eine schlechte Passform für das sein, was du versuchst zu machen."
     ],
     "scenes": [
@@ -17408,8 +17408,8 @@
     ],
     "details": [
       [
-        "Bist du in Gefahr?",
-        "Eine leichte Krümmung kann dazu führen, dass das Benutzen einer Gabel unvorhersehbar wird. Überlege, ob diese Unvollkommenheit das Problem verursacht oder einfach nur dazu führt, dass du dich unwohl fühlst. Überprüfe außerdem, ob das Benutzen des gebogenen Werkzeugs länger dauert oder ob es einfach nur unangenehmer aussieht, als es sollte.",
+        "Eine verbogene Gabelzinke",
+        "Rutschte dir das Essen von der Gabel oder hast du langsamer gegessen, weil jemand die verbogene Zinke bemerken könnte? Ein kleiner Makel kann dir etwas erschweren oder dir das Gefühl geben, beobachtet zu werden.",
         "Hat es immer noch seine Funktion erfüllt?"
       ],
       [
@@ -17424,7 +17424,7 @@
       ],
       [
         "Messer und Gabel, die zusammen verwendet werden",
-        "Jedes Werkzeug hat seine eigene Aufgabe. Der Erfolg kann von beiden Aspekten abhängen. Überlege, welche Rolle die jeweilige Werkzeugrolle bei der Sicherung des Materials spielt und welche Rolle sie bei der Veränderung des Materials hat. Überlege auch, ob du vor Beginn der Arbeit überhaupt wusstest, dass du beide Werkzeuge benötigst.",
+        "Jedes Werkzeug hat seine eigene Aufgabe. Der Erfolg kann von beiden Aspekten abhängen. Überlege, welche Rolle die jeweilige Werkzeugrolle bei der Sicherung des Materials spielt und welche Rolle sie bei der Veränderung des Materials hat. Frag dich auch, ob du vor Beginn der Arbeit überhaupt wusstest, dass du beide Werkzeuge benötigst.",
         "Welches Werkzeug fehlte?"
       ]
     ],
@@ -17445,7 +17445,7 @@
     "life": "Schreibe etwas auf, das du leicht erlernen kannst, und etwas, das dir ständig entglitt. Vergleiche die tatsächliche Schwierigkeit mit der Anstrengung, die du aufbringtest, um es zu tun.",
     "faq": [
       [
-        "Was wäre, wenn ich von einer Gabel in einer Straße geträumt hätte?",
+        "Was bedeutet es, wenn ich von einer Weggabelung träume?",
         "An einer Weggabelung trennen sich die Wege. Bei einer Essgabel geht es eher darum, wie viel du aufnehmen, erreichen oder mit anderen teilen kannst."
       ],
       [
@@ -17863,7 +17863,7 @@
     "focus": "Was wolltest du, dass die Versammlung im Gedächtnis behält?",
     "overview": [
       "Eine Beerdigung schafft einen Ort, an dem man die Verluste in der Gemeinschaft erkennen kann. Wenn der Traum eine echte Trauerbegegnung beinhaltet, dann können die Details aus deinen eigenen Erinnerungen der bedeutungsvollste Teil des Ganzen sein.",
-      "Wenn die Person im Traum lebendig oder unbekannt ist, könnte die Situation darauf hinweisen, dass sich etwas in der Beziehung verändert hat – eine frühere Rolle oder die Art und Weise, wie du eine bestimmte Phase deines Lebens in Erinnerung behalten hast. Überlege, was du eigentlich sagen oder bewahren wolltest.",
+      "Wenn die Person im Traum lebendig oder unbekannt ist, könnte die Situation darauf hinweisen, dass sich etwas in der Beziehung verändert hat – eine frühere Rolle oder die Art, wie du eine bestimmte Phase deines Lebens in Erinnerung behalten hast. Überlege, was du eigentlich sagen oder bewahren wolltest.",
       "Eine ruhige Umgebung kann zeigen, ob du Begleitung wolltest, eine Möglichkeit, etwas auszudrücken, oder einfach Zeit zum Nachdenken über die Situation brauchtest. Manchmal kehrt der Traum zu einem kleinen Detail zurück, nachdem eine große Veranstaltung stattgefunden hat. Ein bestimmter Stuhl, ein Lied oder ein leerer Haken können Erinnerungen bewahren, die einfacher zu bewahren sind als allgemeine Aussagen über den Verlust. Lass dieses Detail dir dabei helfen, wie du heute in Erinnerung behalten möchtest."
     ],
     "scenes": [
@@ -17894,7 +17894,7 @@
     ],
     "details": [
       [
-        "An leerer Stuhl",
+        "Ein leerer Stuhl bei der Trauerfeier",
         "Der leere Stuhl macht eine Abwesenheit sichtbar – durch ein praktisches Objekt mit einer bestimmten Funktion. Wenn du dich daran erinnerst, wem der Stuhl eigentlich gehörte, dann könnte der Traum den Teil des Alltags beschreiben, in dem du immer noch ihre Anwesenheit erwartest – anstatt dich nur auf die einzelne Gelegenheit zu konzentrieren.",
         "Welcher gewöhnliche Moment machte dich am meisten auf die vermisste Person aufmerksam?"
       ],
@@ -17979,7 +17979,7 @@
         "Überlege, welche Hinweise du vertraut hast – einen Brief, die Nummer des Flurs oder eine Aussicht durch ein Fenster. Das Fehlen eines vertrauten Markers kann dazu führen, dass alle Zeilen gleich aussehen. Wenn du zwischen ähnlichen Optionen wählen musst, identifiziere, welche Hinweise tatsächlich beweisen, dass du die richtige Option gefunden hast."
       ],
       [
-        "An der offenen Garagentür, als du dachte, sie sei geschlossen",
+        "Das Garagentor steht offen, obwohl du es für geschlossen hieltst",
         "Eine klare Möglichkeit zur Flucht wäre praktisch, wenn du in Eile bist. Die gleiche Türöffnung kann dazu führen, dass man sich fragen muss, welche Besitztümer die Leute erreichen können, während du im Haus bist. Achte darauf, ob du die Tür die ganze Zeit geschlossen halten wolltest oder ob du einfach nur einen sicheren Weg haben wolltest, um herauszufinden, wer die Tür geöffnet hat."
       ],
       [
@@ -18786,7 +18786,7 @@
     "details": [
       [
         "Eine gerissene Fingerspitze",
-        "Eine kleine Lücke kann es ermöglichen, dass der Kontakt genau dort stattfindet, wo du Schutz benötigst. Achte darauf, ob diese Lücke auch genügend Empfindlichkeit bietet, damit du eine präzise Arbeit durchführen kannst. Die Wirkung kann besser kontrollierbar sein, wenn du die Art und Weise, wie du den Gegenstand hältst, ändern kannst.",
+        "Eine kleine Lücke kann es ermöglichen, dass der Kontakt genau dort stattfindet, wo du Schutz benötigst. Achte darauf, ob diese Lücke auch genügend Empfindlichkeit bietet, damit du eine präzise Arbeit durchführen kannst. Die Wirkung kann besser kontrollierbar sein, wenn du die Art, wie du den Gegenstand hältst, ändern kannst.",
         "Was musste unbedingt verborgen bleiben?"
       ],
       [
@@ -19372,7 +19372,7 @@
         "Was hast du gemacht, als du es bemerkt hast?"
       ],
       [
-        "Ein kleiner Ratschlag:",
+        "Ein Rat deines Großvaters",
         "Überlege, ob die Worte so klangen, als hätte er sie tatsächlich gesagt. Wenn der Rat unbekannt war, könnte der Traum eine Antwort auf eine Frage sein, die du bereits hast.",
         "Könntest du die Ratschläge noch einmal wiederholen?"
       ],
@@ -19389,7 +19389,7 @@
     ],
     "context": [
       [
-        "An einem Detail festzuhalten",
+        "Ein Detail in Erinnerung behalten",
         "Schreibe eine Geste, einen Laut oder eine Phrase getrennt von deiner Interpretation auf. Du könntest auch einen Verwandten fragen, was er sich an denselben gewöhnlichen Moment erinnert."
       ],
       [
@@ -19527,7 +19527,7 @@
   },
   "grapes": {
     "lead": "Weintrauben im Traum können mit Reife und gemeinsamer Ernte zu tun haben. Wie haben sie geschmeckt und mit wem hast du sie geteilt?",
-    "focus": "Was hast du bemerkt bezüglich der einzelnen Trauben oder des gesamten Bündels?",
+    "focus": "Was fiel dir an den einzelnen Beeren auf, was an der ganzen Traube?",
     "overview": [
       "Eine Weintraube besteht aus vielen einzelnen Beeren. Vielleicht hast du darauf geachtet, wie sie zusammenhängen und ob sie alle gleich reif sind.",
       "Schau dir an, wer sie gepflückt, gesammelt oder geteilt hat. Einen Traubenstrahl zu essen, fühlt sich weniger wie das Besitzen einer Ernte an – eher wie das Beobachten einer bestimmten Art von Fürsorge."
@@ -19546,7 +19546,7 @@
         "Ein kleiner Hauch kann dir nützliche Informationen geben – während die Gesamtkonstellation immer noch umkehrbar ist. Überlege, ob du eine andere Rebsorte wählst. Versuche zunächst eine kleine Menge einer Option aus, bevor du entscheidest, dass deine Wahl die gesamte Erfahrung widerspiegelt. Welche Teile möchtest du noch einmal ausprobieren, bevor du eine Entscheidung triffst?"
       ],
       [
-        "Das Werfen mehrerer Trauben, während man den Bündel trägt",
+        "Beim Tragen fallen mehrere Weintrauben herunter",
         "Der Stammstab kann nicht jedes Stück tragen, wenn der Haufen schnell bewegt wird. Identifiziere den Ort, an dem du ihn platzieren kannst. Im Alltagstätigkeiten kann eine gute Sammlung kleiner Aufgaben eine zuverlässigere Methode erfordern, um diese Aufgaben zu verarbeiten, bevor sie an eine andere Person übergeben werden."
       ],
       [
@@ -21233,7 +21233,7 @@
       ],
       [
         "Ein Handschuh zwischen deiner Hand und dem Rücken des Igels",
-        "Deine Schutzmaßnahmen mögen es dir ermöglichen, in der Nähe zu bleiben – doch sie ändern die Art und Weise, wie du die Berührung wahrnimmst. Überprüfe, ob die Schutzmaßnahmen dazu führen, dass die Berührung angenehmer wird – oder ob sie einfach weniger schmerzhaft ist.",
+        "Deine Schutzmaßnahmen mögen es dir ermöglichen, in der Nähe zu bleiben – doch sie ändern die Art, wie du die Berührung wahrnimmst. Überprüfe, ob die Schutzmaßnahmen dazu führen, dass die Berührung angenehmer wird – oder ob sie einfach weniger schmerzhaft ist.",
         "Blieb der Igel freiwillig dort?"
       ]
     ],
@@ -21516,9 +21516,9 @@
         "Wann könntest du mit dem Weggehen zur Tür beginnen?"
       ],
       [
-        "Ein breiter Schulterabschnitt",
-        "Ein Schulter ist nützlich, wenn man in einer dringenden Situation innehalten muss, ohne dabei den Fluss des Gesprächs zu blockieren. Überlege, welche Hilfe du von dort aus erhalten kannst – anstatt weiterhin durch eine Krise zu gehen.",
-        "Was würde es sicher machen, eine Pause einzulegen?"
+        "Ein breiter Seitenstreifen",
+        "Bei einer Panne kannst du auf dem Seitenstreifen anhalten, ohne den Verkehr aufzuhalten. Wen könntest du von dort aus um Hilfe bitten, statt trotz der Panne weiterzufahren?",
+        "Was hättest du gebraucht, um gefahrlos anzuhalten?"
       ],
       [
         "Der Verkehr in der nächsten Spur wird schneller fließen",
@@ -22010,7 +22010,7 @@
     ],
     "details": [
       [
-        "An Informationstisch",
+        "Ein Informationsschalter",
         "Ein zuverlässiger Kontaktpunkt kann ein unbekanntes Gebäude nutzbar machen. Überprüfe, ob die Person in der Lage ist, den nächsten Schritt zu erklären – anstatt dich einfach wegzuschicken. Ein nützlicher Kontaktpunkt benötigt aktuelle Informationen oder eine zuverlässige Möglichkeit, diese zu erhalten.",
         "Welche Details brauchtest du?"
       ],
@@ -22818,8 +22818,8 @@
         "Was tat der Leguan tatsächlich?"
       ],
       [
-        "Eine Nische in der Nähe eines tiefer gelegenen Gewässers",
-        "Ein zweiter Mittelweg kann eine Möglichkeit bieten, die man kaum vorstellen kann, wenn man nur auf die einzelnen Zweige schaut. Überlege, welche Wahl es ist, die es einfacher macht, später zurückzukehren.",
+        "Ein Felsvorsprung über dem Wasser",
+        "Wer nur auf den Ast schaut, übersieht leicht, dass der Leguan auch schwimmen kann. Auf welchem Weg käme er leichter zurück?",
         "Kann das Tier den unteren Weg klar erkennen?"
       ]
     ],
@@ -22988,11 +22988,11 @@
         "Ein alter Bewertungsführer kann eine vorteilhafte Gelegenheit so präsentieren, dass sie mit den Qualitäten verbunden wird, die man von dir erwartet hat, bevor du sie demonstriert hast. Seine Anerkennung könnte dazu beitragen, wer du heute bist, zu unterdrücken. Denke darüber nach eine Fähigkeit oder einen Wert nach, den du seitdem entwickelt hast und den du auf deine eigene Weise beschreiben möchtest. Wenn ihre Zustimmung plötzlich weniger wichtig erscheint, könnte die Szene dir erlauben, eine neue Methode zu verwenden, um zu beurteilen, ob eine Gelegenheit für dich geeignet ist."
       ],
       [
-        "Es kann sein, dass du versuchst, einen Ausweg zu finden",
+        "Mit unpassender Kleidung zum Gespräch kommen",
         "Die Kleidung kann Ausdruck der Vorbereitung auf die Signale einer bestimmten Umgebung sein – und auch die Erfahrung, dass man sich in einer anderen Umgebung befindet. Das Gefühl der Unwissenheit kann darauf zurückzuführen sein, dass man keine klaren Erwartungen hat – und nicht auf ein Mangel an Fähigkeiten. Überlege, welche praktischen Informationen über eine Gruppe dir helfen könnten, ihre Gewohnheiten zu verstehen, bevor du versuchst, dich ihnen anzupassen. Wenn die Kleidung trotz des Gefühls der Unwissenheit bequem bleibt, kann das dir dabei helfen, herauszufinden, was dir an deiner Art, dich zu präsentieren, gefällt."
       ],
       [
-        "Den Weg zu verlassen und sich daran zu erinnern, die Antwort, die du geben wolltest,",
+        "Erst nach dem Gespräch fällt dir die richtige Antwort ein",
         "Der verzögerte Gedankenfluss kann auf eine klarere Einschätzung dessen hinweisen, was dir wichtig ist – nachdem der Druck, sofort zu antworten, nachgelassen hat. Die neue Formulierung ist wichtig, weil sie eher wie deine eigene Stimme klingt. Denke an eine Konversation, bei der es nützlich wäre, den wichtigsten Punkt vor dem nächsten Sprechversuch aufzuschreiben. Wenn du anschließend noch einmal schreiben könntest, wäre es vielleicht einfacher, auf eine andere Weise zu sprechen, als vorher alle möglichen Interviewsfragen vorzubereiten."
       ]
     ],
@@ -23013,7 +23013,7 @@
         "Welche Antwort würde dazu führen, dass du die Rolle annimmst?"
       ],
       [
-        "An alter Bewertungsmethode",
+        "Jemand, der dich früher beurteilt hat",
         "Ein älterer Bewertungsführer kann die bisherigen Erwartungen in einen Austausch über etwas bringen, das man heute tun kann. Sein Okay mag zwar noch vertraut wirken, aber die Situation könnte eine aktuelle Stärke oder Präferenz zeigen, die eine Person, die mit einer alten Messmethode arbeitet, nicht unbedingt erkennen würde.",
         "Welche Fähigkeiten würdest du gerne in heutigen Zeiten von einem Beurteiler bewerten lassen?"
       ]
@@ -23160,7 +23160,7 @@
       ],
       [
         "Was wäre, wenn ich absichtlich ein Rettungsboot verpasst hätte?",
-        "Vielleicht wolltest du ein wenig mehr Zeit haben, bevor du wieder in deine alte Routine zurückkehrst. Denk daran, ob du sicher warst, dass ein anderes Boot kommen würde. Diese Details beeinflussen die Art und Weise, wie du dich fühlst, wenn du das Risiko in Kauf nimmst, zu bleiben."
+        "Vielleicht wolltest du ein wenig mehr Zeit haben, bevor du wieder in deine alte Routine zurückkehrst. Denk daran, ob du sicher warst, dass ein anderes Boot kommen würde. Diese Details beeinflussen die Art, wie du dich fühlst, wenn du das Risiko in Kauf nimmst, zu bleiben."
       ],
       [
         "Warum schwebte die Insel in der Luft?",
@@ -23421,7 +23421,7 @@
         "Welcher Teil des Glases fühlte sich sicherer an?"
       ],
       [
-        "An einer leeren Strände",
+        "Ein menschenleerer Strand",
         "Die Kontrolle über die Küste zu haben, kann luxuriös sein – bis man eine zweite Meinung braucht. Eine kürzlich getroffene Entscheidung könnte dir mehr Unabhängigkeit geben, als du alleine bewältigen kannst.",
         "Wen würdest du gerne anrufen?"
       ],
@@ -24058,7 +24058,7 @@
         "Wenn die Ausrüstung oder die Personen sich geändert hätten, beschreibe den Arbeitsablauf so, wie er jetzt abläuft. Zähle die Schritte, die du immer noch ausführst – schließlich wurde dir diese Reihenfolge von jemandem beigebracht. Wähle einen Schritt aus, um die Angelegenheit zu vereinfachen, und erzähle das jedem, der auf das Ergebnis angewiesen ist."
       ],
       [
-        "An eine bestimmte Person zu denken",
+        "Sich an eine bestimmte Person erinnern",
         "Schreibe die Details auf, die die Küche so besonders machen. Erstelle eine Rekonstruktion dieser Details, wenn es dir gefällt – vielleicht ein Lieblingsbecher oder die Art und Weise, wie sie Obst schneiden. Du kannst entscheiden, welche Teile ihrer Routine zu deinem eigenen Leben passen."
       ]
     ],
@@ -24221,7 +24221,7 @@
       ],
       [
         "Auf einem Knie sitzend, um etwas zu reparieren",
-        "Eine kurze Veränderung der Position kann dir dabei helfen, ein Problem zu lösen, das niemand sieht – wenn du aus der Hocke heraus arbeitest. Wenn die Arbeit viel länger dauerte als erwartet, achte darauf, ob du einen Kissenstapel holen oder die Art und Weise, wie du saßest, ändern könntest – oder ob du jemanden bitten könntest, die Arbeit zu übernehmen, wenn sie nicht mehr so klein ist."
+        "Eine kurze Veränderung der Position kann dir dabei helfen, ein Problem zu lösen, das niemand sieht – wenn du aus der Hocke heraus arbeitest. Wenn die Arbeit viel länger dauerte als erwartet, achte darauf, ob du einen Kissenstapel holen oder die Art, wie du saßest, ändern könntest – oder ob du jemanden bitten könntest, die Arbeit zu übernehmen, wenn sie nicht mehr so klein ist."
       ]
     ],
     "details": [
@@ -24295,8 +24295,8 @@
     ],
     "scenes": [
       [
-        "Ein Koala, der im Ast eines Baumes schläft",
-        "Der Stiel des Besteckschüssels ruht auf dem Tisch, weil seine Form mit dem Tisch abgestimmt ist und genug Platz für eine ruhige Position vorhanden ist. Vielleicht erinnerst du dich daran, dass man eine Aufgabe nicht mehr senkrecht halten muss. Wenn du befürchtest, dass der Stiel herunterfallen könnte, frage nach dem Grund, warum der Stiel stabil genug ist, bevor du beschließt, ihn wegzuschließen – um Sicherheit zu gewährleisten."
+        "Ein Koala schläft in einer Astgabel",
+        "Die Äste stützen den Koala so gut, dass er im Schlaf locker lassen kann. Hat dich sein Anblick beruhigt? Vielleicht gibt es auch für dich etwas, um das du dich eine Weile nicht kümmern musst. Falls du Angst hattest, er könnte fallen, was ließ dich an der Astgabel zweifeln?"
       ],
       [
         "Ein Koala, der an dir hängt – anstatt an einem Ast",
@@ -24311,7 +24311,7 @@
         "Schutz kann Ruhe bieten – auch dann, wenn die Anwesenheit des Koalas einen Beobachter erfreuen würde. Wenn du derjenige wärst, der nach dem Koala sucht, dann frag dich, was die Suche aus der Sicht des Koalas bedeutet. Vergleiche das Bedürfnis nach Sicherheit mit der Erwartung, dass der Koala sich jederzeit zeigen wird, wenn man ihn bittet."
       ],
       [
-        "Ein Koala, der während schlechten Wetter an einem Ast hängt",
+        "Ein Koala bleibt bei schlechtem Wetter auf seinem Ast",
         "Die vertraute Position des Beins kann Trost bieten, bis das Wetter die Einschränkungen offenbart. Wenn das Tier keine nahegelegene Alternative hat, könnte es eine Frage bezüglich der Notwendigkeit, dass eine einzige Stütze zu viel belastet wird, geben. Suche etwas, das du an einem ruhigen Tag arrangieren kannst."
       ],
       [
@@ -24321,23 +24321,23 @@
     ],
     "details": [
       [
-        "Eine Gabel, die groß genug ist, um darauf zu sitzen",
-        "Die Form des Glieds kann die Anstrengung verringern, die wie individuelle Stärke erscheint. Beobachte, welchen Einfluss die Gestalt des Ruheplatzes hat, bevor du entscheidest, dass das Tier einfach nur gut darin ist, sich festzuhalten.",
-        "Was hatte den größten Anteil daran, dass die Last auf dir lastete?"
+        "Eine Astgabel mit Platz zum Sitzen",
+        "Vielleicht fiel dir zuerst auf, wie kräftig sich der Koala festhält. Schau auch darauf, wie der gebogene Ast seinen Rücken stützt. Was erleichtert dir eine Aufgabe, die du scheinbar ganz allein bewältigst?",
+        "Was trug den größten Teil des Gewichts des Koalas?"
       ],
       [
-        "Eine Pfote testet einen neuen Ast",
+        "Der Koala prüft mit einer Pfote einen neuen Ast",
         "Das Gefühl der neuen Oberfläche kann die Entscheidung vor dem eigentlichen Umzug beeinflussen. Beachte dabei, wie viel Zeit der Koala braucht, um die Situation zu überprüfen – während er weiterhin teilweise unterstützt wird.",
-        "Wie hat es entschieden, welche nächste Abteilung genutzt werden könnte?"
+        "Wie hat der Koala geprüft, ob der andere Ast ihn trägt?"
       ],
       [
         "Die Blätter verstecken den größten Teil des Körpers",
-        "Das Deckelstück kann einem ruhenden Tier Sicherheit geben – gleichzeitig frustriert es die Menschen, die hoffen, dieses Tier zu sehen. Überlege, ob die Privatsphäre die Beziehung einschränkt oder vielmehr die Bedingungen schützt, die es ermöglichen, dass das Tier weiterhin existieren kann.",
+        "Im Schutz der Blätter kann der Koala in Ruhe schlafen, auch wenn du ihn gern sehen würdest. Denk an jemanden, der dir nahesteht. Schafft ein wenig Abstand Distanz zwischen euch oder tut euch der Freiraum gut?",
         "Was würde dazu führen, dass man sich besser gesehen fühlt?"
       ],
       [
-        "Eine Lücke, die tief genug ist, um überquert werden zu können",
-        "Eine einfache Übergangsphase kann wichtiger sein als eine alternative Lösung, die weiter entfernt liegt. Die geringere Distanz zeigt an, ob die Bewegung möglich ist, ohne dass alle verfügbaren Haltpunkte auf einmal aufgegeben werden müssen.",
+        "Ein zweiter Ast in Reichweite, etwas weiter unten",
+        "Der Koala kann den unteren Ast prüfen, während er sich oben noch festhält. Manchmal gibt so ein kleiner Schritt mehr Sicherheit als die Aussicht auf einen besseren Platz in der Ferne.",
         "Gibt es eine Möglichkeit, zurückzukehren?"
       ]
     ],
@@ -24717,7 +24717,7 @@
       ],
       [
         "An einem kalten Abend entdeckst du einen Marienkäfer im Haus",
-        "Das kleine Tier kann dazu beitragen, dass eine ruhige, private Atmosphäre für eine kurze Zeit geteilt wird. Es könnte auch Bedenken geben, wo das Tier sich niederlassen wird. Denke an eine kleine Geste der Fürsorge, die du zeigen kannst – ohne dass jede unerwartete Ankunft zu einer langfristigen Verpflichtung wird, die die Art und Weise, wie du den ganzen Raum nutzt, beeinflusst."
+        "Das kleine Tier kann dazu beitragen, dass eine ruhige, private Atmosphäre für eine kurze Zeit geteilt wird. Es könnte auch Bedenken geben, wo das Tier sich niederlassen wird. Denke an eine kleine Geste der Fürsorge, die du zeigen kannst – ohne dass jede unerwartete Ankunft zu einer langfristigen Verpflichtung wird, die die Art, wie du den ganzen Raum nutzt, beeinflusst."
       ],
       [
         "Viele Marienkäfer sammeln sich dort, wo du arbeiten musst",
@@ -24823,7 +24823,7 @@
     ],
     "details": [
       [
-        "An einer leeren Anlegestelle",
+        "Ein leerer Bootssteg",
         "Ein Dock, das in ruhiges Wasser hineinragt, kann wie eine Einladung zum Sitzen erscheinen. Wenn ein Boot dort angebunden sein sollte, könnte die gleiche Aussicht wie eine verpasste Gelegenheit erscheinen. Denk daran, was du in deinen Händen mitgebracht hast.",
         "Wurdest du angezogen, um zu bleiben – oder um zu gehen?"
       ],
@@ -25531,7 +25531,7 @@
         "Könntest du erkennen, woher der Klang kam?"
       ],
       [
-        "An eine leere Hakenstelle nach einem Beobachtungsvorgang",
+        "Der Platz des Leoparden ist plötzlich leer",
         "Die Abwesenheit kann die Neugier wecken, ohne dir mitzuteilen, ob Gefahr oder Chance in deine Richtung gelaufen sind. Beobachte, was du nach dem Verschwinden der sichtbaren Anzeichen noch tun konntest.",
         "Was hast du ausgewählt, als es noch nicht sichtbar war?"
       ]
@@ -25579,7 +25579,7 @@
     ]
   },
   "letter": {
-    "lead": "Ein Brief im Traum kann an eine ausstehende Antwort erinnern. Worauf hast du beim Öffnen gehofft?",
+    "lead": "Ein Brief im Traum kann an eine Antwort erinnern, auf die du wartest, oder an etwas, das du selbst noch sagen möchtest. Hast du den Umschlag gleich geöffnet oder einen alten Brief noch einmal gelesen?",
     "focus": "Welche Worte blieben dir in Erinnerung, als du den Brief nicht mehr erreichen konntest?",
     "overview": [
       "Eine Nachricht kann Worte enthalten, die es einfacher macht, sie aus der Ferne zu lesen. Unterscheide zunächst das, was du tatsächlich liest, von dem, was du erwartet hast. Du wirst vielleicht eine Entschuldigung in der Handschrift erkennen können, bevor du die erste Zeile liest – oder du wirst sich unwohl fühlen, wenn du eine offiziell aussehende Seite liest, bevor du einen einzigen Buchstaben erkennen kannst.",
@@ -26496,14 +26496,14 @@
       ],
       [
         "Ein Schloss zu brechen, um etwas Dringendes zu erreichen",
-        "Überlege, ob du jemanden herausziehen wolltest, einen Medizinschrank erreichen wolltest oder auf eine Gefahr reagieren wolltest, die du nicht überprüft hast. Eine dringende Notwendigkeit kann eine Barriere als unvernünftig erscheinen lassen. Überlege anschließend, wer diese Barriere reparieren muss und wie du wusstest, dass dies der richtige Moment zum Handeln war."
+        "Frag dich, ob du jemanden herausziehen wolltest, einen Medizinschrank erreichen wolltest oder auf eine Gefahr reagieren wolltest, die du nicht überprüft hast. Eine dringende Notwendigkeit kann eine Barriere als unvernünftig erscheinen lassen. Überlege anschließend, wer diese Barriere reparieren muss und wie du wusstest, dass dies der richtige Moment zum Handeln war."
       ]
     ],
     "details": [
       [
-        "Ein Riegel auf deiner Seite",
+        "Ein Riegel auf deiner Seite der Tür",
         "Du kannst die Tür selbst schließen und wieder öffnen. Das kann dazu führen, dass die Privatsphäre besser mit einem gemeinsamen Leben vereint wird.",
-        "Wann wirst du es wieder öffnen?"
+        "Wann würdest du die Tür wieder öffnen?"
       ],
       [
         "Ein rostiger Schlüssel",
@@ -27715,7 +27715,7 @@
     ],
     "details": [
       [
-        "An unseellem Karton",
+        "Ein angebrochener Milchkarton",
         "Wenn man weiß, wer die Lieferung abgegeben hat, kann es einfacher sein zu entscheiden, ob die Lieferung immer noch für den ursprünglichen Zweck geeignet ist. Überprüfe, welche sichtbaren Informationen dazu beitragen können, dass alle entscheiden können. Wenn man weiß, wann die Lieferung zum ersten Mal geändert wurde, kann das ausreichen, um eine praktische Entscheidung zu treffen.",
         "Brauchte es eine neue Veranstaltungsdaten oder -ort?"
       ],
@@ -27920,7 +27920,7 @@
         "Wer sonst hatte auch noch Aufmerksamkeit?"
       ],
       [
-        "An abgebrochenen Stapel von Früchten",
+        "Eine Lücke im Obststapel",
         "Die Veränderungen können zeigen, wie die Objekte vor dem Eintreffen des Affen sortiert oder geteilt wurden. Überlege, welcher Teil dieser Struktur tatsächlich dazu beitrug, dass die Menschen etwas bekommen konnten.",
         "Wer hat den fehlenden Stein bemerkt?"
       ],
@@ -28037,7 +28037,7 @@
         "Ich stimme zu, wo und wann man eine überwältigende Auswahl vornehmen kann – und wie man wieder zurückkehren kann. Eine sichtbare Option unterstützt das Nachdenken, bevor eine Antwort erforderlich ist."
       ],
       [
-        "Verändere die Art und Weise, wie du deine Wirkung kommunizierst",
+        "Verändere die Art, wie du deine Wirkung kommunizierst",
         "Frag nach einer konkreten Handlung, auf die andere reagierten. Erkläre, was du eigentlich vorhattest, und biete eine Anpassung an – ohne dass du die anderen bitten musst, die Wahrnehmung dieser Handlung zu ignorieren."
       ]
     ],
@@ -29123,7 +29123,7 @@
         "Hast du das Bedürfnis, zurückzukehren, oder wolltest du einfach wissen, dass du es immer noch tun könntest?"
       ],
       [
-        "An unmarkierten Kasten",
+        "Ein unbeschrifteter Umzugskarton",
         "In einer unmarkierten Box kann etwas Wertvolles aufbewahrt werden. Doch der Zweck dieses Gegenstands ist nach dem Umzug unklar geworden. Das Bedürfnis, diese Box zu öffnen, zeigt, dass du Kontinuität wünschst. Das Verschließen der Box hingegen zeigt, dass du Zeit brauchst, um zu entscheiden, wie eine alte Komponente in die neue Situation eingebettet werden soll.",
         "Was hast du erwartet, dass sich die Box enthält?"
       ],
@@ -29543,7 +29543,7 @@
       ],
       [
         "Warum waren meine Nägel in einer Farbe lackiert, die ich nicht mochte?",
-        "Überlege, ob du die Farbe zu dem Zeitpunkt ausgewählt hast oder ob es als selbstverständlich angesehen wurde. Überlege, was du getan hättest, um etwas zu ändern, wenn deine eigene Wahl leicht zu äußern gewesen wäre."
+        "Frag dich, ob du die Farbe zu dem Zeitpunkt ausgewählt hast oder ob es als selbstverständlich angesehen wurde. Überlege, was du getan hättest, um etwas zu ändern, wenn deine eigene Wahl leicht zu äußern gewesen wäre."
       ],
       [
         "Warum habe ich die ganze Zeit damit verbracht, nur einen einzigen Nagel zu bearbeiten?",
@@ -29673,7 +29673,7 @@
       ],
       [
         "Die Kette ist unerwartet schwer",
-        "Das Gewicht kann eine Verbindung darstellen, die du normalerweise gerne hast – doch dieses Gewicht ist in einem normalen Tag schwer zu tragen. Überlege, ob das Pendel oder die Kette am meisten zur Verbindung beitragen. Überlege, welche Teile einer echten Verpflichtung du bewahren möchtest und welche Teile neu gestaltet werden könnten."
+        "Das Gewicht kann eine Verbindung darstellen, die du normalerweise gerne hast – doch dieses Gewicht ist in einem normalen Tag schwer zu tragen. Frag dich, ob das Pendel oder die Kette am meisten zur Verbindung beitragen. Überlege, welche Teile einer echten Verpflichtung du bewahren möchtest und welche Teile neu gestaltet werden könnten."
       ],
       [
         "Den Anhänger zu verlieren, aber die Kette behalten zu bleiben",
@@ -29966,8 +29966,8 @@
         "Wenn man von dir verlangt, mitzuarbeiten, ohne dass du die einzelnen Schritte kennst, kann das dazu führen, dass du dich passiv fühlst. Achte darauf, ob dir Zeit gegeben wurde, Fragen zu stellen. Ein paralleler Zustand im Schlaf könnte darin bestehen, zu entscheiden, welche Details du benötigst, bevor du dem Plan einer Person zustimmst. Welchen Schritt würdest du gerne zuerst erklärt bekommen lassen?"
       ],
       [
-        "Skins anziehen",
-        "Es kann befriedigend sein, praktische Fürsorge zu leisten – solange man nicht ständig auf jede Bedürftigkeit achten muss. Überlege, wer nach deiner Schicht die Verantwortung übernimmt. Eine klare Übergabe der Verantwortung könnte eine echte Verantwortung weniger schwierig machen. Wer sollte eigentlich die Verantwortung übernehmen?"
+        "Die Pflegekleidung anziehen",
+        "Es kann guttun, jemandem zu helfen. Doch wer ohne Pause auf jedes Bedürfnis achten muss, wird irgendwann müde. Wer löste dich am Ende deiner Schicht ab? Was konntest du dieser Person anvertrauen?"
       ],
       [
         "Beobachten einer Schichtwechselsituation",
@@ -30211,7 +30211,7 @@
         "Denke an das letzte Mal, als jemand gefragt wurde, ob es etwas gab, das er tun könnte. Wenn du keine Antwort bekamst, stelle dir vor, dass in der nächsten Stunde bereits eine Aufgabe erledigt wurde. Wen würdest du dann in diese Aufgabe einsetzen? Einen Auftrag, bei dem es um eine bestimmte Sendung geht, ist vielleicht einfacher zu erledigen und zu beantworten als eine allgemeine Bitte um Hilfe."
       ],
       [
-        "An dem tatsächlichen Stopptimer",
+        "Eine feste Zeit für die Pause",
         "Wenn dein Pool weiterhin in Bewegung ist, notiere die Bedingungen, unter denen du eine Pause einlegen kannst. Kannst du erkennen, wann diese Bedingungen erfüllt sind? Ein leerer Posteingang ist vielleicht schwer zu gewährleisten. Wenn du die Antwort, die heute noch beantwortet werden muss, fertigstellst, hast du einen viel klareren Ort, an dem du eine Pause einlegen und eine Tasse Tee trinken kannst."
       ],
       [
@@ -30395,7 +30395,7 @@
         "Die Anpassung kann beeindruckend wirken, wenn sie dazu beiträgt, die Fähigkeit des Tieres zu erhalten, weiterhin präsent zu bleiben. Es kann jedoch auch ablenkend wirken, wenn man eine Bestätigung für das, was man gesehen hat, benötigt. Denke an eine Situation, in der es nützlich ist, die Art und Weise zu ändern, wie man sich präsentiert – und in der man andere Menschen braucht, um zu verstehen, welche Entscheidungen oder Grenzen weiterhin gelten."
       ],
       [
-        "An den Moment, in dem der Oktopus Farbe freisetzt und verschwindet",
+        "Ein Oktopus stößt Tinte aus und verschwindet",
         "Die Unklarheit kann dazu führen, dass es schwierig wird, die Handlung nachzuvollziehen. Erleichterung könnte bedeuten, dass die Entfernung die praktische Notwendigkeit darstellt. Frustration könnte hingegen darin bestehen, dass es keine Möglichkeit mehr gibt, über das Geschehene zu sprechen. Vergleiche einen Moment der Ruhe in einem angespannten Gespräch – dieser Moment wäre besser geeignet, um zurückzukehren."
       ],
       [
@@ -30679,7 +30679,7 @@
         "Die Bewegung kann aus der Ferne sinnvoll erscheinen – doch wenn man einen klaren Blick hat, erkennt man die unterschiedlichen Rollen. Wenn du die Gruppe bewunderst, denke darüber nach, welche Koordinationstricks du aus ihnen lernen kannst, ohne dass du jede einzelne Handlung nachahmen musst. Wenn du dich von der Gruppe mitreißen lässt, identifiziere dir den Punkt, an dem du deinen eigenen Rhythmus anpassen möchtest."
       ],
       [
-        "An Orcas, die neben deinem Boot auftauchen",
+        "Ein Orca taucht neben deinem Boot auf",
         "Eine plötzliche Nähe kann die vage Ungewissheit durch Ehrfurcht oder Druck ersetzen. Überlege, ob es ausreicht, das Boot unter sich zu haben, um sich zu orientieren. Vergleiche einen intensiven Moment, der leichter zu verstehen ist, wenn man eine zuverlässige Unterstützung hat und nicht auf alles gleichzeitig reagieren muss."
       ],
       [
@@ -30691,7 +30691,7 @@
         "Die eingeschränkte Umgebung kann dazu führen, dass die Stärke des Tieres frustrierend wirkt – schließlich kann das Tier seine normalen Fähigkeiten nicht nutzen. Besorgnis kann auftreten, wenn ein fähiger Mensch keinen Platz hat. Versuche, den Weg, die Tagesordnung oder die Autorität anzupassen, bevor du versuchst, die Fähigkeiten zu ändern, die nicht mehr in die eingeschränkte Umgebung passen."
       ],
       [
-        "An Orcas, die verschwinden, während man ihren Spuren folgt",
+        "Du folgst der Spur im Wasser und verlierst den Orca aus den Augen",
         "Der „Spur“ kann dich kurzzeitig dazu bringen, weiterzugehen – nachdem du den Körper nicht mehr sehen kannst. Wenn du unsicher bist, ob du weitermachen sollst, entscheide dir erst, was die Spur eigentlich sagt. Denke an eine unzuverlässige Anweisung, die du befolgen könntest, um zu einem sicheren Punkt zu gelangen – bevor du eine klarere Information für die nächste Phase verlangst."
       ]
     ],
@@ -30805,7 +30805,7 @@
         "Gibt es einen Ort, an dem du es länger versuchen wolltest?"
       ],
       [
-        "An leeren Blumenstäben",
+        "Ein Blütenstiel ohne Blüten",
         "Die sichtbare Teile, die du dir gewünscht hast, befinden sich möglicherweise in einer anderen Phase.",
         "Hast du dennoch das Pflanzenwesen gewollt?"
       ],
@@ -31000,7 +31000,7 @@
         "Könntest du es bitte weiter unten platzieren?"
       ],
       [
-        "An unsounden Timer",
+        "Eine Küchenuhr, die nicht klingelt",
         "Der Zeitmesser kann weiterlaufen, ohne dass man merkt, dass die Zeit bereits vorbei ist. Ein auffindbares Signal ist viel nützlicher als die bloße Angabe der Zeit. Das fehlende Signal ist wichtig, denn niemand sonst weiß genau, wann man die Verantwortung für den nächsten Schritt übernimmt.",
         "Wer hat den Timer beobachtet?"
       ],
@@ -31183,7 +31183,7 @@
     ],
     "details": [
       [
-        "Eine vertraute Bluse",
+        "Ein vertrautes Hemd",
         "Ein gewöhnliches Objekt kann die Kontinuität in einen neuen Ort übernehmen.",
         "Welcher Tag war besonders wichtig für dich?"
       ],
@@ -31283,7 +31283,7 @@
     ],
     "details": [
       [
-        "An alten Farben, die durchscheinen",
+        "Eine frühere Farbschicht schimmert durch",
         "Die vorherige Schicht kann die Auswirkungen auf das Aussehen der neuen Schicht haben.",
         "Hast du gewollt, dass es bedeckt bleibt oder dass es erhalten bleibt?"
       ],
@@ -31401,7 +31401,7 @@
     ],
     "context": [
       [
-        "Kritik zu unterdrücken",
+        "Die Arbeit hinter den Kulissen würdigen",
         "Nenne eine Person, die dazu beigetragen hat, dass ein bemerkenswertes Ereignis stattfinden konnte. Erzähle ihr genau, was dazu beigetragen hat. Erzähle auch jemandem, der an dem Ereignis beteiligt war, sowie jemandem, der entschieden hat, wie das Ereignis dargestellt werden soll."
       ],
       [
@@ -31960,7 +31960,7 @@
     ],
     "details": [
       [
-        "An eine exakte Phrase in einer unbekannten Stimme",
+        "Eine fremde Stimme wiederholt den Satz wortgetreu",
         "Die Formulierung kann gleich bleiben, während die emotionale Botschaft beim Sprecher variiert. Überprüfe, was zum Ton, zur Beziehung oder zum Publikum zu dem Zeitpunkt gehört hat.",
         "Was änderte sich, als es wiederholt wurde?"
       ],
@@ -32348,7 +32348,7 @@
       [
         "Eine ungewöhnlich feine Schreibfeder",
         "Eine präzise Schreibweise ermöglicht es dir, eine Aussage sorgfältig zu formulieren, ohne den gesamten Argument zu erweitern.",
-        "Was musste genau genau stimmen?"
+        "Was musste genau stimmen?"
       ],
       [
         "Jemandes geliehter Stift",
@@ -32725,7 +32725,7 @@
       ],
       [
         "Wähle einen ruhigen Ort, der weit weg von einer lauten Gruppe ist",
-        "Das Tragen des Teppichs an einen anderen Ort kann zeigen, dass man die Bedingungen kennt, die für eine entspannte Atmosphäre sorgen. Die Gruppe bleibt in der Nähe, während man eine kleinere Grenze setzt. Überlege, wo man in der Lage ist, an einem Event teilzunehmen – ohne dass man zwischen vollständiger Beteiligung und dem Verlassen der Gruppe wählen muss. Überlege auch, ob jemand bei dir mitmachen kann, ohne störend zu wirken oder seinen eigenen Platz zu verlieren. Das könnte die Art von Gesellschaft sein, die du im Alltag wünschst."
+        "Das Tragen des Teppichs an einen anderen Ort kann zeigen, dass man die Bedingungen kennt, die für eine entspannte Atmosphäre sorgen. Die Gruppe bleibt in der Nähe, während man eine kleinere Grenze setzt. Überlege, wo man in der Lage ist, an einem Event teilzunehmen – ohne dass man zwischen vollständiger Beteiligung und dem Verlassen der Gruppe wählen muss. Frag dich auch, ob jemand bei dir mitmachen kann, ohne störend zu wirken oder seinen eigenen Platz zu verlieren. Das könnte die Art von Gesellschaft sein, die du im Alltag wünschst."
       ],
       [
         "Nachdem alle ihre Sachen gepackt haben, zu bleiben",
@@ -33043,7 +33043,7 @@
         "Welche Höhe fühlte sich richtig an?"
       ],
       [
-        "An Indentierung",
+        "Eine Mulde im Kissen",
         "Ein Mark kann die Abwesenheit einer Person für kurze Zeit sichtbar machen. Achte darauf, ob dies dazu führt, dass der Raum beinahe vertraut oder leer wirkt. Diese Details können dir dabei helfen, an gewöhnliche Situationen zu denken, ohne dass du dir etwas ausdenken musst, was die Person gewünscht hat, als sie ging.",
         "Wer hatte dort gesessen oder gelegen?"
       ]
@@ -33090,7 +33090,7 @@
     ]
   },
   "pine-tree": {
-    "lead": "Eine Kiefer im Traum kann durch ihren Duft eine Landschaft in Erinnerung rufen. Wo stand der Baum?",
+    "lead": "Eine Kiefer bleibt auch im Winter grün. Vielleicht hast du im Traum an ihrer vertrauten Form einen Ort wiedererkannt, obwohl sich ringsum vieles verändert hatte. Wohin hat dich der Duft der Nadeln zurückversetzt?",
     "focus": "Was bewahrt einen Ort dazu, dass er vertraut erscheint – oder was zeigt, was sich verändert hat?",
     "overview": [
       "Ein Kiefer verleiht dem, was noch erkennbar bleibt, eine besondere Bedeutung – während andere Dinge sich verändern. Im Schnee kann ein immergrener Baum dir dabei helfen, dich zurechtzufinden, wenn der Boden alle anderen Markierungen verdeckt. In einer sich ständig verändernden Routine kann das ähnlich sein wie das Erkennen einer Person, eines Ortes oder einer Praxis, auf die man sich immer noch verlassen kann, um den richtigen Weg zu finden.",
@@ -33611,7 +33611,7 @@
         "Ein kürzerer Tier kann durch einen Ort gelangen, durch den die anderen hindurch müssten. Es kann angenehm sein, eine andere Route zu finden – besonders, wenn man erwartet, dass man zu langsam vorankommt. Überlege eine Aufgabe, bei der das strikte Befolgen des Standardverfahrens die nächste Stufe unangemessen schwierig macht."
       ],
       [
-        "An den alten Ponys, die du als Kind geritten hast",
+        "Ein altes Pony, auf dem du als Kind geritten bist",
         "Die Szene könnte eine besondere Erfahrung des Vertrauens in die eigenen Fähigkeiten wiederherstellen. Wenn du dich daran erinnerst, dass ein Erwachsener in der Nähe war, könnte die Gesellschaft genauso wichtig sein wie die Kompetenz. Identifiziere eine Fähigkeit, die du gerne gelernt hast – unter dieser Art von Aufsicht – sowie einen aktuellen Versuch, der ebenfalls dieses Gleichgewicht benötigt."
       ],
       [
@@ -33688,7 +33688,7 @@
     ]
   },
   "porch": {
-    "lead": "Eine Veranda im Traum liegt zwischen privatem Raum und öffentlichem Leben. Wen hast du von dort begrüßt?",
+    "lead": "Eine Veranda im Traum kann ein Ort des Ankommens oder des Abschieds sein. Standest du vor verschlossener Tür oder bist du freiwillig noch einen Moment draußen geblieben, um dich mit jemandem zu unterhalten?",
     "focus": "Hattest du bereits eingetroffen, oder wartest du immer noch darauf, eingelassen zu werden?",
     "overview": [
       "Eine Veranda kann dazu anregen, über den Schritt zwischen einem Besuch und einer Willkommensgeste nachzudenken. Eine Veranda bietet Platz, um gemeinsam zu sitzen, bevor man entscheidet, ob man ins Haus geht oder nicht. Denke daran, was passieren könnte, wenn man den Durchgang nicht überschreitet. Eine kurze Unterhaltung am Geländer kann wie die gesamte Gesellschaft sein, die man an diesem Tag braucht.",
@@ -34048,7 +34048,7 @@
         "Welche gewöhnlichen Pflichten benötigen bereits eine andere Anordnung?"
       ],
       [
-        "An unerwünschten Ankündigungen",
+        "Jemand verkündet die Nachricht ungefragt",
         "Eine Ankündigung von jemand anderem kann dazu führen, dass diejenigen reagieren, die zuerst reagieren, bevor du die Gelegenheit hast, zu erklären, was die Nachricht bedeutet. Wenn die Zeit lieber eine Belastung für dich darstellt als der Inhalt der Nachricht, deutet das darauf hin, dass du die Kontrolle über die Art und Weise haben möchtest, wie deine Situation anderen bekannt wird.",
         "Wen wolltest du dazu bringen, dir diese Chance zu geben?"
       ]
@@ -34124,7 +34124,7 @@
       ],
       [
         "Du kehrst zurück, obwohl du gehen durftest",
-        "Die Rückkehr kann auf Besorgnis bezüglich einer Person im Inneren des Hauses, unvollendete Arbeiten oder die Schwierigkeiten bei der Überwindung einer vertrauten Rolle hindeuten. Überlege, ob du wieder frei sein wirst, um zu gehen. Überlege, wie du eine begrenzte Beteiligung anbieten kannst, ohne dabei unbeabsichtigt Verpflichtungen wiederherzustellen, die du beenden wolltest."
+        "Die Rückkehr kann auf Besorgnis bezüglich einer Person im Inneren des Hauses, unvollendete Arbeiten oder die Schwierigkeiten bei der Überwindung einer vertrauten Rolle hindeuten. Frag dich, ob du wieder frei sein wirst, um zu gehen. Überlege, wie du eine begrenzte Beteiligung anbieten kannst, ohne dabei unbeabsichtigt Verpflichtungen wiederherzustellen, die du beenden wolltest."
       ]
     ],
     "details": [
@@ -35324,7 +35324,7 @@
         "Wer hat diese Veränderung bemerkt?"
       ],
       [
-        "An unmarkierten Behältern",
+        "Ein Behälter ohne Beschriftung",
         "Der Behälter kann zwar verwendet werden, aber er lässt dich weiterhin darüber nachdenken, was sich darin befindet. Eine gute Beschriftung verhindert, dass die Wahl auf die Erinnerung an den Inhalt des Behälters angewiesen ist. Ein klarer Name und ein Datum ermöglichen es einer anderen Person, zu entscheiden, ob sie den Behälter verwenden oder ersetzen soll.",
         "Wer könnte das erkennen?"
       ]
@@ -35611,7 +35611,7 @@
         "Welcher Teil des Spitznamens fühlte sich noch so an wie früher?"
       ],
       [
-        "An leerer Stuhl",
+        "Ein leerer Stuhl beim Wiedersehen",
         "Der leere Stuhl kann die Aufmerksamkeit auf die einzige Verbindung lenken, die du erwartet hast. Wenn der Rest des Raumes freundlich ist und du weiterhin auf die Tür schaust, kann diese Szene dir dabei helfen, zu erkennen, was du von der abwesenden Person besonders wolltest.",
         "Welche Unterhaltung hast du dir vorgestellt, die du mit ihnen führen würdest?"
       ],
@@ -36088,7 +36088,7 @@
       ],
       [
         "Die Straße ist weggespült worden",
-        "Die Pause macht es unmöglich, mit deiner üblichen Methode voranzukommen. Überlege, ob du die verlorene Route betrachtest oder ob du eher Informationen über eine andere Route benötigst. Überlege, welcher Teil eines Projekts geändert werden muss und was du auf einen anderen Plan übertragen kannst."
+        "Die Pause macht es unmöglich, mit deiner üblichen Methode voranzukommen. Frag dich, ob du die verlorene Route betrachtest oder ob du eher Informationen über eine andere Route benötigst. Überlege, welcher Teil eines Projekts geändert werden muss und was du auf einen anderen Plan übertragen kannst."
       ],
       [
         "Du biegst auf eine unbefestigte Straße ab",
@@ -36114,9 +36114,9 @@
         "Wie weit voraus kannst du eigentlich sehen?"
       ],
       [
-        "Eine sanfte Schulter",
-        "Eine Nische neben der Straße kann dazu beitragen, dass man wieder zu Atem kommen kann. Ein glattes Rand kann es jedoch erschweren, einfach zur Seite zu treten – selbst wenn der Verkehr weiterhin stattfindet.",
-        "Könntest du bitte an einem beliebigen Ort anhalten?"
+        "Ein unbefestigter Seitenstreifen",
+        "Am Straßenrand könntest du kurz verschnaufen. Gibt der Boden dort nach und fahren ständig Autos vorbei, fällt es dir vielleicht schwer, überhaupt auszuweichen.",
+        "Konntest du anhalten, ohne jemandem im Weg zu sein?"
       ],
       [
         "Eine abgenutzte Marke",
@@ -36862,7 +36862,7 @@
       ],
       [
         "Hart laufen, während die Umgebung unverändert bleibt",
-        "Das wiederholte Betreten des gleichen Ortes verleiht der Frustration eine sichtbare Form – denn die Umgebung zeigt keine Anzeichen für die Anstrengungen, die du unternimmst. Du überprüfst immer wieder denselben Ort oder dasselbe Wahrzeichen und merkst, dass deine Beine mehr leisten, als die Umgebung zeigt. Frustration kann dazu führen, dass du noch mehr anstrengst – oder sogar dazu, aufzugeben. Denke an einen konkreten Fall, in dem die Art und Weise, wie du Fortschritte misst, geändert werden muss."
+        "Das wiederholte Betreten des gleichen Ortes verleiht der Frustration eine sichtbare Form – denn die Umgebung zeigt keine Anzeichen für die Anstrengungen, die du unternimmst. Du überprüfst immer wieder denselben Ort oder dasselbe Wahrzeichen und merkst, dass deine Beine mehr leisten, als die Umgebung zeigt. Frustration kann dazu führen, dass du noch mehr anstrengst – oder sogar dazu, aufzugeben. Denke an einen konkreten Fall, in dem die Art, wie du Fortschritte misst, geändert werden muss."
       ],
       [
         "Lauf, um den letzten Bus zu erwischen",
@@ -36994,9 +36994,9 @@
         "Was hatte der Fisch entdeckt, das es wieder neu entdecken musste?"
       ],
       [
-        "Ein ruhiger Bereich in der Nähe der schwierigsten Stelle",
-        "Die Erholung kann nahe am Ziel bleiben, ohne dass ständiger Druck besteht. Achte darauf, ob jemand den Beutel nutzen kann, ohne dabei die Route zu verlieren, die er noch weiterhin verfolgen möchte.",
-        "Wer hätte gedacht, dass es dort ist?"
+        "Eine ruhige Stelle neben der Stromschnelle",
+        "Im ruhigeren Wasser kann der Lachs Kraft schöpfen, ohne die Richtung zu verlieren. Wo könntest du selbst eine Pause einlegen und dein Ziel im Blick behalten?",
+        "Wer kannte diese ruhige Stelle im Fluss?"
       ]
     ],
     "context": [
@@ -37087,8 +37087,8 @@
       ],
       [
         "Der Deckel des Salzstreuers klemmt",
-        "Eine Versorgung kann weiterhin verfügbar bleiben, solange die Kontrolle zur Freisetzung dieser Versorgung nicht funktioniert. Überprüfe, ob es möglich ist, die Versorgung auf andere Weise zu nutzen, damit man eine begrenzte Menge an Versorgung behalten kann. Eine blockierte Kontrolle kann dazu führen, dass deine Portion verändert wird – auch wenn die Versorgung weiterhin verfügbar ist.",
-        "Könntest du es bitte langsam lockern?"
+        "Im Streuer ist noch Salz, aber kein Korn kommt heraus. Wenn du den Deckel ganz abnimmst, bekommst du dann nur die Prise heraus, die du brauchst? Vielleicht geht es darum, das richtige Maß zu finden.",
+        "Konntest du den Deckel nach und nach lockern?"
       ],
       [
         "Das Salz, das auf der Kante zurückgeblieben ist",
@@ -37354,7 +37354,7 @@
       ],
       [
         "Freude an einer Klasse zu haben, die du bisher nie besucht hast",
-        "Die Neugierde kann deutlich werden, wenn es Raum zum Erkunden gibt – ohne dass man verteidigen muss, was man nicht weiß. Überlege, ob die Lehrer, die Ausrüstung oder andere Schüler es einfacher machen, etwas auszuprobieren. Überlege auch, ob es sinnvoll ist, sich einer einfachen Aktivität anzuschließen – ohne davon auszugehen, dass die frühe Leistung deine Fähigkeiten verbessert."
+        "Die Neugierde kann deutlich werden, wenn es Raum zum Erkunden gibt – ohne dass man verteidigen muss, was man nicht weiß. Frag dich, ob die Lehrer, die Ausrüstung oder andere Schüler es einfacher machen, etwas auszuprobieren. Frag dich auch, ob es sinnvoll ist, sich einer einfachen Aktivität anzuschließen – ohne davon auszugehen, dass die frühe Leistung deine Fähigkeiten verbessert."
       ],
       [
         "Die Korridore entlanglaufen, nachdem die letzte Glocke geläutet wurde",
@@ -37674,7 +37674,7 @@
         "Wer hat deine Stimmung erkannt?"
       ],
       [
-        "An Echo",
+        "Das Echo deines Schreis",
         "Wenn du dich wieder selbst hören kannst, wird die Formulierung vielleicht klarer werden – oder du merkst, dass du immer noch einen Zuhörer brauchst.",
         "Wie würde eine echte Antwort klingen?"
       ]
@@ -37781,7 +37781,7 @@
         "Identifiziere den Ort oder die Zeit, bei denen die Anstrengungen für die aktuelle Arbeit bereits reduziert werden können. Erledige dort eine konzentrierte Aufgabe und prüfe, ob die Verbesserungen wiederholbar sind."
       ],
       [
-        "Möglichst lesbar zu gestalten",
+        "Klären, wer wann Zugang hat",
         "Bezeichne oder beschreibe, was andere möglicherweise als wertvoll erachten – und was jemand braucht, wenn er in Ruhe gelassen wird. Mach die Unterschiede sichtbar, wo die Menschen zunächst auf die Ressource zugehen und wo sie noch Zeit haben, nachzufragen."
       ],
       [
@@ -37866,8 +37866,8 @@
         "Welcher Teil der Pflege war anfangs schwer zu erkennen?"
       ],
       [
-        "Seegras spendet einem kleinen Körper Schatten",
-        "Die Abdeckung kann eine mögliche Beruhigung ermöglichen, wenn ein größerer Kontakt unangenehm erscheint. Achte darauf, was das Tier tut, wenn das Licht und der Strom um diesen Ort weniger direkt sind.",
+        "Ein Seepferdchen im Schatten des Seegrases",
+        "Im Schutz des Seegrases fällt weniger Licht auf das Seepferdchen und die Strömung lässt nach. Traute es sich jetzt, die Position zu wechseln, ohne den Halt zu verlieren?",
         "Könntest du erkennen, welcher Teil zuerst bewegt wurde?"
       ]
     ],
@@ -38234,7 +38234,7 @@
       ],
       [
         "Die Setzlinge sammeln sich zusammen – du musst sie aussortieren",
-        "Eine überfüllte Entwicklung kann die nächste Entscheidung nach dem Erfolg darstellen – wenn mehrere vielversprechende Optionen mehr Zeit oder Platz benötigen, als du ihnen geben kannst. Die Wahl zwischen gesunden Anfängen kann schwieriger sein als die Frage, wie man diese Pflanzen überhaupt anpflanzen kann. Überlege, ob du die zusätzlichen Pflanzen in einen anderen Behälter verschieben kannst. Überlege auch, welche aktuellen Ideen jetzt Platz benötigen und welche du an einem anderen Ort bewahren kannst, ohne sie alle gleichzeitig pflegen zu müssen."
+        "Eine überfüllte Entwicklung kann die nächste Entscheidung nach dem Erfolg darstellen – wenn mehrere vielversprechende Optionen mehr Zeit oder Platz benötigen, als du ihnen geben kannst. Die Wahl zwischen gesunden Anfängen kann schwieriger sein als die Frage, wie man diese Pflanzen überhaupt anpflanzen kann. Frag dich, ob du die zusätzlichen Pflanzen in einen anderen Behälter verschieben kannst. Frag dich auch, welche aktuellen Ideen jetzt Platz benötigen und welche du an einem anderen Ort bewahren kannst, ohne sie alle gleichzeitig pflegen zu müssen."
       ]
     ],
     "details": [
@@ -38626,7 +38626,7 @@
     ],
     "details": [
       [
-        "An einem blockierten Horizont",
+        "Der Blick zum Horizont ist versperrt",
         "Das Verlieren des Blickfeldes kann es schwierig machen, Bewegungen zu erkennen – obwohl die Motoren weiterhin funktionieren. Suche nach einem weiteren zuverlässigen Anzeichen für Fortschritt, bevor du das gesamte Vorankommen als „ausgefallen“ interpretierst.",
         "Wie hat das Team den Weg verfolgt?"
       ],
@@ -38641,8 +38641,8 @@
         "Was haben sie über den Hafen verstanden?"
       ],
       [
-        "Ein Schlafplatz hinter dem Schiff",
-        "Wenn man den Pfad sieht, wird der Fortschritt längst nach dem Verschwinden der Küste sichtbar. Die Form des Pfades kann dir verraten, was sich verändert hat – auch dann, wenn das Ziel noch nicht zu sehen ist.",
+        "Das Kielwasser hinter dem Schiff",
+        "Auch wenn die Küste längst verschwunden ist, zeigt dir das Kielwasser, wie weit du gekommen bist. An seinen Bögen erkennst du Kurswechsel, noch bevor das Ziel in Sicht kommt.",
         "Hast du mit Erleichterung oder Bedauern zurückgeblickt?"
       ]
     ],
@@ -38999,7 +38999,7 @@
       ],
       [
         "Ein Tablett mit Garnelen zu teilen",
-        "Kleine Stücke können die Verteilung erleichtern – oder sie können schwer zu erkennen sein, sobald der Teller leer ist. Zufriedenheit kann aus einem vertrauten, gemeinsamen Ritual entstehen. Unbehagen kann darauf hindeuten, dass man annahm, es gäbe genug. Vergleiche eine echte Versammlung – bei der eine kurze Vereinbarung über den Zugang dazu dazu beiträgt, diejenigen zu schützen, die später eintreten."
+        "Kleine Portionen lassen sich gut verteilen. Ist der Teller erst einmal leer, fällt aber kaum noch auf, wer nichts bekommen hat. War es schön, wie gewohnt miteinander zu teilen, oder hat dich gestört, dass alle dachten, es würde schon reichen? Vielleicht könnt ihr beim nächsten Treffen etwas für die zurücklegen, die später kommen."
       ],
       [
         "Im Wasser entdeckst du eine fast durchsichtige Garnele",
@@ -39093,7 +39093,7 @@
       ],
       [
         "Allein in einer leeren Treppe singen",
-        "Du kannst deine Stimme hören, wie sie ein Zuhörer hören würde. Dadurch wirkt das private Experiment größer oder auffälliger, als du erwartet hast. Deine Stimme kommt von einem anderen Stockwerk und klingt größer, als du erwartet hast. Du kannst gerne selbst hören, oder du kannst aufhören – schließlich machst du dir Sorgen, dass jemand dich hören könnte. Überlege dir eine Idee, die du gerne laut aussprichst, wenn du allein bist. Überlege auch, ob du diese Idee mit einem bereitwilligen Zuhörer ausprobieren möchtest."
+        "Du kannst deine Stimme hören, wie sie ein Zuhörer hören würde. Dadurch wirkt das private Experiment größer oder auffälliger, als du erwartet hast. Deine Stimme kommt von einem anderen Stockwerk und klingt größer, als du erwartet hast. Du kannst gerne selbst hören, oder du kannst aufhören – schließlich machst du dir Sorgen, dass jemand dich hören könnte. Überlege dir eine Idee, die du gerne laut aussprichst, wenn du allein bist. Frag dich auch, ob du diese Idee mit einem bereitwilligen Zuhörer ausprobieren möchtest."
       ],
       [
         "Singen von Wörtern in einer Sprache, die du kaum kennst",
@@ -39120,7 +39120,7 @@
         "Wer hat dir Zeit gegeben?"
       ],
       [
-        "An Echo",
+        "Der Widerhall deines Gesangs",
         "Das Wiederholen des Geräusches gibt dir die Möglichkeit, das zu hören, was du gesagt hast – aus der Ferne.",
         "Hat es dir gefallen, es noch einmal zu hören?"
       ],
@@ -39501,7 +39501,7 @@
       ],
       [
         "Eine Verkleidung, die bei Bewegung sichtbar wird",
-        "Einige Details werden erst dann sichtbar, wenn man frei bewegen kann. Überlege, ob es bequem war, einen kleinen Teil deiner privaten Vorlieben an dieser Entfernung zu zeigen. Überlege auch, welche Details nur aus bestimmten Positionen sichtbar sind.",
+        "Einige Details werden erst dann sichtbar, wenn man frei bewegen kann. Frag dich, ob es bequem war, einen kleinen Teil deiner privaten Vorlieben an dieser Entfernung zu zeigen. Frag dich auch, welche Details nur aus bestimmten Positionen sichtbar sind.",
         "Wer hat das eigentlich gesehen?"
       ],
       [
@@ -39908,7 +39908,7 @@
         "Könntest du sagen, in welche Richtung es schwamm?"
       ],
       [
-        "An leeres Gelände",
+        "Ein leeres Terrarium",
         "Ein offenes Fenster kann dazu führen, dass du nach einem geliebten Haustier suchst oder in jeder dunklen Ecke nach Gefahren Ausschau hältst. Diese Reaktionen deuten auf verschiedene Bedenken bezüglich einer Verantwortung hin, die du für übernommen hieltst.",
         "Hast du Angst um die Schlange oder um dich selbst?"
       ]
@@ -40071,7 +40071,7 @@
     "scenes": [
       [
         "Socken anziehen, die nicht zusammenpassen, bevor man jemanden besucht",
-        "Die Unvereinbarkeit kann lustig sein, wenn niemand eine gleichmäßige Erscheinung erwartet. Es kann dich jedoch beunruhigen, wenn du denkst, dass dies auf Unachtsamkeit hindeutet. Überlege, ob beide Socken genau das tun, was du brauchst. Überlege auch, ob eine sichtbare Unterschiede in einer wachen Situation tatsächlich relevant sind."
+        "Die Unvereinbarkeit kann lustig sein, wenn niemand eine gleichmäßige Erscheinung erwartet. Es kann dich jedoch beunruhigen, wenn du denkst, dass dies auf Unachtsamkeit hindeutet. Frag dich, ob beide Socken genau das tun, was du brauchst. Frag dich auch, ob eine sichtbare Unterschiede in einer wachen Situation tatsächlich relevant sind."
       ],
       [
         "Suche nach Lücken, an denen deine Schuhe sich reiben",
@@ -40417,7 +40417,7 @@
         "Probiere erst einmal aus, wie es sich anfühlt, bevor du bereit bist, etwas anderes hinzuzufügen. Verwende einen ähnlichen Kontrollpunkt, wenn du einen gemeinsamen Plan überarbeitest. Vergleiche den Geschmack vor und nach dem Hinzufügen des neuen Inhalts."
       ]
     ],
-    "life": "Überlege, ob du die Zubereitung selbst übernommen hast und ob du das Gericht abkühlen lassen konntest. Überlege, welche Art von gemeinschaftlicher Pflege du jetzt leichter bewältigen kannst.",
+    "life": "Frag dich, ob du die Zubereitung selbst übernommen hast und ob du das Gericht abkühlen lassen konntest. Überlege, welche Art von gemeinschaftlicher Pflege du jetzt leichter bewältigen kannst.",
     "faq": [
       [
         "Warum schmeckte die Suppe genau wie die Rezeptur einer Verwandten?",
@@ -40927,7 +40927,7 @@
         "Könnte es wieder zu dem Punkt zurückkehren, an dem es angefangen hat?"
       ],
       [
-        "An einem leeren Platz zwischen mehreren Geschäften",
+        "Ein leeres Versteck zwischen mehreren Vorratslagern",
         "Eine fehlende Reserve kann zu einem Problem werden, wenn man annimmt, dass jede Umgebung erhalten bleiben muss. Überprüfe, ob die restlichen Mittel es ermöglichen, die Bedürfnisse zu erfüllen, ohne die ursprüngliche Anordnung wiederherzustellen.",
         "Wie viel brauchte es eigentlich?"
       ],
@@ -41224,7 +41224,7 @@
     ],
     "details": [
       [
-        "Gute Bewegungen unter den Armen",
+        "Feine Bewegungen unter den Armen des Seesterns",
         "Kleine Veränderungen können erst sichtbar werden, wenn die Gesamtposition stabil ist. Beachte, wie viel Geduld es erfordert, solche Veränderungen beobachten zu können, ohne dass ein deutlicherer Signal gegeben wird.",
         "Was hat sich zuerst verändert?"
       ],
@@ -41820,7 +41820,7 @@
       ],
       [
         "Ein Stofffleck auf einem einfachen Taschentuch",
-        "An gewöhnlichen Freuden bleiben nach dem Ende der Handlung sichtbare Spuren zurück. Überlege, ob du diese Spuren beseitigen möchtest oder lieber eine Erinnerung an diesen Moment bewahren möchtest.",
+        "Auch ein kleiner Genuss kann Spuren hinterlassen. Wolltest du den Fleck gleich entfernen oder den Augenblick noch ein wenig festhalten?",
         "Was machte diese Markierung so wichtig?"
       ]
     ],
@@ -42102,7 +42102,7 @@
       ],
       [
         "Du siehst, wie sich Zucker auflöst, schmeckst aber keinen Unterschied",
-        "Die Anpassungen mögen zu klein sein im Vergleich zu dem, was geändert werden soll. Oder das, was du beeinflussen möchtest, liegt vielleicht an anderer Stelle. Überlege, was eine direkte Überprüfung tatsächlich verrät. Überlege auch, wie man prüfen kann, ob eine echte Veränderung nützlich ist, bevor man weitere Anpassungen vornehmen lässt."
+        "Die Anpassungen mögen zu klein sein im Vergleich zu dem, was geändert werden soll. Oder das, was du beeinflussen möchtest, liegt vielleicht an anderer Stelle. Überlege, was eine direkte Überprüfung tatsächlich verrät. Frag dich auch, wie man prüfen kann, ob eine echte Veränderung nützlich ist, bevor man weitere Anpassungen vornehmen lässt."
       ],
       [
         "Entscheiden, etwas zu trinken, ohne es zu süßen",
@@ -42320,7 +42320,7 @@
         "Was hättest du denn herausgenommen?"
       ],
       [
-        "An leeres Seitenfächer",
+        "Eine leere Seitentasche",
         "Es kann beabsichtigt sein, Platz zu lassen, wenn man etwas mit nach Hause nehmen möchte. Wenn es sich um die Tasche handelt, in der man immer eine Karte aufbewahrt, dann ändert der leere Raum die Art und Weise, wie man sich vorbereitet fühlt.",
         "Was hast du dort eigentlich erwartet zu finden?"
       ]
@@ -43207,7 +43207,7 @@
       ],
       [
         "Eine Farbe, die unter Wasser sichtbar ist",
-        "Was unter der Oberfläche steht, könnte praktischer sein, wenn es bemerkt wird – als das, was an der Eingangstür sichtbar ist. Überlege, wann die Sichtbarkeit tatsächlich nützlich ist. Überlege auch, wo eine sichtbare Farbe die Menschen, die nach dir suchen, beruhigen könnte.",
+        "Was unter der Oberfläche steht, könnte praktischer sein, wenn es bemerkt wird – als das, was an der Eingangstür sichtbar ist. Überlege, wann die Sichtbarkeit tatsächlich nützlich ist. Frag dich auch, wo eine sichtbare Farbe die Menschen, die nach dir suchen, beruhigen könnte.",
         "Wer musste überhaupt wissen, wo du dich befandest?"
       ],
       [
@@ -43803,7 +43803,7 @@
         "Schreibe einen Beispiel für unvollendetes Arbeiten auf und stelle eine Frage dazu, auf die jemand eine klare Antwort geben kann. Dies kann der Bewertung einen praktischen Zweck verleihen."
       ],
       [
-        "In zeitlichen Abständen üben",
+        "In kurzen Etappen üben",
         "Wenn du plötzlich gerufen wirst, wähle einen Ort mit niedriger Belastung aus, um eine unbekannte Aufgabe zu üben. Achte darauf, welche Teile klar sind, sobald du Zeit zum Nachdenken hast."
       ],
       [
@@ -44567,7 +44567,7 @@
     ],
     "details": [
       [
-        "An dem alten Bahnhofschild kann man fast alles lesen",
+        "Ein altes Bahnhofsschild, das du fast entziffern kannst",
         "Eine vertraute Spur kann dir helfen, ohne dass du alles über die Zeit oder den Ort erfahren musst. Achte darauf, was du nutzen kannst, um den Ort zu identifizieren, bevor du eine Datum oder einen Ort als sicher betrachtest.",
         "Was hat dich dazu bewogen, die Periode zu erkennen?"
       ],
@@ -44969,7 +44969,7 @@
       ],
       [
         "Eine kleine Aussichtsplattform",
-        "Genug Platz für einen Beobachter mag nicht ausreichen, um eine Unterhaltung oder eine Gruppe unterzubringen. Überlege, wer die Grenzen festlegt. Überlege auch, ob man den Blickweisen in Abständen zur Verfügung stellen kann, ohne dass alle gleichzeitig diesen Platz einnehmen müssen.",
+        "Genug Platz für einen Beobachter mag nicht ausreichen, um eine Unterhaltung oder eine Gruppe unterzubringen. Überlege, wer die Grenzen festlegt. Frag dich auch, ob man den Blickweisen in Abständen zur Verfügung stellen kann, ohne dass alle gleichzeitig diesen Platz einnehmen müssen.",
         "Wen könntest du mitbringen?"
       ]
     ],
@@ -45152,7 +45152,7 @@
         "Hast du dir gewünscht, dass du den Heimflug gebucht hättest?"
       ],
       [
-        "Leere Kutsche",
+        "Ein leerer Zugwaggon",
         "Eine eigene Kutsche kann nach einem anstrengenden Tag wirklich wunderbar sein. Doch wenn man in der Nähe der Verbindungstür sitzt, zeigt das, wie einfach es ist, sich zu entspannen, wenn man weiß, dass jemand in der Nähe ist.",
         "Wo hast du dich entschieden, Platz zu nehmen?"
       ],
@@ -45562,8 +45562,8 @@
         "Was hat dazu geführt, dass man vorher normal handelte – ohne dass es etwas Dramatisches zu sehen gab?"
       ],
       [
-        "An der Fensterfront im Obergeschoss",
-        "An der Fenster im Obergeschoss kann die Entfernung sichtbar werden. Man kann das Wasser beobachten, während man sich wohl fühlt – bis das Wasser in Reichweite kommt. Das könnte der Moment sein, in dem ein Problem, das man von der Seite beobachtet hat, direkt auf deinen eigenen Zeitplan oder deine Verpflichtungen einwirkt.",
+        "Ein Fenster im Obergeschoss",
+        "Vom Fenster im oberen Stockwerk aus konntest du das Wasser zunächst aus sicherer Entfernung beobachten. Dann kam es so nah, dass du es fast berühren konntest. Vielleicht kennst du das Gefühl, wenn etwas, das du bisher nur am Rande verfolgt hast, auf einmal deinen Tagesablauf oder deine Aufgaben verändert.",
         "Was glaubte die Höhe, dass es nicht zu dir gelangen kann?"
       ],
       [
@@ -45732,7 +45732,7 @@
         "Unsicherheit kann entstehen, wenn man nicht weiß, welcher nächste Schritt sein wird. Überlege, ob du die gesamte Route kennen müsstest oder ob es besser wäre, nur ein wenig Licht für die nächsten paar Meter zu haben. Im wachen Zustand solltest du zunächst einen einfachen Schritt überprüfen."
       ],
       [
-        "An einem Blockierungspunkt stehen bleiben",
+        "Ein Hindernis zwingt dich anzuhalten",
         "Der Weg kann nicht funktionieren, wenn etwas ihn blockiert – selbst wenn man das Ergebnis noch will. Achte darauf, ob du umkehren, jemanden anrufen oder sicher warten kannst. Vergleiche einen Hindernisfall, bei dem der Weg freigemacht werden muss, mit einem Limit, bei dem eine andere Route erforderlich ist."
       ],
       [
@@ -45741,7 +45741,7 @@
       ],
       [
         "Eine Person treffen, die in die entgegengesetzte Richtung kommt",
-        "Das Treffen zeigt, dass es möglicherweise einen funktionsfähigen Weg gibt – auch wenn du kaum Beweise dafür hast. Überlege, ob die andere Person in der Lage ist, zu berichten, was vor sich geht. Überlege auch, wann jemand mit direkten Erfahrungen dir dabei helfen könnte, eine unbekannte Situation besser zu verstehen."
+        "Das Treffen zeigt, dass es möglicherweise einen funktionsfähigen Weg gibt – auch wenn du kaum Beweise dafür hast. Frag dich, ob die andere Person in der Lage ist, zu berichten, was vor sich geht. Frag dich auch, wann jemand mit direkten Erfahrungen dir dabei helfen könnte, eine unbekannte Situation besser zu verstehen."
       ],
       [
         "In unerwartete Wetterbedingungen treten",
@@ -45755,7 +45755,7 @@
         "Welche Methode hast du früher zur Schätzung der verbleibenden Entfernung verwendet?"
       ],
       [
-        "An der Öffnung zu einer Seite",
+        "Eine seitliche Öffnung",
         "Eine Seitentür kann dazu führen, dass der Hauptgang sicherer erscheint – auch wenn man diese Tür nie benutzt. Wenn sie verschlossen ist, kann es wichtig sein herauszufinden, dass diese Möglichkeit zum Zeitpunkt des Bedarfs nicht verfügbar war.",
         "Hat die Eröffnung einen nützlichen Weg gefunden?"
       ],
@@ -46182,7 +46182,7 @@
       ],
       [
         "Was wäre, wenn der Einhorn ein gewöhnlicher Vogel wäre – abgesehen von einem einzigen Detail?",
-        "Eine kleine Eigenschaft kann die Art und Weise, wie du alles um dich herum wahrnimmst, verändern. Überlege, ob sich die Sache selbst verändert hat oder ob du einfach an einer Eigenschaft feststellst, die dir wichtig ist."
+        "Eine kleine Eigenschaft kann die Art, wie du alles um dich herum wahrnimmst, verändern. Überlege, ob sich die Sache selbst verändert hat oder ob du einfach an einer Eigenschaft feststellst, die dir wichtig ist."
       ],
       [
         "Warum konnte niemand anders es sehen?",
@@ -46251,7 +46251,7 @@
         "Welches Werkzeug sollte passen?"
       ],
       [
-        "An ein gewöhnliches Mantelkleid darüber",
+        "Ein schlichter Mantel über der Uniform",
         "Das Hinzufügen einer zusätzlichen Schicht kann dich vor dem Wetter schützen und eine offizielle Rolle verbergen. Achte darauf, welche Wirkung du in diesem Moment haben möchtest. Eine bekannte Geste kann dazu beitragen, dass die Menschen die Grenzen respektieren, sobald du das Haus verlässt.",
         "Wer hielt dich für nicht im Dienst?"
       ]
@@ -46336,7 +46336,7 @@
     ],
     "details": [
       [
-        "An einem ungeplanten Zeitpunkt",
+        "Eine Stunde ohne feste Pläne",
         "Eine ungeplante Stunde kann zeigen, welche Anforderungen dir am meisten Freude bereiten, wenn du aufhörst, weiterzumachen. Wenn du sofort nach Nachrichten suchst, kann die Unverfügbarkeit selbst unbekannt erscheinen. Wenn du schnell entscheidest, könnte das „Traumbild“ eine Art Ruhe zeigen, deren Wert nicht davon abhängt, ob es weit entfernt ist.",
         "Was wurde einfacher, sobald du aufhörtest, darüber nachzudenken, was als Nächstes passen sollte?"
       ],
@@ -46346,7 +46346,7 @@
         "Welcher Teil des Tages wollten ihr beide wirklich teilen?"
       ],
       [
-        "An einem unerwartet offenen Fenster",
+        "Ein unerwartet offenes Fenster",
         "Ein abgesagter Plan kann dir unerwartete Freiheit bieten – und es ermöglicht dir auch, herauszufinden, welche Erlebnisse du wirklich haben möchtest. Wenn der offene Nachmittag dir wie eine Erleichterung vorkommt, dann hast du wohl das Zeitplanungssystem unterstützt. Wenn es enttäuschend ist, dann nenne doch einfach, was du noch tun möchtest.",
         "Was hast du verpasst, wenn die Stunden wieder in deine Hand waren?"
       ],
@@ -46622,7 +46622,7 @@
       ],
       [
         "Entscheiden, es vor den Gästen zu enthüllen",
-        "Die Wahl des richtigen Zeitpunkts, um sich zu zeigen, kann dazu führen, dass die öffentliche Aufmerksamkeit wie etwas erscheint, das man bewusst akzeptiert. Überlege, ob dieser Moment zu den eigenen Gründen passt. Überlege, ob es eine echte Ankündigung gibt, die du erst nach einer privaten Unterhaltung machen möchtest – nur dann, wenn klar ist, was du mitteilen willst."
+        "Die Wahl des richtigen Zeitpunkts, um sich zu zeigen, kann dazu führen, dass die öffentliche Aufmerksamkeit wie etwas erscheint, das man bewusst akzeptiert. Frag dich, ob dieser Moment zu den eigenen Gründen passt. Überlege, ob es eine echte Ankündigung gibt, die du erst nach einer privaten Unterhaltung machen möchtest – nur dann, wenn klar ist, was du mitteilen willst."
       ],
       [
         "Jemand hebt ungefragt deinen Schleier",
@@ -46653,7 +46653,7 @@
         "Wer hat verstanden, wie es geöffnet werden kann?"
       ],
       [
-        "An besticktem Rand",
+        "Ein bestickter Saum",
         "Ein Hauch von persönlichem Geschmack kann auch dann noch sichtbar bleiben, wenn das Zentrum bedeckt ist. Achte darauf, was du an dir möchtest, dass jemand erkennen kann. Die Ränder können dabei Details offenbaren, ohne dass der gesamte Anblick enthüllt wird.",
         "Welche Details hatten eine Geschichte?"
       ],
@@ -46830,7 +46830,7 @@
         "Du kannst deine Zielposition sowie die helle Linie erkennen, die den üblichen Weg abschneidet. Was hast du eigentlich versucht, rechtzeitig dorthin zu gelangen? Die Frustration könnte wie ein Veränderungsprozess in einem Teil deines Lebens sein, der unerwartet eine Verpflichtung stört, die du an einem anderen Ort eingegangen bist. Wer hat dir denn geholfen, die Verzögerung zu verstehen?"
       ],
       [
-        "An Eruption hört niemand",
+        "Ein Vulkanausbruch, den niemand hört",
         "Der Himmel wird hell, aber der Raum um dich herum bleibt still. Du drehst dich um, um die anderen zu betrachten – sie sind immer noch dabei, das Abendessen zu essen. Vielleicht wirkt dieser Kontrast absurd. Vielleicht fühlst du dich allein, mit dieser Nachricht. Denk daran, ob du wolltest, dass sie reagieren – oder ob du ihre Ruhe für ein paar Minuten teilen möchtest."
       ],
       [
@@ -47116,7 +47116,7 @@
     ]
   },
   "wall": {
-    "lead": "Eine Wand im Traum kann dich schützen oder dir den Weg versperren. Was hast du auf der anderen Seite vermutet?",
+    "lead": "Eine Wand im Traum kann dir Ruhe verschaffen oder den Weg zu jemandem versperren. Als die Wand auftauchte oder fiel, was war dir wichtiger, die neu gewonnene Nähe oder ein Platz für dich allein?",
     "focus": "Was kannst du noch durch die Wand sehen oder hören?",
     "overview": [
       "Eine Wand in einem vertrauten Raum kann eine unausgesprochene Grenze leichter erkennbar machen. Eine Wand kann einen Raum nutzbar machen, Privatsphäre gewährleisten oder einen Weg blockieren, den man früher genutzt hat. Schau dir an, was sich auf beiden Seiten verändert hat. Hat jemand einen ruhigen Raum gewonnen, während jemand anderes die Sonnenlichtverbindung verlor? Diese Veränderungen können die Situation vereinfachen.",
@@ -47548,7 +47548,7 @@
         "Wer hätte gedacht, dass es so enden würde?"
       ],
       [
-        "An unmarkierten Orten",
+        "Eine Einstellung ohne Beschriftung",
         "Du hast zwar mehrere Optionen zur Auswahl – aber du weißt immer noch nicht, welche davon die richtige ist. Ein konkreter Beispiel könnte dazu beitragen, die Entscheidung zu vereinfachen. Vielleicht solltest du zuerst testen, wie die normale Situation funktioniert, bevor du etwas Besonderes damit in Verbindung bringst.",
         "Wer könnte die Umgebungsbedingungen erklären?"
       ],
@@ -48230,7 +48230,7 @@
       ],
       [
         "Warten auf einen Partner, der noch nicht angekommen ist",
-        "Das Warten könnte darauf hindeuten, dass Zweifel bestehen, ob eine Vereinbarung wirklich zulässig ist. Denn jeder ist bereit, aber eine Antwort fehlt immer noch. Überlege, ob du ihren Gründen für die Verzögerung vertrauen kannst – oder ob du lieber gehen möchtest. Überlege auch, ob es besser wäre, eine gemeinsame Entscheidung schneller zu treffen, als privat zu besprechen. Wenn die vermisste Person später eine klare Antwort sendet, dann könnte das Timing das Problem sein, über das du sprechen solltest – und nicht ihre Bereitschaft, sich zu binden."
+        "Das Warten könnte darauf hindeuten, dass Zweifel bestehen, ob eine Vereinbarung wirklich zulässig ist. Denn jeder ist bereit, aber eine Antwort fehlt immer noch. Frag dich, ob du ihren Gründen für die Verzögerung vertrauen kannst – oder ob du lieber gehen möchtest. Frag dich auch, ob es besser wäre, eine gemeinsame Entscheidung schneller zu treffen, als privat zu besprechen. Wenn die vermisste Person später eine klare Antwort sendet, dann könnte das Timing das Problem sein, über das du sprechen solltest – und nicht ihre Bereitschaft, sich zu binden."
       ],
       [
         "Jemanden zu heiraten, den man kaum kennt",
@@ -48842,7 +48842,7 @@
     "scenes": [
       [
         "Ein Glas zu erheben, ohne davon zu trinken",
-        "Du könntest eine Person oder ein Ereignis zwar anerkennen, ohne alles zu akzeptieren, was die Gruppe tut. Überlege, ob andere einen Grund für diese Handlung erfordern. Überlege auch, welche Art von Beteiligung du wählen würdest, wenn du dem Geschenk zustimmen könntest – und gleichzeitig entscheiden könntest, was du trinken möchtest."
+        "Du könntest eine Person oder ein Ereignis zwar anerkennen, ohne alles zu akzeptieren, was die Gruppe tut. Frag dich, ob andere einen Grund für diese Handlung erfordern. Frag dich auch, welche Art von Beteiligung du wählen würdest, wenn du dem Geschenk zustimmen könntest – und gleichzeitig entscheiden könntest, was du trinken möchtest."
       ],
       [
         "Das Öffnen einer Flasche, die Jahre lang aufbewahrt wurde, war eine gute Entscheidung",
@@ -48889,7 +48889,7 @@
     ],
     "context": [
       [
-        "An einem Anlass teilzunehmen, der zu dir passt",
+        "Auf deine eigene Art mitfeiern",
         "Bereite eine Form der Beteiligung vor, die du frei wählen kannst. Teile deine Wünsche klar mit dem Gastgeber – falls das die Entscheidung des Gastgebers beeinflusst. Achte auch auf die Menschen, die du feiern möchtest."
       ],
       [
@@ -49241,7 +49241,7 @@
       ],
       [
         "Ein Specht hämmert an einem Baum, der dir wichtig ist",
-        "Es kann dazu kommen, dass ein Konzept entsteht – schließlich ändert sich der Fortschritt des Projekts etwas, das man für unverändert hielt. Das Interesse könnte zunehmen, wenn man erkennt, dass die Entwicklung einen Sinn hat. Überlege dir eine echte Verbesserung, die eine wertvolle Oberfläche verändert. Überlege auch, ob die Auswirkungen des Projekts bereits vor dem Fortschritt des Projekts erkannt wurden."
+        "Es kann dazu kommen, dass ein Konzept entsteht – schließlich ändert sich der Fortschritt des Projekts etwas, das man für unverändert hielt. Das Interesse könnte zunehmen, wenn man erkennt, dass die Entwicklung einen Sinn hat. Überlege dir eine echte Verbesserung, die eine wertvolle Oberfläche verändert. Frag dich auch, ob die Auswirkungen des Projekts bereits vor dem Fortschritt des Projekts erkannt wurden."
       ],
       [
         "Ein Specht antwortet auf dein wiederholtes Klopfen",

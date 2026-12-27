@@ -86,7 +86,7 @@ export const firstBodyArticles = {
     lead: "What changed underfoot when you took the next step?",
     overview: [
       "Remember the ground through your feet",
-      "A warm step by a doorway may tell you you’ve arrived. The same bare feet may make you cautious once you reach a wet road. **What the surface required of you** can explain why taking a simple step felt important.",
+      "Warm stone under bare feet can make a doorway feel like home. Step onto a wet road and you might suddenly watch where you put each foot. **What the surface required of you** can explain why taking a simple step felt important.",
       "Ask if the pace was yours. If others kept walking, you might be feeling how hard it is to ask the group to pause. Taking your shoes off by choice can feel like getting that pace back.",
     ],
     heading: "Six dreams about feet, footing and the pace of a journey",

@@ -223,7 +223,7 @@ export const everydayTools = {
     ],
     details: [
       "What the hardware and the rules tell you",
-      ["A bolt on your side", "You can close and reopen the door yourself, which may make privacy feel more compatible with a shared life.", "When would you open it again?"],
+      ["A bolt on your side of the door", "You can close and reopen the door yourself, which may make privacy feel more compatible with a shared life.", "When would you open it again?"],
       ["A rusted padlock", "The lock may have worked when someone set it and become difficult for anybody to use later.", "Who checked it last?"],
       ["An open shackle hanging loose", "A visible lock is present without currently blocking access. What other signs did you use to decide whether to enter?", "Did you expect someone to check?"],
       ["A lock on a small drawer", "The limited scale can help you name one specific part of a situation you want to protect.", "What did you need to keep inside?"],

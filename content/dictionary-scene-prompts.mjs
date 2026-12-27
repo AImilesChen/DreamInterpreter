@@ -7,7 +7,7 @@ brother 1 Notice who chose which end to carry. | 3 Could he have corrected it hi
 colleague 1 Decide what you want to answer independently. | 3 The moment you notice the omission matters. | 5 Who receives the result from them next? | 6 Notice what still needs judgment as well.
 grandfather 3 What detail would you tell another person? | 5 Give him time to describe his preference.
 neighbor 1 Did you know what returning it involved? | 2 When did you think they would stop? | 3 Would you have liked to keep talking? | 5 Were those encounters predictable or by chance? | 6 What do both of you need to know?
-nurse 1 What would a useful response start with? | 3 Which step would you want explained first? | 4 Who was supposed to relieve you? | 6 Ask what would count as enough support.
+nurse 1 What would a useful response start with? | 3 Which step would you want explained first? | 4 When your shift ended, who came to relieve you? Knowing exactly what you could hand over might have made it easier to leave. | 6 Ask what would count as enough support.
 stranger 1 When did you stop feeling lost? | 4 Did you willingly show them around? | 6 Was another person available to help too?
 bride 1 What would you have kept the same? | 2 Was the quiet long enough to decide? | 3 Which people would you have warned first? | 4 Whom does she turn to for support? | 6 Recall what you said once you could speak freely.
 celebrity 1 The exact words may be the important detail. | 2 Was the shift in behavior a relief? | 3 Who chose what you would show? | 4 Would you have wanted a picture for yourself? | 5 What did you wish they knew about you personally?

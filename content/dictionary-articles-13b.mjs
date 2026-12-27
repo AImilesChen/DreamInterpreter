@@ -42,7 +42,7 @@ export default `
 + Choosing between several forks|A set of similar utensils can make someone feel judged by conventions they never learned. Look for somebody who explains the order kindly. That can point toward requesting an example in a real situation where small rules feel more visible than the work.
 + Using a fork to separate two stuck things|A thin instrument can help you make a distinction gently before using force. Notice whether separating them protects both parts or damages one. Compare a current disagreement whose issues would be easier to address if treated one at a time.
 + Waiting for a clean fork before eating|A short wait may show what you need before you can participate with ease. If you always have to ask for it, consider a shared arrangement that looks ready to others yet routinely leaves out one practical thing you need.
-* A bent tine|A slight bend can make using a fork unpredictable. Notice whether the imperfection causes the problem or simply makes you self-conscious.|Did it still do its job?
+* One bent tine on a fork|Did food keep slipping off, or did you eat more slowly because you thought someone might notice the bent fork?|Did it still do its job?
 * Two forks sharing a plate|Sharing a dish can feel easy when people can see how much each wants. A clear expectation can matter if one person is always served last.|Could you reach your share?
 * A heavy decorative handle|The design may draw attention while making a simple action awkward. Check whether you can choose a plain tool.|Was the setting more important than comfort?
 * Knife and fork used together|Each utensil has its own job, and success can depend on both. Consider which part secures the material and which part changes it.|Which tool was missing?

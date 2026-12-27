@@ -159,7 +159,7 @@ export const skyAndLight={
       ["Do dark clouds mean something bad will happen?","They may reflect anticipation or a change you were already sensing. The rest of the scene can show what you expected."],
       ["What if I touched a cloud?","That can make an abstract uncertainty feel immediate. Notice what remained dependable around you."],
       ["Why was a face in the clouds?","A moving familiar shape may show what you are looking for or whose presence you miss."],
-      ["Is a cloud dream about fog?","Clouds can change the view and the light from elsewhere. Fog makes uncertainty part of the route you are taking."],
+      ["How does dreaming of clouds differ from dreaming of fog?","A cloud overhead can change the light or hide the sun while the path ahead stays clear. In fog, you may have to feel your way forward, one step at a time."],
     ],
     hint:"What could you still see beneath the cloud?",
   },
