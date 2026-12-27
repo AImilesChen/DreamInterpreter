@@ -55,7 +55,7 @@ test('every entry reachable by initial and category with consistent paging',()=>
       const first=browse({[key]:value});
       for(let i=1;i<=first.pages;i++){
         const body=browse({[key]:value,page:String(i)});
-        assert.ok(body.items.length>=1 && body.items.length<=12);
+        assert.ok(body.items.length>=1 && body.items.length<=24);
         found.push(...body.items.map(x=>x.slug));
       }
     }

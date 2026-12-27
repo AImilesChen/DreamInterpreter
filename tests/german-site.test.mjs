@@ -55,9 +55,9 @@ test('German nouns and aliases are searchable, including umlauts and ß',()=>{
     assert.equal(lookupGerman(entries,q)[0]?.slug,id,q);
   }
   assert.equal(foldGerman('Türen'),foldGerman('Tueren'));
-  const selection=browse({letter:'A'},'de');
+  const selection=browse({letter:'B'},'de');
   const $=load(localizedPage(dictionaryPage(design.screens,selection),{path:'/dream-dictionary',locale:'de',selection}));
-  assert.match($('#matches').text(),/Anfangsbuchstabe A/);
+  assert.match($('#matches').text(),/Anfangsbuchstabe B/);
   assert.match($('.symbol-pages span').text(),/Seite 1 von/);
 });
 

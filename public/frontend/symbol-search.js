@@ -2,7 +2,7 @@ import {symbolNames} from './chinese-symbols.js';
 // These functions run in the browser and the Worker. Only public catalog
 // records enter the index. The text being looked up never enters the index.
 export const dictionaryPath='/dream-dictionary';
-export const pageSize=12;
+export const pageSize=24;
 export const normalize=value=>String(value).normalize('NFKC').toLowerCase()
   .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 

@@ -1,3 +1,6 @@
+import {existsSync,readFileSync} from 'node:fs';
+import {previewCatalog} from '../lib/dictionary-previews.mjs';
+import {cardBody,resultCount} from '../public/frontend/dictionary-results.js';
 import {scenarioByPath} from '../lib/dream-scenarios.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -103,7 +106,43 @@ test('Each dictionary landing page has a localized search, directory and complet
     assert.equal(station('#'+railwayExampleId+' section').length,4);
     const selection=browse({category:'Animals'},locale);
     const filtered=load(localizedPage(dictionaryPage(design.screens,selection),{path,locale,selection}));
-    assert.ok(filtered('#matches .listing a').length);
+    assert.ok(filtered('#matches .result-grid a').length);
     assert.equal(filtered('.dictionary-help,.dictionary-featured,#common-symbols').length,0);
   }
+});
+
+test('Directory results use translated, illustrated cards with the same summaries as live lookup',()=>{
+  const path='/dream-dictionary',previewCatalogEnglish=previewCatalog('en');
+  for(const locale of localeCodes){
+    const localized=previewCatalog(locale);
+    const saved=JSON.parse(readFileSync('public/ui/dict/'+locale+'.json','utf8'));
+    assert.deepEqual(saved,localized);
+    for(const {slug} of entries){
+      const {image,name,category,summary}=saved[slug];
+      assert.ok(image && name && category && summary && existsSync('public'+image),locale+' '+slug);
+      if(locale!=='en')assert.notEqual(summary,previewCatalogEnglish[slug].summary,locale+' '+slug);
+    }
+    for(const filter of [{letter:locale==='ja'?'K':'D'},{category:'Animals'},{category:'Animals',page:'2'},{category:'Animals',group:'Wild animals'}]){
+      const selection=browse(filter,locale);
+      const $=load(localizedPage(dictionaryPage(design.screens,selection),{path,locale,selection,query:filter}));
+      assert.equal($('#browse-symbols ~ #matches').length,1);
+      assert.equal($('#matches .result-count').text(),resultCount(locale,selection.total));
+      assert.equal($('#matches .result-card').length,Math.min(24,selection.total-(selection.page-1)*24));
+      assert.equal($('#matches .result-heading .clear-symbol').attr('href'),localePath(path,locale));
+      assert.equal($('#matches .symbol-pages').length,selection.total>24?1:0);
+      assert.equal($('#browse-symbols a[aria-current]').length,1);
+      $('#matches .result-card').each((i,item)=>{
+        const {slug}=selection.items[i],card=saved[slug];
+        assert.equal($(item).attr('href'),localePath(path+'/'+slug,locale));
+        assert.equal($(item).find('strong').text(),card.name);
+        assert.equal($(item).find('small').text(),card.category);
+        assert.equal($(item).find('.result-summary').text(),card.summary);
+        assert.equal($(item).find('img').attr('src'),card.image);
+      });
+    }
+  }
+  assert.equal(browse({letter:'G'}).pages,1);
+  assert.equal(browse({letter:'S'}).pages,3);
+  const unsafe=cardBody({image:'/x',category:'a',name:'<b>test</b>',summary:'<img src=x onerror=alert(1)>'});
+  assert.equal(load(unsafe)('img').length,1);
 });

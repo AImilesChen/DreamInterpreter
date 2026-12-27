@@ -65,7 +65,18 @@ async function resolvePage({params, searchParams},locale) {
   if (!id) notFound();
   if (productionBuild && !design.liveViews.includes(id)) id = getView(design.routes,path,null,false);
   const selection=id==='dictionary'?browse(query,locale):null;
-  if(selection===false)notFound();
+  if(selection===false){
+    // Old bookmarks used 12 results per page. Rescue only previously valid
+    // pages that no longer exist after moving to 24, never malformed filters.
+    if(typeof query.page==='string' && /^[1-9]\d{0,3}$/.test(query.page)){
+      const first=browse({...query,page:'1'},locale);
+      if(first && (Number(query.page)-1)*12<first.total){
+        const params=new URLSearchParams({...first.params,page:String(Math.ceil(Number(query.page)/2))});
+        redirect(localePath(path,locale)+'?'+params+'#matches');
+      }
+    }
+    notFound();
+  }
   const route = id==='dictionary'?{...design.routes[id],...dictionaryMetadata}
     :id==='home' && productionBuild?{...design.routes[id],...homeMetadata}:design.routes[id];
   return {path, id, route, query, selection};

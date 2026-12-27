@@ -213,4 +213,20 @@ await writeFile(target('generated/design.json'), JSON.stringify({screens, routes
 // so they can avoid bundling the full bilingual renderer a second time.
 const {chineseIndexPages}=await import('../lib/chinese-site.mjs');
 await writeFile(target('generated/zh-index.json'), JSON.stringify(chineseIndexPages));
+// Keep small dictionary tiles out of the initial HTML and the JS bundle.
+const {coverSources,previewCatalog}=await import('../lib/dictionary-previews.mjs');
+const {localeCodes}=await import('../public/frontend/locale.js');
+await mkdir(target('public/ui/dict/'),{recursive:true});
+const cards=Object.entries(coverSources(screens.story.images));
+for(let i=0;i<cards.length;i+=8){
+  await Promise.all(cards.slice(i,i+8).map(async ([slug,src])=>{
+    if(!src)throw Error('No dictionary image for '+slug);
+    const bytes=await readFile(target('public'+src));
+    const tile=await sharp(bytes).resize(192,192).webp({quality:80}).toBuffer();
+    await writeFile(target('public/ui/dict/'+slug+'.webp'),tile);
+  }));
+}
+for(const locale of localeCodes){
+  await writeFile(target('public/ui/dict/'+locale+'.json'),JSON.stringify(previewCatalog(locale)));
+}
 console.log('Imported', Object.keys(screens).length, 'reviewed UI states');

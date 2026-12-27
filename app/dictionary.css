@@ -124,6 +124,65 @@
  .dictionary-intro .find .ico{display:none}
  .dictionary-help :is(p,li){font-size:16px}
 }
+/* Results keep the lookup and navigation above the cards. */
+.dictionary-home.has-results{padding-top:24px}
+.dictionary-home.has-results .dictionary-intro{display:flex;gap:20px;align-items:center;justify-content:space-between}
+.dictionary-home.has-results h1{font-size:clamp(30px,3.2vw,44px);line-height:1.15;text-align:left}
+.dictionary-home.has-results :is(.lead,.dictionary-quick,.dictionary-browse h2){display:none}
+.dictionary-home.has-results #lookup{margin:0;flex:0 1 56%;min-width:0}
+.dictionary-home.has-results .dictionary-browse{padding:0 0 16px;border:0;border-bottom:1px solid var(--dict-line);border-radius:0;background:transparent}
+.dictionary-home.has-results [data-dictionary-letters]{margin-top:4px;border-top:0}
+.dictionary-home.has-results .letters a{min-height:44px;font-size:16px}
+.dictionary-home.has-results .cats{display:flex;gap:7px;flex-wrap:wrap}
+.dictionary-home.has-results .cats a{font-size:15px;padding:6px 12px}
+.dictionary-home.has-results #matches{scroll-margin-top:min(385px,52vh)}
+.dictionary-home #matches:focus{outline:none}
+.dictionary-home #matches:focus-visible .result-heading h2{outline:2px solid var(--moon);outline-offset:4px;border-radius:4px}
+.dictionary-home #matches:not(:empty){margin-top:26px}
+.dictionary-home #matches[aria-busy=true]{cursor:progress}
+.result-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:18px}
+.dictionary-home .result-heading h2{font-size:clamp(25px,2.5vw,32px);text-wrap:pretty}
+.result-count{color:var(--dict-muted);font-size:15px}
+.dictionary-home .result-heading .clear-symbol{display:inline-flex;align-items:center;margin-left:auto;font:500 15px var(--ui);min-height:44px;text-underline-offset:4px}
+.dictionary-home button.clear-symbol:focus-visible{outline:2px solid var(--moon);outline-offset:2px}
+.dictionary-home .result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dictionary-home .result-card{position:relative;display:flex;align-items:center;gap:15px;padding:14px;min-width:0;
+  border:1px solid var(--dict-line);border-radius:15px;background:#11213a;text-decoration:none;color:inherit}
+.dictionary-home .result-card:is(:hover,:focus-visible){border-color:var(--moon);background:#172d49;text-decoration:none}
+.result-card img{width:clamp(80px,7vw,96px);height:auto;aspect-ratio:1;object-fit:cover;flex:none;border-radius:10px}
+.result-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.result-copy small{font:500 13px/1.45 var(--ui);color:var(--moon);padding-right:20px}
+.result-copy strong{font:600 21px/1.2 var(--serif,Georgia,serif);color:#fff}
+.result-arrow{position:absolute;top:12px;right:14px;font-size:15px;color:var(--moon)}
+.result-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:400 15px/1.48 var(--ui);color:var(--dict-muted)}
+.result-empty{color:var(--dict-muted)}
+.dictionary-home #matches .symbol-pages{margin:28px 0 0;gap:14px}
+@media(max-width:1050px){
+ .dictionary-home .result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .dictionary-home.has-results .dictionary-intro{display:block}
+ .dictionary-home.has-results h1{text-align:center;font-size:30px}
+ .dictionary-home.has-results #lookup{margin-top:14px}
+ .dictionary-home.has-results .dictionary-browse{padding-bottom:8px}
+ .dictionary-home.has-results .dictionary-browse .cats{flex-wrap:nowrap;overflow-x:auto;padding:6px;margin-inline:-6px}
+ .dictionary-home.has-results .dictionary-browse .cats a{white-space:nowrap;flex:none}
+ .dictionary-home.has-results .letters{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:5px;margin:-5px}
+ .dictionary-home.has-results .dictionary-browse :is(.letters,.cats){scrollbar-width:none}
+ .dictionary-home.has-results .dictionary-browse :is(.letters,.cats)::-webkit-scrollbar{display:none}
+ .dictionary-home.has-results #matches{scroll-margin-top:min(324px,48vh)}
+ .dictionary-home.has-results .letters a{flex:none;min-width:44px;padding:4px;white-space:nowrap}
+ .dictionary-home.has-results summary{padding:10px 0}
+ .dictionary-home #matches:not(:empty){margin-top:20px}
+ .dictionary-home .result-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .result-heading{gap:0 10px;margin-bottom:10px}
+ .dictionary-home .result-heading h2{width:100%}
+ .dictionary-home .result-card{padding:12px;gap:12px}
+ .result-card img{width:80px}
+ .result-copy strong{font-size:20px}
+ .dictionary-home #matches .symbol-pages{gap:8px}
+ .dictionary-home .symbol-pages .button{width:auto;padding-inline:12px}
+}
 /* Keep the station entry and its sample reading on the same text measure. */
 .app-screen .railway-entry > article {
   max-width: 860px;
