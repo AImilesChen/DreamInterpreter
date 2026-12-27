@@ -1,3 +1,4 @@
+import {mapGuides} from '../content/map-guide/index.mjs';
 import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {prepareHome} from './home.mjs';
@@ -118,8 +119,7 @@ if(live && settings.DREAM_ART_ENABLED==='1'){
     $('main').attr('class','dream-map').empty();
     screens.map={theme:'inside',html:$('body').html()};
     visibility.map={id:'map',path:'/dream-map',url:'/dream-map',access:'public',seo:'index',
-      title:'Dream Map – Explore Dreams Around the World',
-      description:'Explore an interactive world dream map, read illustrated dream stories, and discover how memories and culture can shape the meaning of familiar places in dreams.'};
+      title:mapGuides.en.title,description:mapGuides.en.description};
     liveViews.push('map');
   }
 }

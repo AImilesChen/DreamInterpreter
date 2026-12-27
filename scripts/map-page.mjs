@@ -1,3 +1,4 @@
+import {mapText} from '../content/map-guide/index.mjs';
 import {collection} from './art-collection.mjs';
 
 const stories=[
@@ -26,6 +27,24 @@ function work(id){
 function image(item,small=false){
   return `<img src="${small?item.thumb:item.src}" alt="${esc(item.alt)}" width="${item.height}" height="${item.height}" loading="lazy" decoding="async" fetchpriority="low">`;
 }
+function feature(id,topics,research){
+  const item=work(id);
+  const sections=topics.map(([heading,first,second])=>`
+    <div>
+      <h3 data-map-text="${heading}"></h3>
+      <p data-map-text="${first}"></p>
+      <p data-map-text="${second}"></p>
+    </div>`).join('');
+  return `<div class="dm-essay">
+    <figure>
+      <a href="/dream-art/${id}">${image(item)}<span>${esc(item.title)} ${arrow}</span></a>
+      <figcaption data-map-text="${id}Caption"></figcaption>
+    </figure>
+    <div class="dm-reading">${sections}</div>
+    <p class="dm-research" data-map-text="${research}"></p>
+  </div>`;
+}
+const questions=['browse','empty','location','source','gallery','cost','post','privacy','withdraw'];
 export function mapPage(template){
   const regions=new Intl.DisplayNames(['en'],{type:'region'});
   const places='US GB CA AU IN BR JP DE FR MX PH IT ZA KR ES NZ'.split(' ').map(code=>
@@ -47,5 +66,11 @@ export function mapPage(template){
     .replace('<!-- picks -->',()=>picks.join(''))
     .replace('<!-- places -->',()=>places.join(''))
     .replace('<!-- themes -->',()=>links.join(''))
-    .replace('<!-- feature -->',()=>image(work('valley')));
+    .replace('<!-- features -->',()=>[
+      feature('train',[['same','train','contrast'],['culture','door','compare']],'cultureResearch'),
+      feature('island',[['places','city','details'],['recurring','island','route']],'memoryResearch')
+    ].join(''))
+    .replace('<!-- questions -->',()=>questions.map(id=>
+      `<details><summary data-map-text="${id}Q"></summary><p data-map-text="${id}A"></p></details>`).join(''))
+    .replace(/(data-map-text="(\w+)">)/g,(_,tag,key)=>tag+mapText('en',key));
 }
