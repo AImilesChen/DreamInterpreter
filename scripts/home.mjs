@@ -118,6 +118,17 @@ export function prepareHome($,{map,checkout,images}) {
   faq.children('h2').wrap('<div class="faq-title"></div>');
   faq.find('h2').after('<p>Explore questions about dreams, then check how free readings, saving and privacy work.</p>');
   faq.find('details').first().before('<h3>Understanding dreams</h3>',...extras,'<h3>Using Dream Interpreter</h3>');
+  const keys=new Map([
+    ['How accurate is AI dream interpretation?','accuracy'],
+    ['Can I interpret a dream for free?','free'],
+    ['Can I look up just one symbol?','compare'],
+    ['What should I include in my dream description?','description'],
+    ['What will the AI interpretation include?','report'],
+  ]);
+  faq.find('details').each((_,node)=>{
+    const key=keys.get($(node).find('summary').text().trim());
+    if(key)$(node).attr('data-question',key);
+  });
   faq.after(`<section class="home-finish"><div><h2>What stayed with you when you woke up?</h2>
     <p>A detail, a feeling or a whole story can be a starting point.</p></div>
     <a class="button gold" href="#interpret">Go to my reading <span aria-hidden="true">↑</span></a></section>`);

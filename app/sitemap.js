@@ -10,6 +10,7 @@ export default function sitemap() {
   const pages=Object.values(design.routes)
     .filter(route=>route.seo==='index' && !route.path.startsWith('/dream-dictionary/'))
     .map(route=>({url:origin+route.path}));
+  pages.push({url:origin+'/about'});
   for(const topic of themes){
     const url=origin+'/dream-themes/'+topic.slug;
     if(!pages.some(page=>page.url===url))pages.push({url});
