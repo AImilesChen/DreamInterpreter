@@ -20,9 +20,14 @@ test('only versioned public shells can be revalidated, without forwarding visito
       return new Response('Public',{headers:{ETag:'"v1"','set-cookie':'test=1'}});
     });
     assert.equal(await response.text(),'Public');
-    assert.match(response.headers.get('cache-control'),/^public, max-age=0, must-revalidate/);
+    assert.match(response.headers.get('cache-control'),/^public, max-age=120, must-revalidate$/);
     assert.match(response.headers.get('vary'),/rsc/);
     assert.equal(response.headers.get('set-cookie'),null);
+    const repeat=await read(path,{headers:{cookie:'visitor=demo'}},r=>{
+      assert.equal(r.headers.has('cookie'),false);
+      return new Response('Public');
+    });
+    assert.equal(repeat.headers.get('cache-control'),'private, max-age=120, must-revalidate');
     const head=await read(path,{method:'HEAD',headers:{cookie:'demo=1',authorization:'test','if-none-match':'"v1"'}},r=>{
       assert.equal(r.method,'HEAD');
       assert.deepEqual([...r.headers],[['if-none-match','"v1"']]);

@@ -79,7 +79,7 @@ try {
     for(const entry of files.filter(e=>e.isFile())){
       const path=(entry.parentPath+'/'+entry.name).replaceAll('\\','/').slice(root.length);
       assert(path.startsWith('/'+dir+'/'),path);
-      if(dir==='ui/build')assert(/\.[0-9a-f]{16}\.(?:js|css|webp)$/.test(path),path);
+      if(dir==='ui/build')assert(/\.[0-9a-f]{16}\.(?:js|css|webp)$/.test(path)||/\/(?:content|dream-map|part)-[a-z]+\.[A-Z0-9]{8}\.js$/.test(path),path);
       headers+='\n'+path+'\n  Cache-Control: public, max-age=31536000, immutable\n';
     }
   }

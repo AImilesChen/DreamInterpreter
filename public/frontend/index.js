@@ -1,3 +1,5 @@
+import {startAnalytics} from './analytics.js';
+import {prefetchNavigation} from './navigation.js';
 import {setupFormMessages} from './local-forms.js';
 import {locales,prefixedLocales} from './locale.js';
 import {uiLabel} from './ui-label.js';
@@ -63,7 +65,8 @@ async function initialize() {
       }
     });
   }
-  if (app.dataset.ga) import('./analytics.js').then(module=>module.startAnalytics(app)).catch(()=>{});
+  if(app.dataset.ga)Promise.resolve().then(()=>startAnalytics(app)).catch(()=>{});
+  if(app.dataset.access==='public' && typeof PUBLIC_ROUTES!=='undefined')prefetchNavigation(app);
   const id = app.dataset.screen;
   const demo = app.dataset.demo === 'true';
   const fixture = app.dataset.fixture === 'true';
@@ -105,7 +108,7 @@ async function initialize() {
     bindMenu();
     if(id==='map'){
       const script=document.createElement('script');
-      script.type='module';script.src=typeof MAP_MODULE_URL==='string'?MAP_MODULE_URL:'/ui/dream-map.js';
+      script.type='module';script.src=app.dataset.mapModule||'/ui/dream-map.js';
       script.onerror=()=>{select('#map-status').textContent=translate('We couldn’t load the map. Reload this page to try again.');};
       document.head.append(script);
     }

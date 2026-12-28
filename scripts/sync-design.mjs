@@ -1,3 +1,4 @@
+import {browserBundles} from './browser-bundles.mjs';
 import {mapGuides} from '../content/map-guide/index.mjs';
 import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
 import {load} from 'cheerio';
@@ -141,7 +142,7 @@ if (live) {
   }
   const {build,transform}=createRequire(require.resolve('wrangler/package.json'))('esbuild');
   const compactCss=async css=>(await transform(css,{loader:'css',minifyWhitespace:true})).code;
-  const define={};
+
   if(visibility.map){
     for(const ext of ['js','css'])await copyFile(target('node_modules/maplibre-gl/dist/maplibre-gl.'+ext),target('public/ui/assets/maplibre-gl.'+ext));
     await copyFile(target('node_modules/maplibre-gl/LICENSE.txt'),target('public/ui/assets/maplibre-license.txt'));
@@ -153,15 +154,10 @@ if (live) {
       $(link).attr('href',await fingerprint($(link).attr('href')));
     }
     screens.map.html=$('body').html();
-    await build({entryPoints:['public/frontend/dream-map.js'],bundle:true,minify:true,format:'esm',target:'es2022',
-      define:{MAP_ENGINE_URL:JSON.stringify(assets.engine)},outfile:'public/ui/dream-map.js'});
-    assets.map=await fingerprint('/ui/dream-map.js');
-    define.MAP_MODULE_URL=JSON.stringify(assets.map);
+
   }
   const visibleRoutes=Object.fromEntries(liveViews.map(key=>[key,{url:visibility[key].url}]));
-  await build({entryPoints:['public/frontend/index.js'],bundle:true,minify:true,format:'esm',target:'es2022',
-    define:{...define,PUBLIC_ROUTES:JSON.stringify(visibleRoutes)},outfile:'public/ui/content.js'});
-  assets.script=await fingerprint('/ui/content.js');
+  assets.clients=await browserBundles(build,visibleRoutes,assets.engine);
   for (const name of ['moon-mark','lake-desktop','lake-mobile']) {
     const input=sharp(await readFile(source('assets/'+name+'.png')));
     if (name==='moon-mark') input.resize({width:160,withoutEnlargement:true});

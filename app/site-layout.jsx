@@ -1,3 +1,4 @@
+import {locales,localeCodes} from '../public/frontend/locale.js';
 import './globals.css';
 import './art-center.css';
 import './art-collection.css';
@@ -35,14 +36,15 @@ export const metadata = {
   },
 };
 export default function SiteLayout({children,lang='en'}) {
+  const client=productionBuild && design.assets.clients[localeCodes.find(code=>locales[code].lang===lang)];
   return (
     <html lang={lang}>
       <head>
         <link rel="stylesheet" href={productionBuild ? design.assets.style : '/ui/system/site.css'} />
         {productionBuild && <>
           <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/ui/assets/fonts/dm-sans-latin-wght-normal.woff2" />
-          {lang!=='zh-Hans' && <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/ui/assets/fonts/source-serif-4-latin-wght-normal.woff2" />}
-          <link rel="modulepreload" href={design.assets.script} />
+          {!['zh-Hans','ja'].includes(lang) && <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/ui/assets/fonts/source-serif-4-latin-wght-normal.woff2" />}
+          {[client.script,...client.preloads].map(href=><link key={href} rel="modulepreload" href={href} />)}
         </>}
       </head>
       <body>{children}</body>

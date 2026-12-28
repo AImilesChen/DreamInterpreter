@@ -20,7 +20,9 @@ function grid(){
 }
 
 export async function globe({select,preview,fallback}){
-  const [lib,centres]=await Promise.all([loadEngine(),fetch('/map/centres.json').then(r=>r.json())]);
+  // Start geography with the engine instead of waiting for a WebGL worker.
+  const [lib,centres,earth]=await Promise.all([loadEngine(),fetch('/map/centres.json').then(r=>r.json()),
+    fetch('/map/countries.geojson').then(r=>r.json())]);
 
   const zh=pageLocale()==='zh';
   const container=byId('earth'),marks=byId('marks'),spin=byId('spin');
@@ -69,7 +71,7 @@ export async function globe({select,preview,fallback}){
     attributionControl:false,dragRotate:false,touchPitch:false,pitchWithRotate:false,maxPitch:0,cooperativeGestures:true,
     canvasContextAttributes:{antialias:true},style:{
       version:8,projection:{type:'globe'},
-      sources:{earth:{type:'geojson',data:location.origin+'/map/countries.geojson',tolerance:.25},grid:{type:'geojson',data:grid()}},
+      sources:{earth:{type:'geojson',data:earth,tolerance:.25},grid:{type:'geojson',data:grid()}},
       layers:[
         {id:'sea',type:'background',paint:{'background-color':'#102952'}},
         {id:'grid',type:'line',source:'grid',paint:{'line-color':'#85bdff','line-width':.65,'line-opacity':.23}},

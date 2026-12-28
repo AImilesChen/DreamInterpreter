@@ -5,7 +5,12 @@ import {translate} from './zh.js';
 export async function api(path, method = 'GET', data) {
   let response;
   try {
-    response = await fetch('/api/' + path, {
+    const reads = method==='GET' && typeof document!=='undefined'
+      ? document.querySelector?.('script[data-initial-reads]')?.reads : null;
+    const early=reads?.get(path);
+    reads?.delete(path);
+    if(early)response=await early;
+    if(!response)response = await fetch('/api/' + path, {
       method, credentials: 'same-origin', cache: 'no-store',
       body: data === undefined ? undefined : JSON.stringify(data),
       headers: data === undefined ? undefined : {'Content-Type': 'application/json', ...(pageLocale()!=='en'?{'X-Dream-Locale':pageLocale()}:{})},

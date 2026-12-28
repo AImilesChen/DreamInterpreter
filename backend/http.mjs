@@ -60,6 +60,10 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         }
         assert(body && typeof body === 'object' && !Array.isArray(body), 400, 'invalid_json', 'The request is invalid.');
       }
+      // The public list needs no identity. Avoid racing the session cookie.
+      if(path==='gallery' && method==='GET' && service.gallery){
+        return reply(await service.gallery.browse(new URL(request.url).searchParams));
+      }
       if(parts[0]==='map' && method==='GET' && service.map){
         const q=new URL(request.url).searchParams;
         if(path==='map/summary')return reply(await service.map.summary(q));
@@ -83,7 +87,6 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       if(parts[0]==='gallery' && service.gallery){
         const g=service.gallery, q=new URL(request.url).searchParams;
         const [,id,op]=parts;
-        if(action==='GET gallery')return reply(await g.browse(q));
         if(action==='POST gallery')return reply(await g.submit(identity,body),201);
         if(action==='GET gallery/sharing')return reply(await g.settings(identity,q.get('entry')));
         if(action==='GET gallery/mine')return reply(await g.mine(identity,q));

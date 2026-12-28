@@ -7,7 +7,7 @@ const chevron=`<svg width="18" height="18" fill="none" stroke="currentColor" str
 function card(item){
   return `<article class="print" data-themes="${item.tags.join(' ')}" data-art-id="${item.id}">
     <a href="/dream-art/${item.id}" data-image="${item.src}" class="print-open">
-      <div class="print-image"><img src="${item.thumb}" alt="${escape(item.alt)}" width="320" height="320" loading="lazy" decoding="async"></div>
+      <div class="print-image"><img src="${item.thumb}" alt="${escape(item.alt)}" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low"></div>
       <div class="print-caption">
         <div><small>${escape(item.topic)}</small><h3>${escape(item.title)}</h3></div>
         <span class="print-expand" aria-hidden="true">↗</span>

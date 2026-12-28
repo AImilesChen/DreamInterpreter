@@ -8,8 +8,9 @@ export async function siteMetadata(props,locale='en') {
   return (await pageModel(props,locale)).metadata;
 }
 
-export async function SitePage({locale,...props}) {
+export async function SitePage({locale="en",...props}) {
   const {path,id,query,slug,theme,access,seo,localizedPaths,hint,markup,schemas}=await pageModel(props,locale);
+  const client=productionBuild && design.assets.clients[locale];
   const fixture = demoEnabled && query.fixture === '1';
   return (
     <div className={'app-screen ' + (id === 'cookies' || id === 'cookie-confirm' ? 'inside' : theme)}
@@ -18,9 +19,26 @@ export async function SitePage({locale,...props}) {
       data-dictionary-entry={slug}
       data-localized-paths={locale!=='en'?localizedPaths:undefined}
       data-symbol-hint={hint}
-      data-screen={id} data-route={path} data-access={access}
+      data-map-module={productionBuild && id==="map"?client.map:undefined} data-screen={id} data-route={path} data-access={access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
+      {productionBuild && ['home','art','map'].includes(id) && <script data-initial-reads="" dangerouslySetInnerHTML={{__html:`
+        try {
+          const node=document.currentScript, screen=node.parentElement.dataset.screen;
+          const reads=node.reads=new Map();
+          function start(path) {
+            const response=fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',
+              signal:AbortSignal.timeout(15000)}).catch(()=>null);
+            reads.set(path,response);
+          }
+          if(screen==='map')start('map/summary?load=1');
+          else {
+            start('session');
+            if(screen==='art'&&!location.search)start('gallery?sort=latest&offset=0');
+          }
+          setTimeout(()=>reads.clear(),15000);
+        } catch {}
+      `}} />}
       {productionBuild && id==='home' && <>
         {/* A same-tab layout hint only. The session still determines access and content. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{__html:`
@@ -36,7 +54,7 @@ export async function SitePage({locale,...props}) {
         <link rel="preload" as="image" media="not all and (max-width:699px)" href="/ui/assets/lake-desktop.webp" fetchPriority="high" />
       </>}
       {productionBuild && id==='map' && <>
-        <link rel="modulepreload" href={design.assets.map} />
+        <link rel="modulepreload" href={client.map} />
         <link rel="preload" as="script" href={design.assets.engine} />
         <link rel="preload" as="fetch" crossOrigin="anonymous" href="/map/centres.json" />
       </>}
@@ -46,7 +64,7 @@ export async function SitePage({locale,...props}) {
         <span>{cloudflareBuild ? 'Staging preview · Use sample data' : integrationEnabled && !fixture ? 'Local integration · Use sample data' : 'Local demo · Use sample data'}</span>
         {demoEnabled && !cloudflareBuild && <a href="/ui-review">Review states</a>}
       </aside>}
-      {productionBuild ? <script src={design.assets.script} type="module" /> :
+      {productionBuild ? <script src={client.script} type="module" /> :
         <Script src="/frontend/index.js" type="module" strategy="afterInteractive" />}
     </div>
   );

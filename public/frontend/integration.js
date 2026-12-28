@@ -1,3 +1,4 @@
+import {staffView} from './staff.js';
 import {uiLabel} from './ui-label.js';
 import {translate} from './zh.js';
 import {all, element, note, select} from './dom.js';
@@ -68,7 +69,7 @@ export async function setupIntegration(context) {
       }
     }
     if (app.dataset.staff === 'true') {
-      const {staffView} = await import('./staff.js');
+
       const staffReady = await staffView(integrated);
       if (!staffReady) return;
     }

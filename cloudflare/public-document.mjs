@@ -20,8 +20,11 @@ export function documentHandler(files){
     out.set('Content-Type','text/html; charset=utf-8');
     out.set('Vary',nextHeaders.join(', ')+', Accept');
     out.delete('Set-Cookie');
-    out.set('Cache-Control',request.headers.has('authorization') || request.headers.has('cookie')
-      ?'private, no-store, no-transform':'public, max-age=0, must-revalidate, no-transform');
+    // Only build-verified, visitor-independent HTML reaches this point.
+    // Session/API data is requested separately and never enters this cache.
+    const scope=request.headers.has('cookie')?'private':'public';
+    out.set('Cache-Control',request.headers.has('authorization')
+      ?'private, no-store':scope+', max-age=120, must-revalidate');
     return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,headers:out});
   };
 }

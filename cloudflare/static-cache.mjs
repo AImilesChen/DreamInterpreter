@@ -12,7 +12,7 @@ export function publicAssetCache(request,url,response){
   const path=url.pathname;
   const type=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   if(!type || type==='text/html')return;
-  if(versioned.test(path)){
+  if(versioned.test(path)||/^\/ui\/build\/(?:content|dream-map|part)-[a-z]+\.[A-Z0-9]{8}\.js$/.test(path)){
     const ext=path.split('.').pop();
     if(types[ext].includes(type))return 'public, max-age=31536000, immutable';
   }
