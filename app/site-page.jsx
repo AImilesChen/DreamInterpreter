@@ -4,7 +4,7 @@ import {notFound, permanentRedirect, redirect} from 'next/navigation';
 import {homeMetadata,homeSchema} from '../lib/home-seo.mjs';
 import {bySlug, browse} from '../backend/dictionary.mjs';
 import {dictionaryMetadata, dictionaryPage, symbolPage, symbolDescription, symbolHint, symbolSchema} from '../lib/dictionary-pages.mjs';
-import {artSchema,findStory,storyPage,storyRoute} from '../lib/art-story.mjs';
+import {artSchema,findStory,storyEdition,storyPage,storyRoute} from '../lib/art-story.mjs';
 import {themeByPath,themePage,themeSchema,topicCover} from '../lib/dictionary-themes.mjs';
 import Script from 'next/script';
 import design from '../generated/design.json';
@@ -16,7 +16,6 @@ import {railwayExamplePath} from '../content/railway-station-example.mjs';
 import {dedicatedCovers} from '../content/dictionary-articles.mjs';
 import {symbolCoverAlts} from '../content/zh/symbol-covers.mjs';
 import {symbolNames} from '../public/frontend/chinese-symbols.js';
-import {chineseArtStories} from '../content/zh/art.mjs';
 
 async function resolvePage({params, searchParams},locale) {
   const {segments} = await params;
@@ -40,8 +39,9 @@ async function resolvePage({params, searchParams},locale) {
     redirect(localePath('/dream-art/'+query.example,locale));
   }
   if(segments?.length===2 && segments[0]==='dream-art'){
-    const story=findStory(segments[1],design.screens.story.images);
-    if(!story)notFound();
+    const original=findStory(segments[1],design.screens.story.images);
+    if(!original)notFound();
+    const story=storyEdition(original,locale,catalogSites[locale]?.copy);
     return {path,id:'story',query,story,route:storyRoute(path,story)};
   }
   const match=/^\/dream-dictionary\/([^/]+)$/.exec(path);
@@ -86,7 +86,7 @@ export async function siteMetadata(props,locale='en') {
   const {path, route, query, entry, story, topic, scenario} = await resolvePage(props,locale);
   const publicPage = route.seo === 'index' && !query.view && !(['art','story','map'].includes(route.id) && Object.keys(query).length);
   const index = publicPage && indexingEnabled && (locale==='en'||chineseIndexPages.includes(path)) && !entry?.noindex && !((scenario || topic || path.startsWith('/dream-dictionary')) && Object.keys(query).length);
-  const localized = catalogSites[locale]?catalogSites[locale].metadata(path,{entry,story,topic,scenario}):locale==='zh' ? chineseMetadata(path) : {};
+  const localized = story?route:catalogSites[locale]?catalogSites[locale].metadata(path,{entry,topic,scenario}):locale==='zh' ? chineseMetadata(path) : {};
   const publishedPath=localePath(path,locale);
   const title=localized.title || route.title;
   const metadata = {title, robots: {index, follow: publicPage && indexingEnabled}};
@@ -95,12 +95,12 @@ export async function siteMetadata(props,locale='en') {
     metadata.other = {'ahrefs-site-verification': 'bf413790e5585012e4b894503f3593ec9acd9a519b03c8c810e848223e9094c2'};
   }
   const focus=scenario||symbolFocus.get(entry?.slug);
-  const cover=focus?scenarioCover(focus,design.screens.story.images):topic?topicCover(topic):story?{url:story.image.src,width:story.image.height,height:story.image.height,alt:locale==='zh'?chineseArtStories[story.id].alt:story.alt}
+  const cover=focus?scenarioCover(focus,design.screens.story.images):topic?topicCover(topic):story?{url:story.image.src,width:story.image.height,height:story.image.height,alt:story.alt}
     :entry && Object.hasOwn(dedicatedCovers,entry.slug)
       ? {url:'/dictionary-symbols/hero/'+entry.slug+'.webp',width:896,height:896,alt:locale==='zh'?symbolCoverAlts[entry.slug]:dedicatedCovers[entry.slug]}
     :{url:'/og-image.png',width:1200,height:630,alt:'AI Dream Interpreter'};
-  if(locale==='zh')cover.alt=entry?symbolCoverAlts[entry.slug]:story?chineseArtStories[story.id].alt:localized.title;
-  if(catalogSites[locale]){
+  if(!story&&locale==='zh')cover.alt=entry?symbolCoverAlts[entry.slug]:localized.title;
+  if(!story&&catalogSites[locale]){
     const alt=catalogSites[locale].copy(cover.alt);
     cover.alt=alt===cover.alt?localized.title:alt;
   }
@@ -123,7 +123,6 @@ export async function SitePage({locale,...props}) {
   const screen = topic||scenario?design.screens.dictionary:id==='symbol'?design.screens.snake:design.screens[id];
   const html = scenario?scenarioPage(design.screens,scenario)
     : topic?themePage(design.screens,topic)
-    : story?storyPage(screen.html,locale==='zh'?{...story,...chineseArtStories[story.id]}:story)
     : id==='dictionary'?dictionaryPage(design.screens,selection)
     : entry?symbolPage(design.screens,entry)
     : id==='art' && ['create','mine','review'].includes(query.tab)?screen.tabHtml
@@ -131,11 +130,11 @@ export async function SitePage({locale,...props}) {
   const fixture = demoEnabled && query.fixture === '1';
   const focus=scenario||symbolFocus.get(entry?.slug);
   const cover=focus?scenarioCover(focus,design.screens.story.images).url:topic?topicCover(topic).url:undefined;
-  const markup=localizedPage(html,{path,locale,entry,selection,cover,query});
-  const meta=catalogSites[locale]?catalogSites[locale].metadata(path,{entry,story,topic,scenario}):locale==='zh'?chineseMetadata(path):{};
-  const localizedSchema=!entry && locale!=='en' && chineseIndexPages.includes(path) && !Object.keys(query).length
-    ? JSON.stringify({'@context':'https://schema.org','@type':path==='/'?'WebSite':entry||topic||scenario||story?'Article':'WebPage',
-      ...(story?{headline:catalogSites[locale]?catalogSites[locale].copy(story.title):chineseArtStories[story.id].title,image:'https://dreaminterpretation.online'+story.image.src,about:catalogSites[locale]?catalogSites[locale].copy(story.topic):chineseArtStories[story.id].topic}:{}),
+  const shell=localizedPage(html,{path,locale,entry,selection,cover,query});
+  const markup=story?storyPage(shell,story,screen.images):shell;
+  const meta=story?route:catalogSites[locale]?catalogSites[locale].metadata(path,{entry,topic,scenario}):locale==='zh'?chineseMetadata(path):{};
+  const localizedSchema=!story && !entry && locale!=='en' && chineseIndexPages.includes(path) && !Object.keys(query).length
+    ? JSON.stringify({'@context':'https://schema.org','@type':path==='/'?'WebSite':topic||scenario?'Article':'WebPage',
       name:meta.title,description:meta.description,inLanguage:locales[locale].lang,url:'https://dreaminterpretation.online'+localePath(path,locale)}).replaceAll('<','\\u003c')
     :null;
   return (
@@ -170,7 +169,7 @@ export async function SitePage({locale,...props}) {
       <div className="screen-content" dangerouslySetInnerHTML={{__html: markup}} />
       {localizedSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:localizedSchema}} />}
       {locale==='en' && id==='home' && productionBuild && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:homeSchema()}} />}
-      {locale==='en' && (story || id==='art') && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:artSchema(route,story,design.screens.story.images)}} />}
+      {(story || (locale==='en' && id==='art')) && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:artSchema(route,story,design.screens.story.images)}} />}
       {entry && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:symbolSchema(entry,locale,meta.description)}} />}
       {locale==='en' && scenario && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:scenarioSchema(scenario)}} />}
       {locale==='en' && topic && !Object.keys(query).length && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:themeSchema(topic)}} />}

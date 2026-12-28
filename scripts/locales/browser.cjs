@@ -128,7 +128,7 @@ const state={mode:'production',account:{id,email:'reader@example.invalid'},chara
       await page.locator('.print-open[href="/zh/dream-art/aurora"]').click();
       await page.waitForURL('**/zh/dream-art/aurora');
       await page.locator('.dream-picture img').evaluate(img=>img.decode());
-      assert.equal(await page.locator('.dream-reading p').count(),5);
+      assert.ok(await page.locator('.dream-reading p').count()>=9);
       assert.equal(await page.locator('.dream-subject').getAttribute('href'),'/zh/dream-dictionary/aurora');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await page.screenshot({path:out+'/zh-aurora-'+width+'.png'});

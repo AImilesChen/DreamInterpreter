@@ -46,7 +46,7 @@ async function inspect(path){
     check(!titles.has(title)&&title.includes(chineseMetadata(path).title),link,'title');
     check(!descriptions.has(description)&&/\p{Script=Han}/u.test(description||''),link,'description');
     titles.add(title); descriptions.add(description);
-    const schemas=$('script[type="application/ld+json"]').map((_,el)=>JSON.parse($(el).html())).get();
+    const schemas=$('script[type="application/ld+json"]').map((_,el)=>JSON.parse($(el).html())).get().flatMap(schema=>schema['@graph']??schema);
     check(schemas.some(s=>s.inLanguage===lang&&s.url===url),link,'JSON-LD');
     const visible=$('main').clone().find('a[data-letter],.language-picker').remove().end().text().replace(/DeepSeek|Google|Dream Interpreter|Natural Earth|MapLibre|English|GPS/g,'');
     check(!/[a-z]{3}/i.test(visible),link,'English in main content');
@@ -61,11 +61,11 @@ async function inspect(path){
     }
     if(path.startsWith('/dream-art/')){
       const story=chineseArtStories[slug], img=$('.dream-picture img'), src=img.attr('src');
-      check($('main h1').text()===story.title && description===story.description,link,'story metadata');
-      check($('.dream-text p').length===story.story.length && $('.dream-reading p').length===story.reading.length,link,'story paragraphs');
-      check($('.dream-reading h3').length===4&&links.includes($('.dream-subject').attr('href')),link,'interpretation and symbol');
+      check($('main h1').text()===story.title && description===chineseMetadata(path).description,link,'story metadata');
+      check($('.dream-text p').length===story.story.length && $('.dream-reading>p').not('.dream-credit').length>=8,link,'story paragraphs');
+      check($('.dream-reading>h3').length===4&&links.includes($('.dream-subject').attr('href')),link,'interpretation and symbol');
       check(img.attr('alt')===story.alt&&$('meta[property="og:image:alt"]').attr('content')===story.alt,link,'story alt');
-      check(schemas.some(s=>s.image===origin+src&&s.headline===story.title),link,'story schema');
+      check(schemas.some(s=>s.image?.contentUrl===origin+src&&s.headline===story.title),link,'story schema');
       const response=await get(src);
       check(response.headers.get('content-type')?.startsWith('image/')&&(await response.arrayBuffer()).byteLength>100,link,'story image');
       stories.add(zh);

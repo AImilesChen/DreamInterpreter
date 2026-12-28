@@ -39,7 +39,7 @@ test('Every artwork has one self-contained story and one reading',()=>{
     const $=load(storyPage('<main></main>',item));
     assert.equal($('h1').text(),item.title);
     assert.equal($('article').length,1);
-    assert.equal($('h2').text(),'Dream Interpretation');
+    assert.equal($('.dream-reading h2').text(),'Dream interpretation');
     assert.equal($('.dream-picture img').attr('src'),id+'.webp');
     assert.equal($('.dream-text').length,1);
     assert.equal($('.dream-reading').length,1);
@@ -51,10 +51,10 @@ test('Every artwork has one self-contained story and one reading',()=>{
     const reading=$('.dream-reading');
     assert.ok(reading.find('h2 + p').text().length>40,id);
     assert.ok(reading.find('h3 + p').length>=4,id);
-    assert.ok(reading.text().split(/\s+/).length>=150,id);
+    assert.ok(reading.text().split(/\s+/).length>=360,id);
     assert.match(reading.text(),/\?/,id);
     readings.add(reading.text());
-    actions.add(reading.find('p').last().text());
+    actions.add(reading.find('.dream-reflect p').text());
     bodies.add($('.dream-text').text());
   }
   for(const set of [bodies,readings,actions])assert.equal(set.size,ids.length);

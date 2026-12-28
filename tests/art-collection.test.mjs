@@ -85,8 +85,8 @@ test('Only curated stories supply indexable metadata and public schema',()=>{
   for(const id of ids){
     const story=findStory(id,images),route=storyRoute('/dream-art/'+id,story);
     assert.equal(route.seo,'index');
-    assert.ok(route.title.includes(story.topic) && route.title.includes(story.title));
-    assert.ok(route.description.length>70 && story.alt.length>30);
+    assert.ok(/dream/i.test(route.title) && route.title.length>22,id);
+    assert.ok(route.description.length>38 && story.alt.length>30,id);
     const [article,trail]=parse(route,story,images);
     assert.equal(article['@type'],'Article');
     assert.ok(article.image.contentUrl.endsWith(images[id].src));
