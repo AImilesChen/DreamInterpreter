@@ -15,10 +15,23 @@ const ids=Object.keys(reports);
 for(const [locale,{lang}] of Object.entries(locales)){
   test('Illustrated readings, metadata and navigation in '+lang,()=>{
     assert.deepEqual(Object.keys(readings[locale]).sort(),[...ids].sort());
-    const titles=new Set(),hooks=new Set(),questions=new Set();
+    const titles=new Set(),hooks=new Set(),questions=new Set(),paragraphs=new Map();
     for(const id of ids){
       const entry=findStory(id,images);
       const article=storyEdition(entry,locale,catalogSites[locale]?.copy);
+      assert.equal(article.story.length,entry.story.length,id);
+      assert.ok(article.intro.trim(),id+' missing opening interpretation');
+      assert.equal(article.sections.length,4,id);
+      for(const text of [article.hook,...article.story,article.intro,...article.sections.flat(),article.question]){
+        const key=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+        assert.ok(key,id+' empty text');
+        if(locale==='zh'||locale==='ja')assert.match(text,/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,id);
+        else assert.doesNotMatch(text,/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,id);
+        // Short section titles can legitimately recur across stories.
+        if(key.length<24)continue;
+        assert.ok(!paragraphs.has(key),id+' repeats a paragraph in '+paragraphs.get(key));
+        paragraphs.set(key,id);
+      }
       const path='/dream-art/'+id;
       const route=storyRoute(path,article);
       const $=load(storyPage('<main></main>',article,images));
@@ -50,8 +63,8 @@ for(const [locale,{lang}] of Object.entries(locales)){
       questions.add(article.question);
       if(locale!=='en'){
         const en=storyEdition(entry);
-        const originals=new Set([en.alt,...en.story,...en.sections.flat(),en.question,en.hook]);
-        for(const line of [article.alt,...article.story,...article.sections.flat(),article.question,article.hook]){
+        const originals=new Set([en.alt,en.intro,...en.story,...en.sections.flat(),en.question,en.hook]);
+        for(const line of [article.alt,article.intro,...article.story,...article.sections.flat(),article.question,article.hook]){
           assert.ok(line.trim()&&!originals.has(line),id+' '+line);
         }
       }
