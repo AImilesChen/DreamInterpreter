@@ -71,7 +71,7 @@ try {
     }));
     console.log(locale,targets.size,'pages verified');
   }
-  await copyFile('cloudflare/_redirects',root+'/_redirects');
+  // Canonical host redirects for documents stay in the Worker. Asset rules cannot match a host.
   // Exact paths prevent a missing chunk (404) from receiving a year of immutable caching.
   let headers=await readFile('cloudflare/_headers','utf8');
   for(const dir of ['_next/static','ui/build']){
