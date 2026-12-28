@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+/ui/assets/*
+  Cache-Control: public, max-age=86400
+/map/*
+  Cache-Control: public, max-age=86400
+/scenarios/*
+  Cache-Control: public, max-age=3600
+/dictionary-symbols/*
+  Cache-Control: public, max-age=3600
+/ui/dict/*
+  Cache-Control: public, max-age=0, must-revalidate

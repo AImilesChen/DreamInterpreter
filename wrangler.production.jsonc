@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dreaminterpretation-production",
-  "main": "cloudflare/worker.mjs",
+  "main": "cloudflare/production.mjs",
   "compatibility_date": "2026-12-15",
   "compatibility_flags": [
     "nodejs_compat"
@@ -13,7 +13,11 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
     "html_handling": "none",
-    "run_worker_first": true
+    "run_worker_first": [
+      "/*", "!/_next/static/*", "!/ui/build/*", "!/ui/assets/*", "!/ui/dict/*",
+      "!/ui/system/*", "!/frontend/*", "!/map/*", "!/dictionary-symbols/*",
+      "!/scenarios/*", "!/og-image.png", "!/moonwave.webp", "!/google-signin.png"
+    ]
   },
   "vars": {
     "DREAM_MODE": "production",

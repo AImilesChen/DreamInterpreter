@@ -13,7 +13,7 @@ function knownToken(request,secret) {
   return difference===0;
 }
 
-export default {
+export const createWorker=publicDocument=>({
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     const local=env.DREAM_MODE==='local' && loopback(url.hostname);
@@ -34,7 +34,8 @@ export default {
     }
     if (/^\/api\/dictionary(?:\/|$)/.test(url.pathname)) return dictionaryAPI(request);
     if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx);
-    const rendered=await next.fetch(request,env,ctx);
+    const page=live && publicDocument && await publicDocument(request,url,env);
+    const rendered=page || await next.fetch(request,env,ctx);
     const shared=live && /^\/dreams\/[a-f0-9-]{36}$/.test(url.pathname);
     const missing=shared && !await env.DB.prepare("SELECT 1 FROM shared_posts WHERE id=? AND status='published' AND (in_gallery=1 OR ?=1)").bind(url.pathname.split('/')[2],Number(env.DREAM_MAP_ENABLED==='1')).first();
     const response=new Response(rendered.body,missing?{status:404,headers:rendered.headers}:rendered);
@@ -44,10 +45,13 @@ export default {
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('X-Content-Type-Options','nosniff');
     response.headers.set('X-Frame-Options','DENY');
+    if (page) return response;
     const assetCache=live && publicAssetCache(request,url,response);
     if (assetCache) response.headers.set('Cache-Control',assetCache);
     else if (!local && (!live || !url.pathname.startsWith('/_next/static/'))) response.headers.set('Cache-Control','private, no-store, no-transform');
     return response;
   },
   scheduled(_controller,env,ctx) {ctx.waitUntil(purge(env));},
-};
+});
+
+export default createWorker();

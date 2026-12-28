@@ -11,7 +11,9 @@ delete env.DREAM_BACKEND_LOCAL;
 delete env.DREAM_UI_DEMO;
 delete env.DREAM_ENABLE_INDEXING;
 delete env.NEXT_PUBLIC_DREAM_LIVE;
+delete env.DREAM_COMPILE_VIEWS;
 if (mode==='build-production') {
+  env.DREAM_COMPILE_VIEWS='1';
   env.NEXT_PUBLIC_DREAM_LIVE='1';
   env.DREAM_ENABLE_INDEXING='1';
 }
@@ -27,7 +29,9 @@ function app(name,...args) {
 }
 function build() {
   run(process.execPath,['scripts/sync-design.mjs']);
+  if(mode==='build-production')run(process.execPath,['scripts/compile-views.mjs']);
   app('opennextjs-cloudflare','build');
+  if(mode==='build-production')run(process.execPath,['scripts/render-public.mjs']);
 }
 function manifest() {
   const directory='docs/cloudflare-proof';
