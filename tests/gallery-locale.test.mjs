@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 import {connectGallery,shareReceipt} from '../public/frontend/gallery.js';
 import {translate} from '../public/frontend/zh.js';
 import {themes,reasons} from '../public/frontend/gallery-options.js';
+import {localeCodes} from '../public/frontend/locale.js';
+
+test('The compact map dialog has local labels for fields, disclosure and controls',()=>{
+  for(const locale of localeCodes){
+    for(const key of ['Dream title','Dream text','Show full dream','Show less','Country or region',
+      'Include my interpretation','Include artwork','Also show in Dream Art',
+      'Only what you select is public. Your exact location stays private.',
+      'Cancel','Confirm sharing','Close','Save changes']){
+      const label=translate(key,locale);
+      assert.ok(label?.trim(),locale+' '+key);
+      if(locale==='en')assert.equal(label,key);
+      else assert.notEqual(label,key,locale+' '+key);
+    }
+  }
+});
 
 test('All public theme and report options have Chinese display names and stable English values',()=>{
   for(const option of [...themes,...reasons,'← Choose another dream','Search my journal','Private dream art','View dream →','Download JPG','Review artwork','Reports']){
