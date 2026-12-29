@@ -495,6 +495,10 @@ test('Dream Map publishes a country-level snapshot, protects the journal and ret
     await assert.rejects(g.submit(a,{...p,...patch}),{status:400});
   }
   await assert.rejects(g.submit(a,{...p,shareReading:true,reading:'Not a saved reading'}),{status:409});
+  for(const patch of [{title:'reader@example.test'},{story:'Please call +1 (416) 555-0100'},{story:'请联系我：a＠example．com'}]){
+    await assert.rejects(g.submit(a,{...p,...patch}),{status:400,code:'personal_details'});
+  }
+  p.story='At the end of the street, I found a book with my name on the cover.';
   p.requestKey=crypto.randomUUID();
   const {id}=await g.submit(a,{...p,reading:'Hidden',latitude:32,reflection:'Never public'});
   assert.equal((await g.submit(a,p)).id,id);

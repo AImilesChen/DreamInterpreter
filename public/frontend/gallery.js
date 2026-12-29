@@ -1,4 +1,5 @@
 import {dateField} from './local-forms.js';
+import {findContact} from './share-contact.js';
 import {ptName} from './portuguese-symbols.js';
 import {frName} from './french-symbols.js';
 import {jaName} from './japanese-symbols.js';
@@ -423,6 +424,14 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
           update();
           panel.append(details,el('p',translate(notice)),consent.l,box(action(uiLabel('Confirm sharing'),async()=>{
             if(!next.country||!consent.c.checked)return note(panel,translate('Choose a country and confirm the preview.'),'bad');
+            for(const [label,value] of [['Dream title',next.title],['Dream text',next.story],['AI interpretation',next.reading]]){
+              const hit=findContact(value);
+              if(!hit)continue;
+              const status=note(panel,translate(label)+' · '+translate('Check the public text for contact details or links.'),'bad');
+              status.append(el('mark',value.slice(hit.start,hit.end)));
+              status.scrollIntoView({block:'nearest'});
+              return;
+            }
             await api(path,'PATCH',{destination:dest,country:next.country,consent:true});
             changed=true;await render(shareReceipt(next));
           },'button gold'),action(uiLabel('Cancel'),()=>render())));
@@ -480,6 +489,34 @@ export function mapShareDefaults({post,reading,locked,images,requestedArt}){
 
 // The editable form is the public preview. Existing posts start from their
 // public snapshot, never from later private edits to the journal.
+function checkPublicText(status,title,story,reading,include,showReading){
+  status.querySelector(':scope > .slot-feedback')?.remove();
+  for(const [label,input] of [['Dream title',title],['Dream text',story]]){
+    const hit=findContact(input?.value);
+    if(!hit)continue;
+    const message=hit.kind==='email'?'Remove the highlighted email address.':
+      hit.kind==='phone'?'Remove the highlighted phone number.':'Remove the highlighted text.';
+    const warning=note(status,translate(label)+' · '+translate(message),'bad');
+    input.setAttribute('aria-invalid','true');
+    input.focus();
+    input.setSelectionRange(hit.start,hit.end);
+    input.scrollIntoView({block:'nearest'});
+    input.addEventListener('input',()=>{
+      input.removeAttribute('aria-invalid');
+      warning.remove();
+    },{once:true});
+    return false;
+  }
+  const hit=include.checked&&findContact(reading);
+  if(!hit)return true;
+  const warning=note(status,translate('The highlighted details are in your interpretation.'),'bad',[
+    action('Exclude interpretation',()=>include.click(),'art-action')
+  ]);
+  include.addEventListener('change',()=>warning.remove(),{once:true});
+  showReading(hit);
+  return false;
+}
+
 function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveDraft,temporaryId,requestedArt,locked}){
   const form=el('form',null,'art-share map-preview');
   const title=el('input'),story=el('textarea'),country=countryList();
@@ -519,12 +556,12 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
   const adjust=el('details',null,'map-adjust');
   adjust.append(el('summary',translate('Adjust sharing')));
   const include=toggle('Include my interpretation');
+  const preview=el('details',null,'map-reading'),copy=el('div',reading,'art-text');
   if(defaults.readable){
     include.c.checked=defaults.include;
-    const preview=el('details',null,'map-reading');
-    preview.append(el('summary',translate('Preview')),el('div',reading,'art-text'));
+    preview.append(el('summary',translate('Preview')),copy);
     preview.hidden=!include.c.checked;
-    include.c.onchange=()=>{preview.hidden=!include.c.checked;preview.open=false;};
+    include.c.onchange=()=>{preview.hidden=!include.c.checked;preview.open=false;copy.textContent=reading;};
     adjust.append(include.l,preview);
   }else if(reading && !locked)body.append(el('p',translate('This interpretation exceeds the 8,000-character sharing limit and will stay private.')));
   if(post?.reading && !include.c.checked){
@@ -590,6 +627,12 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
       ...(attach.c.checked && picture.value && {artwork:true,artId:picture.value,shareCountry:gallery.c.checked && showCountry.c.checked}),
       title:title.value.trim(),story:story.value.trim(),country:country.value};
     if(!payload.title||!payload.story)return note(footer,translate('Add a title and dream text.'),'bad');
+    if(!checkPublicText(footer,title,story,reading,include.c,({start,end})=>{
+      adjust.open=preview.open=true;
+      const mark=el('mark',reading.slice(start,end));
+      copy.replaceChildren(reading.slice(0,start),mark,reading.slice(end));
+      mark.scrollIntoView({block:'center'});
+    }))return;
     const fields=Array.from(form.elements);
     for(const input of fields)input.disabled=true;
     try{
@@ -731,6 +774,11 @@ async function sharing(target,entry,images,artId,close,onShared){
     if(!payload.title)return note(form,translate('Enter a public title.'),'bad');
     if(payload.gallery&&!payload.artwork)return note(form,translate('Choose an artwork for the gallery.'),'bad');
     if(!payload.artwork&&!payload.story&&!payload.reading)return note(form,translate('Include dream text, an interpretation or artwork.'),'bad');
+    if(payload.map&&!checkPublicText(form,title,text.c.checked?story:null,reading.value,ai.c,({start,end})=>{
+      reading.focus();
+      reading.setSelectionRange(start,end);
+      reading.scrollIntoView({block:'center'});
+    }))return;
     consent.c.checked=false;
     confirm.replaceChildren(el('h2',translate('Public preview')),destinationNote(payload),...previewParts(payload),
       el('p',translate(notice),'art-meta'),el('p',translate('Dreams that pass automatic checks go public immediately. Other submissions stay private during review.')),consent.l,

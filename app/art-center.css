@@ -122,6 +122,9 @@ dialog.share-dialog .map-confirm .row{display:flex;justify-content:flex-end;gap:
 dialog.share-dialog .map-confirm .button{min-width:0;min-height:44px;height:auto;line-height:1.3;padding:10px 16px;font-size:16px;white-space:normal;overflow-wrap:anywhere}
 dialog.share-dialog .map-confirm .button:first-child{flex-shrink:0}
 dialog.share-dialog .map-confirm .slot-feedback{font-size:14px;margin:6px 0 0}
+dialog.share-dialog .map-confirm .slot-feedback .row{justify-content:flex-start}
+dialog.share-dialog .map-fields ::selection,dialog.share-dialog mark{background:#ffdb90;color:#102139}
+dialog.share-dialog mark{overflow-wrap:anywhere}
 @media(max-width:480px){
   dialog.share-dialog .map-confirm .button{font-size:15px;padding-inline:10px}
   dialog.share-dialog .map-confirm .gold{flex:1}

@@ -1,3 +1,4 @@
+import {findContact} from '../public/frontend/share-contact.js';
 import {assert, cleanText, key, day} from '../backend/policy.mjs';
 import {countries, reasons, themes} from '../public/frontend/gallery-options.js';
 import {symbolSlugs as symbols} from '../backend/dictionary.mjs';
@@ -10,7 +11,7 @@ import {artModels} from './fal.mjs';
 function screen(text,model){
   if(model!==null&&model!=='openai-imagegen'&&!Object.values(artModels).includes(model))return 'Check image source';
   const normalized=text.normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/gu,'');
-  if(/@|https?:|www\.|\b\w+\.(com|org|net|io|xyz|online)\b|(?:\d[\s()+.\-]*){6}|\b(?:my (?:name|address|phone)|named|call me|contact me|street|avenue|road|passport|social security)\b|地址|姓名|电话|微信|邮箱/i.test(normalized))return 'Possible personal or contact details';
+  if(findContact(text))return 'Possible personal or contact details';
   if(/\b(nud\w*|porn\w*|sex\w*|nsfw|erotic\w*|rape|incest|gore|kill\w*|blood\w*|violent|abuse|torture|suicid\w*|self.harm|hate|slur|child\w*|minor|schoolgirl|schoolboy|teen\w*|kid[s]?|celebrity|copyright)\b|裸|色情|性侵|未成年|暴力|血腥|自杀|杀人|儿童/iu.test(normalized))return 'Check sensitive content';
   if(/\b(?:buy now|promo code|discount|free money|follow me|subscribe to)\b|<[^>]+>/i.test(normalized))return 'Possible spam';
   return null;
@@ -78,7 +79,7 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     assert(mapEnabled,404,'unavailable',unavailable);
   }
   function checkLocation(text){
-    assert(screen(text,null)!=='Possible personal or contact details',400,'personal_details','Remove names, addresses and contact details before sharing on the map.');
+    assert(!findContact(text),400,'personal_details','Check the public text for contact details or links.');
   }
   // Private lookup only. A map copy made from a preview has a deterministic
   // journal key. Matching text alone is never proof of a link to a report.

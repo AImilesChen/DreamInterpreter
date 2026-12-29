@@ -4,6 +4,44 @@ import {connectGallery,shareReceipt,mapShareDefaults} from '../public/frontend/g
 import {translate} from '../public/frontend/zh.js';
 import {themes,reasons} from '../public/frontend/gallery-options.js';
 import {localeCodes} from '../public/frontend/locale.js';
+import {findContact} from '../public/frontend/share-contact.js';
+
+test('Dreams about phones, names and streets do not contain contact details by themselves',()=>{
+  for(const line of [
+    'At the end of the street, I found a book with my name on the cover.',
+    'I saw 3 people on the road. A stranger named Max said he would call me.',
+    '我听见有人喊我的姓名，电话响了，我却想不起家里的地址。微信和邮箱都打不开。',
+    'En la calle oí mi nombre y sonó el teléfono.',
+    'Mein Name stand auf dem Brief. Die Straße war leer.',
+    'Le téléphone sonnait au bout de la rue.',
+    'Ouvi meu nome na rua e perdi o telefone.',
+    '電話が鳴った。手紙には名前と住所が書いてあった。',
+    'Ticket 123456 at 12:30 on 2026-12-25. Train 12345\n67890.',
+    '25.12.2026 / 12-25-2026'
+  ])assert.equal(findContact(line),null,line);
+});
+
+test('Share checks locate the first contact in the original editable text',()=>{
+  for(const [value,kind] of [
+    ['test+book@example.test','email'],['１２３４５６７８９０','phone'],
+    ['a＠example．com','email'],['a@exam\u200bple.test','email'],
+    ['+1 (416) 555-0100','phone'],['555-1234','phone'],['123 Main Street','other'],
+    ['https://example.test/path','other'],['微信号：abc1234','other']
+  ]){
+    const prefix='📖 café ﬁ 　';
+    assert.deepEqual(findContact(prefix+value+' and second@example.test'),{start:prefix.length,end:prefix.length+value.length,kind});
+  }
+});
+
+test('Contact warnings and the interpretation action are localized',()=>{
+  for(const locale of localeCodes.filter(code=>code!=='en')){
+    for(const key of ['Check the public text for contact details or links.','Remove the highlighted email address.',
+      'Remove the highlighted phone number.','Remove the highlighted text.',
+      'The highlighted details are in your interpretation.','Exclude interpretation']){
+      assert.notEqual(translate(key,locale),key,locale+' '+key);
+    }
+  }
+});
 
 test('New shares include the complete reading and newest available artwork only',()=>{
   const images=[{id:'first',createdAt:1},{id:'latest',createdAt:5},{id:'older',createdAt:3}];
