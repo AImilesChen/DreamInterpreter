@@ -36,7 +36,7 @@ async function rateCheck(db,request,env,url,local) {
   return digest;
 }
 
-export async function handleApi(request,env,ctx) {
+export async function handleApi(request,env,ctx,thumbnail) {
   const url=new URL(request.url);
   const local=env.DREAM_MODE==='local' && loopback(url.hostname);
   const origin=env.DREAM_INTEGRATION_ORIGIN ? new URL(env.DREAM_INTEGRATION_ORIGIN).origin : url.origin;
@@ -63,7 +63,7 @@ export async function handleApi(request,env,ctx) {
       if (ctx) options.waitUntil=task=>ctx.waitUntil(task);
     }
     return await makeHandler({service:createD1Service(db,options),billing:createD1Billing(db,options),
-      origin,secure:origin.startsWith('https://'),local,production,google})(request,url.pathname.slice(5).split('/').filter(Boolean));
+      origin,secure:origin.startsWith('https://'),local,production,google,thumbnail})(request,url.pathname.slice(5).split('/').filter(Boolean));
   } catch(error) {
     return Response.json({
       code:error instanceof ApiError?error.code:'worker_configuration',

@@ -74,6 +74,9 @@ html:not(:lang(zh)):not(:lang(ja)) .pricing .intro h1 {font-family:Serif4,Georgi
 }
 .pricing .closeout h2 {font-size:clamp(20px,2.1vw,28px)}
 .pricing .closeout p {margin-top:6px}
+@media(max-width:699px) {
+  .pricing .closeout {background-image:linear-gradient(to right,#132640f5,#13264080),url('/ui/assets/lake-mobile.webp')}
+}
 .pricing .closebuttons {display:flex;align-items:center;gap:20px;font-size:16px;flex-wrap:wrap}
 @media(min-width:961px) {
   .pricing .tiers section {display:grid;grid-row:span 5;grid-template-rows:subgrid;gap:0}

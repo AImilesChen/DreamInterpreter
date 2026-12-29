@@ -39,8 +39,10 @@ function action(label,fn,style='button'){
   });
   return b;
 }
-function photo(url,title){
-  const img=el('img');img.alt=title;img.src=url;img.loading='lazy';img.decoding='async';
+function photo(url,title,card=false){
+  const img=el('img');img.alt=title;img.loading='lazy';img.decoding='async';
+  if(card)img.srcset=url+'?w=480 1x, '+url+'?w=768 2x';
+  img.src=card?url+'?w=480':url;
   img.addEventListener('error',()=>{img.replaceWith(el('p',translate('Image unavailable.')));});
   return img;
 }
@@ -113,7 +115,7 @@ function publicCard(p){
   const body=el('div');
   body.append(el('small',translate('AI-generated artwork')),el('h3',p.title),el('p',day(p.publishedAt)+(p.country?' · '+regionNames.of(p.country):''),'art-meta'),
     box(el('span','♡ '+count(p.likes)),el('span',translate('View dream →'))));
-  a.append(photo(imageURL(p.id),p.title),body);
+  a.append(photo(imageURL(p.id),p.title,true),body);
   return a;
 }
 async function browse(target,query){

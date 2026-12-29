@@ -34,7 +34,7 @@ async function readBody(request, max) {
   return body + decoder.decode();
 }
 
-export function makeHandler({service, billing, origin, secure = false, local = false, production = false, google}) {
+export function makeHandler({service, billing, origin, secure = false, local = false, production = false, google, thumbnail}) {
   return async function handle(request, parts) {
     const headers = {'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow'};
     const reply = (value, status = 200) => Response.json(value, {status, headers});
@@ -63,6 +63,10 @@ export function makeHandler({service, billing, origin, secure = false, local = f
       // The public list needs no identity. Avoid racing the session cookie.
       if(path==='gallery' && method==='GET' && service.gallery){
         return reply(await service.gallery.browse(new URL(request.url).searchParams));
+      }
+      if(thumbnail && service.gallery && method==='GET' && parts.length===3 && parts[0]==='gallery' && parts[2]==='image'){
+        const width=new URL(request.url).searchParams.get('w');
+        if(['128','192','480','768'].includes(width))return await thumbnail(service.gallery,parts[1],Number(width));
       }
       if(parts[0]==='map' && method==='GET' && service.map){
         const q=new URL(request.url).searchParams;

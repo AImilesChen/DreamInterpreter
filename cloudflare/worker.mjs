@@ -13,7 +13,7 @@ function knownToken(request,secret) {
   return difference===0;
 }
 
-export const createWorker=publicDocument=>({
+export const createWorker=(publicDocument,thumbnail)=>({
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     const local=env.DREAM_MODE==='local' && loopback(url.hostname);
@@ -33,7 +33,8 @@ export const createWorker=publicDocument=>({
       });
     }
     if (/^\/api\/dictionary(?:\/|$)/.test(url.pathname)) return dictionaryAPI(request);
-    if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx);
+    if (url.pathname.startsWith('/api/')) return handleApi(request,env,ctx,thumbnail &&
+      ((gallery,id,width)=>thumbnail(request,ctx,gallery,id,width)));
     const page=live && publicDocument && await publicDocument(request,url,env);
     const rendered=page || await next.fetch(request,env,ctx);
     const shared=live && /^\/dreams\/[a-f0-9-]{36}$/.test(url.pathname);

@@ -191,17 +191,20 @@ if(live && screens.art && settings.DREAM_AI_ENABLED==='1'){
   const $=load(screens.home.html);
   prepareHome($,{map:Boolean(visibility.map),checkout:settings.DREAM_CHECKOUT_ENABLED==='1',images:screens.story.images});
   $('.home-content img').attr({loading:'lazy',decoding:'async',fetchpriority:'low'});
-  // The lookup tiles are at most 88 CSS pixels wide. Keep the original for high DPI and fallback.
-  for(const img of $('.symbol-links img').toArray()){
+  // Use the same artwork at card resolution, preserving high DPI originals.
+  for(const img of $('.symbol-links img,.theme-grid img,.case-grid img').toArray()){
     const src=$(img).attr('src');
     const original=await readFile(target('public'+src));
     const sourceImage=sharp(original);
     const {width}=await sourceImage.metadata();
-    if(width<=224)continue;
-    const small=await sourceImage.resize(224).webp({quality:90}).toBuffer();
+    const story=$(img).closest('.case-grid').length;
+    const theme=$(img).closest('.theme-grid').length;
+    const size=story?360:theme?256:224;
+    if(width<=size)continue;
+    const small=await sourceImage.resize(size).webp({quality:84}).toBuffer();
     if(small.length<original.length){
       const url=await fingerprint(src,small);
-      $(img).attr({srcset:url+' 224w, '+src+' '+width+'w',sizes:'88px'});
+      $(img).attr({srcset:url+' '+size+'w, '+src+' '+width+'w',sizes:story?'(max-width:760px) 92vw, 354px':theme?'(max-width:700px) 44vw, 210px':'88px'});
     }
   }
   screens.home.html=$('body').html();
@@ -218,6 +221,19 @@ await writeFile(target('generated/zh-index.json'), JSON.stringify(chineseIndexPa
 const {coverSources,previewCatalog}=await import('../lib/dictionary-previews.mjs');
 const {localeCodes}=await import('../public/frontend/locale.js');
 await mkdir(target('public/ui/dict/'),{recursive:true});
+// Featured icons differ from the dictionary's editorial hero photographs.
+await mkdir(target('public/ui/dict/icons/'),{recursive:true});
+for(const slug of ['water','teeth','snake','moon','house','volcano']){
+  const input=await readFile(target('public/dictionary-symbols/'+slug+'.webp'));
+  const bytes=await sharp(input).resize(224).webp({quality:84}).toBuffer();
+  await writeFile(target('public/ui/dict/icons/'+slug+'.webp'),bytes);
+}
+const {themes}=await import('../content/dictionary-themes.mjs');
+for(const {hero} of themes){
+  const input=await readFile(target('public/dictionary-symbols/hero/'+hero+'-480.webp'));
+  const bytes=await sharp(input).resize(256).webp({quality:84}).toBuffer();
+  await writeFile(target('public/ui/dict/icons/theme-'+hero+'.webp'),bytes);
+}
 const cards=Object.entries(coverSources(screens.story.images));
 for(let i=0;i<cards.length;i+=8){
   await Promise.all(cards.slice(i,i+8).map(async ([slug,src])=>{

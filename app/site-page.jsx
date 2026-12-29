@@ -22,7 +22,7 @@ export async function SitePage({locale="en",...props}) {
       data-map-module={productionBuild && id==="map"?client.map:undefined} data-screen={id} data-route={path} data-access={access}
       data-staff={isAdmin(path)} data-demo={demoEnabled || (cloudflareBuild && !productionBuild)} data-fixture={fixture}
       data-integration={integrationEnabled && !fixture}>
-      {productionBuild && ['home','art','map'].includes(id) && <script data-initial-reads="" dangerouslySetInnerHTML={{__html:`
+      {productionBuild && ['home','art','map','plans'].includes(id) && <script data-initial-reads="" dangerouslySetInnerHTML={{__html:`
         try {
           const node=document.currentScript, screen=node.parentElement.dataset.screen;
           const reads=node.reads=new Map();
@@ -31,7 +31,10 @@ export async function SitePage({locale="en",...props}) {
               signal:AbortSignal.timeout(15000)}).catch(()=>null);
             reads.set(path,response);
           }
-          if(screen==='map')start('map/summary?load=1');
+          if(screen==='map'){
+            start('map/summary?load=1');
+            if(!location.search&&!history.state?.dreamMap?.nearby)start('map/dreams?country=&offset=0');
+          }
           else {
             start('session');
             if(screen==='art'&&!location.search)start('gallery?sort=latest&offset=0');
@@ -57,6 +60,7 @@ export async function SitePage({locale="en",...props}) {
         <link rel="modulepreload" href={client.map} />
         <link rel="preload" as="script" href={design.assets.engine} />
         <link rel="preload" as="fetch" crossOrigin="anonymous" href="/map/centres.json" />
+        <link rel="preload" as="fetch" crossOrigin="anonymous" href="/map/countries.geojson" />
       </>}
       <div className="screen-content" dangerouslySetInnerHTML={{__html: markup}} />
       {schemas.map((schema,index)=><script key={index} type="application/ld+json" dangerouslySetInnerHTML={{__html:schema}} />)}

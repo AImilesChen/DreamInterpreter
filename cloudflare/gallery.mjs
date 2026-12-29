@@ -207,11 +207,18 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
     if(!mapEnabled&&row.map){row.map=0;if(!row.galleryCountry)row.country=null;}
     return {...row,themes:JSON.parse(row.themes),symbols:JSON.parse(row.symbols),liked:!!row.liked};
   }
-  async function image(i,id,review=false) {
+  async function imageRow(i,id,review,metadata=false) {
     if(review)reviewer(i);
-    const row=found(await db.one(`SELECT a.image_data FROM shared_posts p JOIN dream_art a ON a.id=p.art_id
+    return found(await db.one(`SELECT a.id${metadata?'':',a.image_data'} FROM shared_posts p JOIN dream_art a ON a.id=p.art_id
       WHERE p.id=? AND a.status='ready' AND a.entry_id=p.entry_id AND a.account_id=p.account_id
       AND ((p.status='published' AND (p.in_gallery=1 OR ?=1)) OR (?=1 AND p.status='pending'))`,key(id),+mapEnabled,Number(review)));
+  }
+  async function publicArtId(id){
+    return (await imageRow(null,id,false,true)).id;
+  }
+  async function image(i,id,review=false,expectedArt) {
+    const row=await imageRow(i,id,review);
+    if(expectedArt && row.id!==expectedArt)found(null);
     return Buffer.from(found(row.image_data),'base64');
   }
   async function like(i,id,add){
@@ -278,5 +285,5 @@ export function createGallery(db,{now=Date.now,reviewerEmail='',production=false
       count(*) FILTER (WHERE status!='hidden' AND EXISTS(SELECT 1 FROM shared_reports r WHERE r.post_id=p.id AND r.resolved_at IS NULL)) AS reports
       FROM shared_posts p`);
   }
-  return {canReview,browse,mine,submit,settings,extend,withdraw,detail,image,like,report,queue,decide,counts};
+  return {canReview,browse,mine,submit,settings,extend,withdraw,detail,image,publicArtId,like,report,queue,decide,counts};
 }

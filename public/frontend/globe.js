@@ -104,7 +104,7 @@ export async function globe({select,preview,fallback}){
   }
   function schedule(delay=6000){
     clearTimeout(timer);
-    if(paused||inspecting()||document.hidden||dead||!inView)return;
+    if(paused||inspecting()||document.hidden||dead||!inView||navigating)return;
     timer=setTimeout(()=>{
       if(map.isMoving()||marks.contains(document.activeElement))return schedule();
       hovered='';
@@ -122,6 +122,16 @@ export async function globe({select,preview,fallback}){
   for(const name of ['wheel','pointerdown','keydown','touchstart'])container.addEventListener(name,()=>{
     hovered='';returning=false;stop();schedule();
   },{passive:true,capture:true});
+  let navigating=false;
+  const header=document.querySelector('header');
+  function suspend(){navigating=true;stop();}
+  function resume(){navigating=false;schedule(500);}
+  header?.addEventListener('pointerenter',suspend);
+  header?.addEventListener('pointerleave',resume);
+  header?.addEventListener('focusin',suspend);
+  header?.addEventListener('focusout',resume);
+  header?.addEventListener('pointerdown',suspend,{passive:true});
+  window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',()=>{stop();schedule(500);});
   // Save rendering work while the reader is below the globe.
   if('IntersectionObserver' in window){
@@ -224,7 +234,18 @@ export async function globe({select,preview,fallback}){
     }
     for(const [key,b] of buttons)if(!visible.has(key)){b.remove();buttons.delete(key);}
   }
-  map.on('move',draw);
+  // Limit country collision checks during automatic rotation. Manual moves
+  // and the settled view still update immediately.
+  let lastSpinDraw=0;
+  map.on('move',()=>{
+    if(spinning){
+      const now=performance.now();
+      if(now-lastSpinDraw<50)return;
+      lastSpinDraw=now;
+    }
+    draw();
+  });
+  map.on('moveend',draw);
   map.on('resize',draw);
   map.on('zoom',label);
   let size=[container.clientWidth,container.clientHeight];

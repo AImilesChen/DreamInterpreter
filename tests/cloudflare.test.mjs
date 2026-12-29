@@ -681,6 +681,8 @@ test('Gallery publishes only authorized fields and hides after two independent r
   assert.ok((await g.browse(q('date=2020-01-01'))).nearby);
   assert.equal((await g.browse(q('sort=random'))).items[0].id,id);
   assert.equal((await g.image(visitor,id)).toString('base64'),fakeJpeg);
+  assert.equal(await g.publicArtId(id),art.id);
+  await assert.rejects(g.image(null,id,false,'replaced'),{status:404});
   assert.equal((await g.mine(one,q())).items.length,0);
   assert.equal((await g.mine(a,q())).items[0].post,id);
   await assert.rejects(g.withdraw(one,id),{status:404});
@@ -695,6 +697,7 @@ test('Gallery publishes only authorized fields and hides after two independent r
   assert.equal((await g.browse(q())).items.length,0);
   assert.equal((await g.browse(q('symbol=grandfather'))).items.length,0);
   await assert.rejects(g.image(visitor,id),{status:404});
+  await assert.rejects(g.publicArtId(id),{status:404});
   await assert.rejects(g.detail(one,id),{status:404});
   await assert.rejects(g.image(a,id,true),{status:403});
   assert.ok(await g.image(mod,id,true));

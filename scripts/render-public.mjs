@@ -42,7 +42,18 @@ async function render(path,file,locale){
   assert.equal($('.app-screen').attr('data-access'),'public',path);
   assert(!html.includes('__next_error__'),path);
   assert(!/https?:\/\/(?:localhost|127\.0\.0\.1)(?:[:/]|$)/.test(html),path);
-  await writeFile(out+'/pages/'+file+'.html',html);
+  // These complete public documents use ordinary anchors and an independent
+  // module client. Never strip framework code from streamed or dynamic views.
+  const module=$('script[type="module"][src^="/ui/build/"]');
+  const standalone=module.length===1 && $('.app-screen').parent().is('body') &&
+    !$('template[id^="B:"],[id^="S:"],next-error').length;
+  if(standalone){
+    $('link[as="script"][href^="/_next/"],script[src^="/_next/"]').remove();
+    $('script:not([src]):not([type])').each((_,node)=>{
+      if(/^(?:\(self\.__next_f=|self\.__next_f\.push\(|\(globalThis\["TURBOPACK"\])/.test($(node).text().trim()))$(node).remove();
+    });
+  }
+  await writeFile(out+'/pages/'+file+'.html',standalone?$.html():html);
 }
 
 let count=0;
@@ -74,11 +85,15 @@ try {
   // Canonical host redirects for documents stay in the Worker. Asset rules cannot match a host.
   // Exact paths prevent a missing chunk (404) from receiving a year of immutable caching.
   let headers=await readFile('cloudflare/_headers','utf8');
+  // Incremental builds can retain old fingerprints. Allocate exact header
+  // rules only to the bundles and images referenced by this design.
+  const currentDesign=await readFile('generated/design.json','utf8');
   for(const dir of ['_next/static','ui/build']){
     const files=await readdir(root+'/'+dir,{recursive:true,withFileTypes:true});
     for(const entry of files.filter(e=>e.isFile())){
       const path=(entry.parentPath+'/'+entry.name).replaceAll('\\','/').slice(root.length);
       assert(path.startsWith('/'+dir+'/'),path);
+      if(dir==='ui/build'&&!currentDesign.includes(path))continue;
       if(dir==='ui/build')assert(/\.[0-9a-f]{16}\.(?:js|css|webp)$/.test(path)||/\/(?:content|dream-map|part)-[a-z]+\.[A-Z0-9]{8}\.js$/.test(path),path);
       headers+='\n'+path+'\n  Cache-Control: public, max-age=31536000, immutable\n';
     }

@@ -1,6 +1,6 @@
 import {basePath} from './locale.js';
 
-const sections=new Set(['/','/dream-art','/dream-map','/dream-dictionary']);
+const sections=new Set(['/','/dream-art','/dream-map','/dream-dictionary','/subscription']);
 export function prefetchNavigation(app){
   const connection=navigator.connection;
   if(connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType))return;

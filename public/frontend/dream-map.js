@@ -153,7 +153,10 @@ function dreamCard(item){
   body.append(el('small',name(item.country)+' · '+formatDate.format(new Date(item.publishedAt))),el('h3',item.title));
   if(item.hasArt){
     const img=el('img');img.loading='lazy';img.alt='';
-    img.src='/api/gallery/'+resource(item.id)+'/image';img.onerror=()=>img.remove();header.append(img);
+    const src='/api/gallery/'+resource(item.id)+'/image';
+    img.width=img.height=62;img.decoding='async';
+    img.srcset=src+'?w=128 1x, '+src+'?w=192 3x';
+    img.src=src+'?w=128';img.onerror=()=>img.remove();header.append(img);
   }
   header.append(body);a.append(header);
   if(item.storyExcerpt)a.append(el('p',item.storyExcerpt));
