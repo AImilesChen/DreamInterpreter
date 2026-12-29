@@ -97,7 +97,18 @@ test('Checkout switches never replace a completed, unrelated or unconfirmed Stri
   await assert.rejects(billing.start(identity,{...annual,requestKey:body.requestKey}),{code:'order_conflict'});
   await assert.rejects(billing.start(identity,annual),{code:'order_pending'});
   session.status='open';
+  const open=await billing.pending(identity,{verify:true});
+  assert.equal(open.checkoutState,'open');
+  assert.equal(open.checkoutUrl,'https://checkout.stripe.com/test');
+  for(const [status,expected] of [['complete','processing'],['expired','expired']]){
+    session.status=status;
+    const checked=await billing.pending(identity,{verify:true});
+    assert.equal(checked.checkoutState,expected);
+    assert.equal(checked.checkoutUrl,null);
+  }
+  session.status='open';
   session.metadata.project='other.example';
+  await assert.rejects(billing.pending(identity,{verify:true}),{code:'order_mismatch'});
   await assert.rejects(billing.start(identity,annual),{code:'order_mismatch'});
   assert.equal(expirations,0);
   session.metadata.project='dreaminterpretation.online';

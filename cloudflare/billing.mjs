@@ -216,8 +216,23 @@ export function createD1Billing(db,{now=Date.now,local=false,stripe=null,product
     assert(enabled && stripe && member?.customer_ref,404,'portal_unavailable','No Stripe billing account was found.');
     return stripe.portal(member.customer_ref,locale);
   }
-  return {enabled,start,cancel,webhook,expire,settleLocal,portal,
-    async pending(identity) {return view(await db.one("SELECT * FROM orders WHERE account_id=? AND provider=? AND status='pending'",owner(identity),provider));},
+  async function pending(identity,{verify=false}={}) {
+    const row=await db.one("SELECT * FROM orders WHERE account_id=? AND provider=? AND status='pending'",owner(identity),provider);
+    const order=view(row);
+    if(!verify || !row || !stripe)return order;
+    // A completed Checkout may still be waiting for its webhook. Never offer
+    // another payment or expire the session just because D1 says pending.
+    if(!row.provider_ref)return {...order,checkoutState:'preparing',checkoutUrl:null};
+    let checkoutState;
+    try {
+      checkoutState=await stripe.pendingCheckout(row.provider_ref,row.id,false);
+    }catch(error){
+      if(error.code!=='order_pending')throw error;
+      checkoutState='processing';
+    }
+    return {...order,checkoutState,checkoutUrl:checkoutState==='open'?order.checkoutUrl:null};
+  }
+  return {enabled,start,cancel,webhook,expire,settleLocal,portal,pending,
     async status(identity,id) {return view(await lookup(identity,id));},
     async latestPaid(identity) {return view(await db.one("SELECT * FROM orders WHERE account_id=? AND status='paid' AND amount>0 ORDER BY consent_at DESC LIMIT 1",owner(identity)));}};
 }

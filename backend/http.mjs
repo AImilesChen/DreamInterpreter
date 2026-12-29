@@ -205,7 +205,8 @@ export function makeHandler({service, billing, origin, secure = false, local = f
         case 'POST billing/orders': return reply(await billing.start(identity, body));
         case 'GET billing/pending': {
           assert(billing?.pending,404,'pending_unavailable','Checkout lookup unavailable.');
-          return reply({order:await billing.pending(identity)});
+          const verify=new URL(request.url).searchParams.get('verify')==='1';
+          return reply({order:await billing.pending(identity,{verify})});
         }
         case 'GET billing/last-paid': return reply({order: await billing.latestPaid(identity)});
         case 'POST billing/cancel': return reply(await billing.cancel(identity,body.expectedSubscription));

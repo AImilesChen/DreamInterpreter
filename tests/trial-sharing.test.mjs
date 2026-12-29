@@ -1,9 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trialNotice} from '../public/frontend/stripe-billing.js';
+import {billingMode,trialNotice} from '../public/frontend/stripe-billing.js';
 import {shareSection,showEntrySharing} from '../public/frontend/gallery.js';
 import {readingOffer} from '../public/frontend/reading-offer.js';
 import {readingSharing,sharingState} from '../public/frontend/reading-sharing.js';
+
+test('Billing only offers payment for an open checkout with a link and no current subscription',()=>{
+  const order={checkoutState:'open',checkoutUrl:'https://checkout.stripe.com/test'};
+  assert.equal(billingMode(null,null),'free');
+  assert.equal(billingMode({status:'ended'},null),'ended');
+  assert.equal(billingMode({status:'ended'},order),'open');
+  assert.equal(billingMode(null,order),'open');
+  assert.equal(billingMode(null,{...order,checkoutUrl:null}),'processing');
+  for(const checkoutState of ['expired','preparing','processing']){
+    assert.equal(billingMode(null,{...order,checkoutState}),checkoutState);
+  }
+  assert.equal(billingMode(null,{...order,checkoutState:undefined}),'processing');
+  const member={status:'active',renews:true};
+  assert.equal(billingMode(member,order),'active');
+  assert.equal(billingMode({...member,trialing:true},order),'trial');
+  assert.equal(billingMode({...member,renews:false},order),'nonrenewing');
+  assert.equal(billingMode({...member,status:'past_due'},order),'past_due');
+});
 
 const annual={trialDays:7,amount:3999},monthly={amount:499};
 test('The annual offer shows one estimated trial end date and the renewal price without cancellation advice',()=>{
