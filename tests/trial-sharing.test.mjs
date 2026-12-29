@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {billingMode,trialNotice} from '../public/frontend/stripe-billing.js';
+import {billingMode,trialNotice,rememberPlan,takePlan} from '../public/frontend/stripe-billing.js';
 import {shareSection,showEntrySharing} from '../public/frontend/gallery.js';
 import {readingOffer} from '../public/frontend/reading-offer.js';
 import {readingSharing,sharingState} from '../public/frontend/reading-sharing.js';
@@ -24,6 +24,31 @@ test('Billing only offers payment for an open checkout with a link and no curren
 });
 
 const annual={trialDays:7,amount:3999},monthly={amount:499};
+test('Guest pricing choices are one-use, time-limited and bound to the displayed offer',t=>{
+  const storage=new Map();
+  const before=globalThis.sessionStorage;
+  globalThis.sessionStorage={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k),removeItem:k=>storage.delete(k)};
+  t.after(()=>{if(before)globalThis.sessionStorage=before;else delete globalThis.sessionStorage;});
+  const state={agreementVersion:'v1',plans:{annual,monthly}};
+  assert.equal(takePlan(state,'monthly'),false);
+  for(const plan of ['monthly','annual']){
+    rememberPlan(state,plan);
+    assert.equal(takePlan(state,plan),true);
+    assert.equal(takePlan(state,plan),false);
+  }
+  for(const changed of [{plans:{annual:{amount:3999}}},{plans:{annual:{...annual,amount:4999}}},{agreementVersion:'v2'}]){
+    rememberPlan(state,'annual');
+    assert.equal(takePlan({...state,...changed},'annual'),false);
+  }
+  rememberPlan(state,'annual');
+  assert.equal(takePlan(state,'monthly'),false);
+  rememberPlan(state,'monthly');
+  const [key]=storage.keys();
+  const value=JSON.parse(storage.get(key));
+  storage.set(key,JSON.stringify({...value,time:Date.now()-16*60*1000}));
+  assert.equal(takePlan(state,'monthly'),false);
+});
+
 test('The annual offer shows one estimated trial end date and the renewal price without cancellation advice',()=>{
   const start=new Date(2026,11,25,12).getTime();
   for(const [zh,end] of [[true,'2027年1月1日'],[false,'Jan 1, 2027']]){

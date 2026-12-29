@@ -4,7 +4,7 @@ import {translate} from './zh.js';
 import {element, entryTitle, formatDate, link, note, select} from './dom.js';
 import {attachReflections} from './reflections.js';
 import {api, resource, tab, startGoogle} from './integration-api.js';
-import {openCheckout} from './stripe-billing.js';
+import {openCheckout,takePlan} from './stripe-billing.js';
 import {sharingButton} from './gallery.js';
 import {connectArt} from './integration-art.js';
 import {showJournal,journalDetail,feelingPicker} from './journal.js';
@@ -68,6 +68,13 @@ export async function connectGoogle({state,go,query,url}) {
       } catch {return go('result',{save:'retry'},true);}
     }
 
+    if (billingNext && billingNext!=='billing' && outcome==='success'){
+      const selected=takePlan(state,billingNext);
+      if(state.membership && state.membership.status!=='ended')return go('billing',{},true);
+      if(!selected)return go('plans',{checkout:'changed'},true);
+      try{return await openCheckout(state,billingNext,go);}
+      catch(error){return error.code==='order_pending'?go('billing',{},true):go('plans',{checkout:'retry'},true);}
+    }
     if (billingNext) return go(billingNext,{},true);
     if (openJournal) return go('journal',{},true);
     const signout=showAccount(main,state,url);
@@ -90,6 +97,10 @@ export async function connectGoogle({state,go,query,url}) {
   if(intent==='interpret'){
     main.querySelector('h1').textContent=translate('Sign in for your AI reading');
     main.querySelector('.lead').textContent=translate('Your draft stays in this tab. Sign in to preview your next reading or continue with your membership.');
+  }
+  if(billingNext && billingNext!=='billing'){
+    main.querySelector('h1').textContent=translate('Sign in to continue to Stripe');
+    main.querySelector('.lead').textContent=translate(billingNext==='annual'?'Annual membership':'Monthly membership');
   }
   if (saving||returning) {
     main.querySelector('h1').textContent=returning?(checkout?translate('Sign in to continue to Stripe'):translate('Sign in to return to your reading')):intent==='share'?translate('Sign in to preview your share'):translate('Sign in to save');

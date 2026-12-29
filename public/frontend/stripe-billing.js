@@ -51,6 +51,24 @@ export async function openCheckout(state,plan,go,reading) {
   go('pending-'+order.plan,{order:order.id});
 }
 
+// A sign-in URL alone must never start a subscription checkout.
+export function rememberPlan(state,plan){
+  const {amount,trialDays=0}=state.plans[plan];
+  tab.put('pricingChoice',JSON.stringify({plan,amount,trialDays,version:state.agreementVersion,time:Date.now()}));
+}
+
+export function takePlan(state,plan){
+  const raw=tab.get('pricingChoice');
+  tab.drop('pricingChoice');
+  if(!raw)return false;
+  let choice;
+  try{choice=JSON.parse(raw);}catch{return false;}
+  const offer=state.plans?.[plan],age=Date.now()-choice?.time;
+  return Boolean(offer && choice?.plan===plan && age>=0 && age<15*60*1000 &&
+    choice.version===state.agreementVersion && choice.amount===offer.amount &&
+    choice.trialDays===(offer.trialDays||0));
+}
+
 export function billingMode(member,pending){
   if(member?.status==='past_due')return 'past_due';
   if(member?.status==='active')return !member.renews?'nonrenewing':member.trialing?'trial':'active';
@@ -95,9 +113,9 @@ export async function stripeBilling({id,state,go,url,query}) {
         if(!list.textContent.includes('dream images'))list.append(element('li',translate('Generate 30 dream images per month')));
       }
     }
+    const controls=[];
     for (const control of main.querySelectorAll('[data-target=monthly],[data-target=annual]')) {
       const plan=control.dataset.target;
-      const target=subscribed?url('billing'):state.account?url(plan):url('signin',{next:plan});
       const trial=state.plans[plan].trialDays;
       if(plan==='annual'){
         const description=control.closest('section')?.querySelector('.amount + p');
@@ -105,9 +123,44 @@ export async function stripeBilling({id,state,go,url,query}) {
           ? (zh?'首次年付免费试用 '+trial+' 天。':pageLocale()==='pt'?trial+' dias grátis na primeira assinatura anual. ':pageLocale()==='fr'?trial+' jours gratuits pour le premier abonnement annuel. ':pageLocale()==='ja'?'初めて年額プランを利用する場合は'+trial+'日間無料です。':pageLocale()==='de'?'Beim ersten Jahresabo sind '+trial+' Tage kostenlos. ':pageLocale()==='es'?'Primera suscripción anual · '+trial+' días gratis. ':'First annual membership only · '+trial+' days free. ')+trialNotice(state.plans.annual,zh)
           : translate('US$39.99 billed yearly until canceled.');
       }
-      const label=trial?uiLabel('Try free for 7 days'):zh?(plan==='annual'?'选择年付':'选择月付'):pageLocale()==='pt'?(plan==='annual'?'Escolher plano anual':'Escolher plano mensal'):pageLocale()==='fr'?(plan==='annual'?'Choisir l’abonnement annuel':'Choisir l’abonnement mensuel'):pageLocale()==='ja'?(plan==='annual'?'年額プランを選ぶ':'月額プランを選ぶ'):pageLocale()==='de'?(plan==='annual'?'Jahresabo wählen':'Monatsabo wählen'):pageLocale()==='es'?(plan==='annual'?'Elegir plan anual':'Elegir plan mensual'):'Continue with '+plan;
-      control.replaceWith(link(target,subscribed?translate('Manage membership'):label,'button gold'));
+      const label=trial?translate('Try free for 7 days'):zh?(plan==='annual'?'选择年付':'选择月付'):pageLocale()==='pt'?(plan==='annual'?'Escolher plano anual':'Escolher plano mensal'):pageLocale()==='fr'?(plan==='annual'?'Choisir l’abonnement annuel':'Choisir l’abonnement mensuel'):pageLocale()==='ja'?(plan==='annual'?'年額プランを選ぶ':'月額プランを選ぶ'):pageLocale()==='de'?(plan==='annual'?'Jahresabo wählen':'Monatsabo wählen'):pageLocale()==='es'?(plan==='annual'?'Elegir plan anual':'Elegir plan mensual'):'Continue with '+plan;
+      if(subscribed){
+        control.replaceWith(link(url('billing'),translate('Manage membership'),'button gold'));
+        continue;
+      }
+      control.disabled=false;
+      control.textContent=label;
+      control.removeAttribute('data-target');
+      control.setAttribute('aria-describedby','plan-terms');
+      controls.push([control,label]);
+      control.addEventListener('click',async()=>{
+        if(control.disabled)return;
+        main.querySelector('.slot-feedback')?.remove();
+        if(!state.account){
+          rememberPlan(state,plan);
+          return go('signin',{next:plan});
+        }
+        for(const [item] of controls)item.disabled=true;
+        control.textContent=translate('Opening Stripe…');
+        try{await openCheckout(state,plan,go);}
+        catch(error){
+          restore();
+          if(error.code==='order_pending')return go('billing');
+          note(main,error.message,'bad',[button(translate('Retry'),()=>location.reload())]);
+        }
+      });
     }
+    function restore(){
+      for(const [control,label] of controls){
+        control.disabled=false;
+        control.textContent=label;
+      }
+    }
+    window.addEventListener('pageshow',event=>{if(event.persisted)restore();});
+    const terms=main.querySelector('#plan-terms');
+    if(terms)terms.append(element('br'),link('/terms',translate('Terms of Service')),' · ',link('/privacy-policy',translate('Privacy Policy')));
+    if(query.get('checkout')==='changed')note(main,translate('Your trial eligibility changed. Refresh and review the amount due before continuing.'));
+    if(query.get('checkout')==='retry')note(main,translate('Unable to open Stripe. Please try again.'),'bad');
     return;
   }
   if (!state.account) return go('signin',{next:knownPlan?id:'billing'},true);
@@ -133,7 +186,7 @@ export async function stripeBilling({id,state,go,url,query}) {
       ? uiLabel('I agree to pay ')+amount+' after 7 days and yearly thereafter. I can cancel in Account → Billing before the trial ends to avoid the charge.'
       : uiLabel('I agree to pay ')+amount+' today and every '+period+' until I cancel. I can stop renewal in Billing before the next charge.'));
     const links=element('div',null,'row');
-    links.append(link('/terms',translate('Terms of Service')),link('/terms#s4',translate('Cancellations and refunds')),link('/privacy-policy',translate('Privacy Policy')));
+    links.append(link('/terms',translate('Terms of Service')),link('/privacy-policy',translate('Privacy Policy')));
     const submit=element('button',test?translate('Open Stripe test checkout'):trial?translate('Start 7-day free trial'):(zh?'前往 Stripe 付款 · ':uiLabel('Continue to Stripe · '))+amount,'button gold');
     submit.type='submit';submit.disabled=true;
     check.addEventListener('change',()=>{submit.disabled=!check.checked;});
@@ -187,7 +240,7 @@ export async function stripeBilling({id,state,go,url,query}) {
         }else{
           actions.append(button(uiLabel('Resume checkout'),()=>resumeCheckout(receipt),true));
         }
-        actions.append(button(uiLabel('Close unpaid checkout'),async()=>{await api(path+'/expire','POST',{});go('plans');}));
+        actions.append(button(uiLabel('Close unpaid checkout'),async()=>{await api(path+'/expire','POST',{});go('billing',{},true);}));
       } else if(++attempts<7)timer=setTimeout(()=>update().catch(alert),3000);
       actions.append(link(url('billing'),translate('Open billing')));
     }
@@ -264,9 +317,8 @@ export async function stripeBilling({id,state,go,url,query}) {
       const close=textButton('Close unpaid checkout',()=>confirmAction(close,
         'Close this unpaid checkout?','This payment link will stop working. You can choose a plan again later.',
         'Keep checkout','Confirm close',async()=>{
-          const result=await api('orders/'+resource(order.id)+'/expire','POST',{});
-          if(result.status==='canceled')go('plans');
-          else refresh();
+          await api('orders/'+resource(order.id)+'/expire','POST',{});
+          refresh();
         }));
       actions.append(close);
     }

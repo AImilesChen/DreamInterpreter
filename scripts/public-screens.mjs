@@ -222,10 +222,10 @@ export function preparePublicScreen($,id,routes,settings) {
       $('.tiers [data-target=annual]').closest('section').find('.amount + p').text('7 days free for first-time annual members. Then US$39.99 per year until canceled.');
       $('main .lead').text('Choose monthly or yearly billing. Both include unlimited dream readings and 30 dream images per month.');
       $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith((_,el)=>'<button type="button" data-target="'+$(el).attr('data-target')+'" class="button gold" disabled>Checking availability…</button>');
-      $('main').append('<p id="refunds">Prices in USD include applicable taxes. Membership renews automatically until canceled. Unused image credits expire monthly. Daily site capacity may temporarily limit generation. <a href="/terms#s4">Cancellations and refunds</a></p>');
+      $('main').append('<p id="plan-terms">Prices in USD include applicable taxes. Membership renews automatically until canceled. Unused image credits expire monthly. Daily site capacity may temporarily limit generation.</p>');
     } else {
       $('.tiers a[data-target=annual],.tiers a[data-target=monthly]').replaceWith('<span class="button">Coming soon</span>');
-      $('main').append('<p id="refunds">Planned prices in US dollars. Paid memberships are not yet available. <a href="/terms#s4">Cancellations and refunds</a></p>');
+      $('main').append('<p id="plan-terms">Planned prices in US dollars. Paid memberships are not yet available.</p>');
     }
   }
   if (ai && id==='home') {

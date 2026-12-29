@@ -102,6 +102,9 @@
 .original-dream {margin-block:22px; border-block:1px solid var(--rule)}
 .original-dream summary {cursor:pointer; color:var(--moon); padding-block:14px}
 .original-dream p {overflow-wrap:anywhere; white-space:pre-wrap}
+#plan-terms {font-size:15px;line-height:1.65;color:#c5d1e2;text-wrap:pretty}
+#plan-terms a {display:inline-block;white-space:nowrap}
+#plan-terms a:first-child {margin-top:8px}
 .stripe-billing .panel {margin-block:24px}
 .stripe-billing .panel h2 {margin-top:0}
 .stripe-billing .panel dl {margin-bottom:0}
