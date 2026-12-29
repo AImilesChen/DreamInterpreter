@@ -1,0 +1,111 @@
+/* Only the public comparison page. Checkout and account screens share the site theme. */
+.inside main.pricing {padding:48px 0 68px}
+.pricing :is(h1,h2,h3,.faq summary) {
+  font:600 1em/1.42 DM,"Microsoft YaHei","PingFang SC",sans-serif;
+  letter-spacing:0; text-wrap:balance; overflow-wrap:anywhere; margin:0;
+}
+.pricing .intro h1 {font-size:clamp(30px,3.8vw,54px);line-height:1.28;max-width:1000px}
+html:not(:lang(zh)):not(:lang(ja)) .pricing .intro h1 {font-family:Serif4,Georgia,serif;font-weight:500;letter-spacing:-.028em}
+.pricing h2 {font-size:clamp(23px,2.2vw,30px);hyphens:auto}
+.pricing h3 {font-size:20px;color:var(--moon)}
+.pricing p {font-size:16px;line-height:1.83;color:#c4d2e3;margin:0}
+.pricing .intro p {margin-top:15px;font-size:clamp(16px,1.5vw,21px)}
+.pricing .tiers {margin:36px 0 0;gap:0 20px;scroll-margin-top:24px}
+.pricing .tiers section {
+  background:linear-gradient(150deg,#162b47f5,#10213a);padding:27px;
+  border:1px solid #425976;border-radius:18px;
+}
+.pricing .tiers section:first-child {background:#0d1c31ef}
+.pricing .tiers section.year {border-color:#e6c589;background:linear-gradient(140deg,#233349f5,#132640 60%)}
+.pricing .tiers h2 {font-size:25px;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.pricing .year h2 span {
+  font-size:12px;font-weight:500;white-space:nowrap;color:#ffe4ae;background:#ffd08314;
+  border:1px solid #f3cf8f55;padding:4px 9px;border-radius:20px;
+}
+.pricing .tiers .amount {margin:15px 0 12px;font:500 42px/1.2 Serif4,Georgia,serif;letter-spacing:-.035em;font-variant-numeric:lining-nums}
+.pricing .amount small {display:inline-block;margin-left:5px;font-size:16px;color:var(--secondary);letter-spacing:0}
+.pricing .tiers p {font-size:15px;line-height:1.75;text-wrap:pretty}
+.pricing .tiers ul {list-style:none;border-top:1px solid #3b506c;margin:20px 0 24px;padding:14px 0 0}
+.pricing .tiers li {margin:8px 0;display:flex;align-items:baseline;gap:11px;color:#edf3ff;font-size:15px;line-height:1.58}
+.pricing .tiers li::before {
+  content:"";width:6px;height:11px;border:solid var(--moon);border-width:0 1.7px 1.7px 0;
+  transform:rotate(45deg);flex:none;margin:0 3px;
+}
+.pricing .button {font-size:16px;border-radius:12px;min-height:48px;white-space:normal;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere}
+.pricing #plan-terms {font-size:14px;margin:18px 0 0;color:#aabbd1}
+.pricing :is(.sample,.band) {border-top:1px solid #364a65;display:grid;gap:6%;margin:0;padding:58px 0}
+.pricing .sample {margin-top:40px;grid-template-columns:37% 1fr}
+.pricing .sample figure {margin:0;position:sticky;top:38px;align-self:start;aspect-ratio:1/1.1}
+.pricing .illustration {margin:0;grid-template-columns:1fr 37%}
+.pricing .illustration figure {order:2;aspect-ratio:1}
+.pricing .sample img {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 43%;
+  border:1px solid #57667f;border-radius:18px;
+}
+.pricing .sample figcaption {position:absolute;top:18px;left:18px;max-width:85%;color:#ffebbd;background:#081425cc;font-size:14px;padding:6px 13px;border-radius:18px}
+.pricing .reading p {margin-top:12px}
+.pricing .reading blockquote {
+  padding:0 0 0 18px;margin:15px 0;color:var(--moon);border:0;border-left:2px solid #d8bd87;
+  background:none;font:inherit;font-size:16px;line-height:1.7;letter-spacing:0;border-radius:0;width:auto;
+}
+.pricing .go {margin-top:18px;display:inline-block;max-width:100%;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;text-decoration:none;font-weight:600}
+.pricing .go:hover {text-decoration:underline}
+.pricing .band {grid-template-columns:31% 1fr;gap:7%}
+.pricing .band>div:first-child {align-self:start;position:sticky;top:38px}
+.pricing .band>div:first-child p {margin-top:10px;max-width:29ch;color:#a9bcd5}
+.pricing .choices article {position:relative;margin:0;padding:0}
+.pricing .choices article+article {margin-top:25px;padding-top:25px;border-top:1px solid #2f4159}
+.pricing .choices h3+p {margin-top:7px}
+.pricing .choices p+p,.pricing .reading p+p {margin-top:13px}
+.pricing .steps .choices article {padding-left:50px}
+.pricing .steps article::before {position:absolute;left:0;top:0;content:attr(data-number);font:24px Serif4,Georgia,serif;font-variant-numeric:lining-nums;color:#ffe1a5}
+.pricing .steps article+article::before {top:25px}
+.pricing .faq details {border:0;border-bottom:1px solid #394e69;padding:0;margin:0}
+.pricing .faq summary {font-size:18px;cursor:pointer;line-height:1.6;padding:19px 0;list-style:none;gap:12px}
+.pricing .faq details:first-child summary {padding-top:4px}
+.pricing .faq summary::after {content:'+';font:24px DM,Arial;color:var(--moon);margin-left:auto}
+.pricing .faq details[open] summary::after {content:'−'}
+.pricing .faq details[open] summary {color:var(--moon)}
+.pricing .faq p {margin:-6px 32px 20px 0}
+.pricing .closeout {
+  display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;padding:32px 38px;
+  background:linear-gradient(to right,#132640f5,#13264080),url('/ui/assets/lake-desktop.webp') center 65%/cover;
+  border:1px solid #455e7b;border-radius:18px;
+}
+.pricing .closeout h2 {font-size:clamp(20px,2.1vw,28px)}
+.pricing .closeout p {margin-top:6px}
+.pricing .closebuttons {display:flex;align-items:center;gap:20px;font-size:16px;flex-wrap:wrap}
+@media(min-width:961px) {
+  .pricing .tiers section {display:grid;grid-row:span 5;grid-template-rows:subgrid;gap:0}
+  .pricing .tiers h2 {min-height:40px;align-self:center}
+  .pricing .tiers :is(ul,.amount,p) {align-self:start}
+  .pricing .tiers .button {width:100%;height:100%}
+}
+@media(max-width:1140px) {
+  .pricing .tiers section {padding:20px}
+  .pricing .tiers {column-gap:12px}
+  .pricing .tiers .amount {font-size:36px}
+  .pricing .tiers h2 {font-size:22px}
+}
+@media(max-width:960px) {
+  .inside main.pricing {padding:28px 0 40px}
+  .pricing .tiers {grid-template-columns:1fr;gap:17px;margin-top:24px}
+  .pricing .tiers ul {margin:15px 0 20px;padding-top:8px}
+  .pricing .tiers .amount {margin:10px 0}
+  .pricing .sample,.pricing .band {grid-template-columns:1fr;gap:22px;padding:36px 0}
+  .pricing .sample figure {position:relative;top:0;order:0;aspect-ratio:1.62}
+  .pricing .illustration img {object-position:50% 63%}
+  .pricing .band>div:first-child {position:static}
+  .pricing .band>div:first-child p {max-width:none}
+  .pricing .steps .choices article {padding-left:36px}
+  .pricing .steps article::before {font-size:20px}
+  .pricing .faq summary {font-size:17px}
+  .pricing .closeout {padding:22px;align-items:start;flex-direction:column}
+}
+@media(max-width:450px) {
+  .pricing .tiers .amount {font-size:33px}
+  .pricing .year h2 span {font-size:11px}
+  .pricing .sample,.pricing .band {padding-block:32px}
+  .pricing .closebuttons {gap:14px}
+  .pricing .go {line-height:1.6;font-size:16px}
+}

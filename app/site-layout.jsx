@@ -12,6 +12,7 @@ import './deep-reading.css';
 import './account.css';
 import './journal.css';
 import './locale.css';
+import './pricing.css';
 import './local-forms.css';
 import {origin} from '../lib/routes.mjs';
 import design from '../generated/design.json';

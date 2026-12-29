@@ -65,7 +65,7 @@ await pool([...images],async img=>{
   const r=await fetch('http://127.0.0.1:'+port+img,{method:'HEAD'});
   check(r.ok,img,'missing image');
 });
-for(const p of [prefix+'/account',prefix+'/subscription',prefix+'/dream-dictionary?letter=A',prefix+'/dream-interpretation?view=result']){
+for(const p of [prefix+'/account',prefix+'/subscription?view=monthly',prefix+'/subscription?checkout=retry',prefix+'/dream-dictionary?letter=A',prefix+'/dream-interpretation?view=result']){
   const $=await get(p);
   check(/noindex/.test($('meta[name=robots]').attr('content')),p,'noindex');
 }

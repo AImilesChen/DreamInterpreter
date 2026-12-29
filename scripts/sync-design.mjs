@@ -99,6 +99,11 @@ for (const route of Object.values(routes)) {
     screens.result.readingHtml=$('body').html();
   }
 }
+if(live && settings.DREAM_CHECKOUT_ENABLED==='1'){
+  const {pricingCopy}=await import('../content/pricing.mjs');
+  const {title,description}=pricingCopy.en;
+  Object.assign(visibility.plans,{seo:'index',title,description});
+}
 if(live && settings.DREAM_ART_ENABLED==='1'){
   const $=load(screens.dictionary.html);
   $('header .current').removeClass('current');
@@ -208,7 +213,7 @@ await writeFile(target('generated/design.json'), JSON.stringify({screens, routes
 // Resolve the page list after design.json exists. Sitemap routes only need paths,
 // so they can avoid bundling the full bilingual renderer a second time.
 const {chineseIndexPages}=await import('../lib/chinese-site.mjs');
-await writeFile(target('generated/zh-index.json'), JSON.stringify(chineseIndexPages));
+await writeFile(target('generated/zh-index.json'), JSON.stringify(chineseIndexPages.filter(path=>path!=='/subscription'||visibility.plans.seo==='index')));
 // Keep small dictionary tiles out of the initial HTML and the JS bundle.
 const {coverSources,previewCatalog}=await import('../lib/dictionary-previews.mjs');
 const {localeCodes}=await import('../public/frontend/locale.js');

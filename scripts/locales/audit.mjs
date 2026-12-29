@@ -99,7 +99,7 @@ await Promise.all(Array.from({length:4},async()=>{
     try{await inspect(path);}catch(e){errors.push({path,rule:e.message});}
   }
 }));
-for(const path of ['/zh/account','/zh/account?view=journal','/zh/subscription','/zh/dream-interpretation','/zh/dream-dictionary?q=water','/zh/dream-map?country=JP']){
+for(const path of ['/zh/account','/zh/account?view=journal','/zh/subscription?view=monthly','/zh/subscription?checkout=retry','/zh/dream-interpretation','/zh/dream-dictionary?q=water','/zh/dream-map?country=JP']){
   const $=load(await (await get(path)).text());
   check($('meta[name=robots]').attr('content')?.includes('noindex'),path,'must not index');
   check(!$('link[hreflang]').length,path,'no alternates for private or filtered pages');
