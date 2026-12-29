@@ -1,11 +1,21 @@
 .inside main.read.full-reading{max-width:1100px}
-.reading-layout.with-art{display:grid;grid-template-columns:minmax(275px,34%) minmax(0,1fr);align-items:start;gap:clamp(30px,5vw,74px);margin-top:34px}
+.reading-layout.with-art{display:grid;grid-template-columns:minmax(250px,35%) minmax(0,1fr);align-items:start;gap:clamp(26px,4vw,52px);margin-top:34px}
 .reading-layout .reading-copy{min-width:0;overflow-wrap:anywhere}
 .reading-copy>h2:first-child,.reading-copy>details:first-child{margin-top:0}
 .reading-layout .result-art{margin:0;position:sticky;top:22px;padding:20px;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
 .result-art .reading-art-cover{background:linear-gradient(0deg,#172d49 0%,transparent 34%),url('/ui/assets/lake-desktop.webp') center 51% / cover;border-radius:17px 17px 0 0;margin:-19px -19px 0;aspect-ratio:2.35}
 .reading-layout .result-art h2{margin:6px 0 14px;font-size:30px}
-.reading-layout .result-art>img{display:block;width:100%;height:auto;border-radius:12px}
+.reading-layout.with-art>.result-art{width:100%;padding:0;border:none;background:none;box-shadow:none;align-self:start;scroll-margin-block:24px}
+.art-zoom{display:block;width:100%;margin:0;padding:0;border:none;border-radius:16px;cursor:zoom-in;background:transparent}
+.art-zoom img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:inherit}
+.reading-layout.with-art>.result-art .row{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin:8px 0 0}
+.reading-layout.with-art>.result-art .row :is(a,.button){display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:38px;width:auto;padding:4px 0;color:var(--moon);font:inherit;font-size:15px;background:none;border:none;text-decoration:underline;text-underline-offset:4px;white-space:normal}
+.reading-layout.with-art>.result-art .row :is(a,.button):hover{color:white}
+dialog.art-lightbox{padding:0;border:0;border-radius:14px;max-width:94vw;max-height:92dvh;background:#081323;cursor:zoom-out}
+dialog.art-lightbox::backdrop{background:#030914e6}
+.art-lightbox img{display:block;max-width:94vw;max-height:92dvh;width:min(92dvh,94vw);height:auto;object-fit:contain}
+.art-lightbox button{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:50%;background:#061427cb;color:white;line-height:1;font-size:26px}
+
 .reading-layout .result-art .button{width:100%;font-size:16px;margin:0}
 .reading-layout .result-art small{display:block;color:var(--secondary);font-size:14px;line-height:1.55}
 .reading-layout .result-art .row{gap:14px;justify-content:center;margin:16px 0 0}
@@ -95,7 +105,13 @@ dialog.share-dialog .map-story .art-action{position:absolute;top:0;right:0;min-h
 dialog.share-dialog .map-preview p{font-size:14px;line-height:1.45;margin:6px 0 0}
 dialog.share-dialog .map-fields .art-check{display:flex;align-items:center;gap:10px;min-height:42px;margin:0;cursor:pointer;font-size:16px;font-weight:400}
 dialog.share-dialog .map-fields .art-check input{margin:0}
-dialog.share-dialog .map-thumb{margin-left:auto;max-width:30%}
+dialog.share-dialog .map-selection{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;margin:6px 0}
+dialog.share-dialog .map-selection label{display:flex;flex:1;align-items:center;gap:10px;min-width:0}
+dialog.share-dialog .map-selection label select{margin:0;flex:1;min-width:0}
+dialog.share-dialog .map-thumb{max-width:30%}
+dialog.share-dialog .map-adjust summary{font-size:15px;line-height:1.4;color:var(--moon);cursor:pointer;padding:8px 0}
+dialog.share-dialog .map-confirm>.art-meta{font-size:14px;line-height:1.4;margin:0 0 10px;color:var(--secondary)}
+@media(max-height:480px){dialog.share-dialog .map-confirm>.art-meta{max-height:19dvh;overflow-y:auto;margin-bottom:4px}}
 dialog.share-dialog .map-thumb img{width:46px;height:46px;max-width:100%;object-fit:cover;border-radius:8px;margin:0}
 dialog.share-dialog .map-art-options,dialog.share-dialog .map-reading{padding-left:29px}
 dialog.share-dialog .map-art-options label:has(select){margin-top:6px}
@@ -133,7 +149,8 @@ dialog.share-dialog .art-share+article{margin-top:16px}
 dialog.share-dialog .row{margin-top:14px}
 @media(max-width:810px){
   .reading-layout.with-art{display:flex;flex-direction:column;gap:22px}
-  .reading-layout .result-art{position:static;width:100%;order:2}
+  .reading-layout .result-art{position:static;width:100%;order:-1}
+  .reading-layout.with-art>.result-art{max-width:430px;align-self:center}
   .reading-layout .reading-copy{display:contents}
   .reading-copy>:is(.row,.reading-topics,.reading-tools){order:3;width:100%}
   .reading-layout .reading-copy>*{margin:0;max-width:100%}

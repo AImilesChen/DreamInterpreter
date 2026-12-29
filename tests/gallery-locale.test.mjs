@@ -1,15 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectGallery,shareReceipt} from '../public/frontend/gallery.js';
+import {connectGallery,shareReceipt,mapShareDefaults} from '../public/frontend/gallery.js';
 import {translate} from '../public/frontend/zh.js';
 import {themes,reasons} from '../public/frontend/gallery-options.js';
 import {localeCodes} from '../public/frontend/locale.js';
+
+test('New shares include the complete reading and newest available artwork only',()=>{
+  const images=[{id:'first',createdAt:1},{id:'latest',createdAt:5},{id:'older',createdAt:3}];
+  const data={images,reading:'Complete'};
+  assert.deepEqual(mapShareDefaults(data),{readable:true,include:true,artId:'latest',gallery:true});
+  assert.deepEqual(mapShareDefaults({...data,images:[]}),{readable:true,include:true,artId:null,gallery:false});
+  assert.equal(mapShareDefaults({...data,locked:true}).include,false);
+  assert.equal(mapShareDefaults({...data,reading:'x'.repeat(8001)}).include,false);
+  assert.equal(mapShareDefaults({...data,post:{}}).artId,null);
+  assert.equal(mapShareDefaults({...data,post:{}}).include,false);
+  const post={artId:'first',reading:'Original',gallery:false};
+  assert.deepEqual(mapShareDefaults({...data,post}),{readable:true,include:false,artId:'first',gallery:false});
+  assert.equal(mapShareDefaults({...data,post,reading:'Original'}).include,true);
+});
 
 test('The compact map dialog has local labels for fields, disclosure and controls',()=>{
   for(const locale of localeCodes){
     for(const key of ['Dream title','Dream text','Show full dream','Show less','Country or region',
       'Include my interpretation','Include artwork','Also show in Dream Art',
-      'Only what you select is public. Your exact location stays private.',
+      "Adjust sharing", "Your dream, interpretation and artwork will be public.",
+      "Your dream and interpretation will be public.", "Your dream and artwork will be public.",
+      "Only your dream text will be public.", "Also in Dream Art.",
+      "No precise location is shown.", "Enlarge artwork",
       'Cancel','Confirm sharing','Close','Save changes']){
       const label=translate(key,locale);
       assert.ok(label?.trim(),locale+' '+key);

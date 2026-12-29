@@ -467,6 +467,17 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
   try{await render();}catch(e){close();throw e;}
 }
 
+// A new share includes the newest available image. Editing a public snapshot
+// must never opt a reader into publishing new private content.
+export function mapShareDefaults({post,reading,locked,images,requestedArt}){
+  const readable=!!reading && !locked && reading.length<=8000;
+  const newest=images.reduce((latest,image)=>!latest || image.createdAt>latest.createdAt?image:latest,null);
+  const chosen=requestedArt || (post?post.artId:newest?.id);
+  const artId=images.some(image=>image.id===chosen)?chosen:null;
+  return {readable,include:readable && (!post || post.reading===reading),
+    artId,gallery:!!artId && (!post || !!post.gallery)};
+}
+
 // The editable form is the public preview. Existing posts start from their
 // public snapshot, never from later private edits to the journal.
 function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveDraft,temporaryId,requestedArt,locked}){
@@ -504,14 +515,17 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
   frame.append(story);
   text.append(field('Dream text',frame),expand);
   body.append(field('Dream title',title),text,field('Country or region',country));
+  const defaults=mapShareDefaults({post,reading,locked,images,requestedArt});
+  const adjust=el('details',null,'map-adjust');
+  adjust.append(el('summary',translate('Adjust sharing')));
   const include=toggle('Include my interpretation');
-  if(!locked && reading && reading.length<=8000){
-    include.c.checked=!!post?.reading && post.reading===reading;
+  if(defaults.readable){
+    include.c.checked=defaults.include;
     const preview=el('details',null,'map-reading');
     preview.append(el('summary',translate('Preview')),el('div',reading,'art-text'));
     preview.hidden=!include.c.checked;
     include.c.onchange=()=>{preview.hidden=!include.c.checked;preview.open=false;};
-    body.append(include.l,preview);
+    adjust.append(include.l,preview);
   }else if(reading && !locked)body.append(el('p',translate('This interpretation exceeds the 8,000-character sharing limit and will stay private.')));
   if(post?.reading && !include.c.checked){
     body.append(el('p',translate('The previously shared interpretation will be removed unless you select the current one.')));
@@ -520,20 +534,21 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
   const showCountry=toggle('Show country in the gallery list');
   const picture=el('select');
   if(images.length){
+    const art=el('div',null,'map-selection');
     const thumb=el('span',null,'map-thumb');
     const options=el('div',null,'map-art-options');
     images.forEach((a,i)=>picture.add(new Option(a.id===post?.artId
       ?translate('Currently shared'):translate('Artwork')+' '+(i+1),a.id)));
-    const chosen=requestedArt||post?.artId;
-    attach.c.checked=images.some(a=>a.id===chosen);
-    if(attach.c.checked)picture.value=chosen;
-    gallery.c.checked=!!post?.gallery;
+    attach.c.checked=!!defaults.artId;
+    if(attach.c.checked)picture.value=defaults.artId;
+    gallery.c.checked=defaults.gallery;
     showCountry.c.checked=!!post?.galleryCountry;
     function reflectArt(){
       if(!attach.c.checked)gallery.c.checked=false;
       if(!gallery.c.checked)showCountry.c.checked=false;
       options.hidden=!attach.c.checked;
       showCountry.l.hidden=!gallery.c.checked;
+      art.hidden=!attach.c.checked;
     }
     function previewArt(){
       const src=privateURL(picture.value)+(temporaryId?'?reading='+resource(temporaryId):'');
@@ -541,20 +556,27 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
     }
     attach.c.onchange=gallery.c.onchange=reflectArt;
     picture.onchange=previewArt;
-    attach.l.append(thumb);
-    if(images.length>1)options.append(field('Artwork',picture));
+    art.append(thumb,images.length>1?field('Artwork',picture):el('span',translate('Artwork')));
+    body.append(art);
     options.append(gallery.l,showCountry.l);
-    body.append(attach.l,options);
+    adjust.append(attach.l,options);
     reflectArt();
     previewArt();
   }
-  const disclosure=el('p',translate('Only what you select is public. Your exact location stays private.'),'art-meta');
+  if(defaults.readable||images.length)body.append(adjust);
+  const disclosure=el('p',null,'art-meta');
+  disclosure.setAttribute('role','status');
   function describe(){
+    const scope=attach.c.checked
+      ?include.c.checked?'Your dream, interpretation and artwork will be public.':'Your dream and artwork will be public.'
+      :include.c.checked?'Your dream and interpretation will be public.':'Only your dream text will be public.';
+    disclosure.textContent=[translate(scope),gallery.c.checked?translate('Also in Dream Art.'):'',
+      translate('No precise location is shown.')].filter(Boolean).join(['zh','ja'].includes(pageLocale())?'':' ');
     publish.textContent=translate(!post?'Confirm sharing':post.gallery && !gallery.c.checked
       ?'Update map and remove from gallery':'Save changes');
   }
   describe();form.addEventListener('change',describe);
-  body.append(disclosure);
+  footer.append(disclosure);
   if(saveDraft)body.append(el('p',translate('Confirming also saves a private copy in your journal.'),'art-meta'));
   footer.append(box(action('Cancel',close),publish));
   let requestKey=crypto.randomUUID();

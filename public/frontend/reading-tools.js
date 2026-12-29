@@ -8,6 +8,27 @@ import {showSharing} from './gallery.js';
 import {readingSharing} from './reading-sharing.js';
 import {rememberReading} from './reading-history.js';
 
+function artworkZoom(img){
+  const zoom=element('button',null,'art-zoom');
+  zoom.type='button';
+  zoom.setAttribute('aria-label',translate('Enlarge artwork'));
+  zoom.setAttribute('aria-haspopup','dialog');
+  zoom.append(img);
+  zoom.addEventListener('click',()=>{
+    const dialog=element('dialog',null,'art-lightbox');
+    dialog.setAttribute('aria-label',img.alt);
+    const close=element('button','×');
+    close.type='button';
+    close.setAttribute('aria-label',translate('Close'));
+    dialog.append(close,img.cloneNode());
+    dialog.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>{dialog.remove();zoom.focus({preventScroll:true});},{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  return zoom;
+}
+
 // The home card and the standalone report share the same private actions.
 export function readingTools(mount,result,{state,url,token=result.id,markSaved,makeOffer,layout,action,home=false}){
   if(result.locked||result.status!=='ready'||!result.result)return;
@@ -56,11 +77,12 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
         area.focus({preventScroll:true});
         area.scrollIntoView({block:'center'});
       }
-      let generate;
+      let generate,requested=false;
       trigger.disabled=true;
       trigger.addEventListener('click',()=>{
-        if(trigger.disabled)return;
+        if(trigger.disabled||trigger.hidden)return;
         if(!generate)return reveal();
+        requested=true;
         area.hidden=false;
         trigger.setAttribute('aria-expanded','true');
         return generate();
@@ -71,14 +93,20 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
         trigger.disabled=true;
         try{
           await loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor:layout||tools,
-            onCreate:handler=>{generate=handler;}});
-          // Keep the standalone report's illustrated layout for existing art.
-          if(layout && area.querySelector('img')){
-            layout.classList.add('with-art');
-            layout.prepend(area);
-            area.hidden=false;
-            trigger.removeAttribute('aria-expanded');
-          }
+            onCreate:handler=>{generate=handler;},
+            onReady:zoom=>{
+              trigger.hidden=true;
+              trigger.remove();
+              area.hidden=false;
+              if(layout){
+                layout.classList.add('reading-layout','with-art');
+                layout.prepend(area);
+              }
+              if(requested&&area.isConnected&&(!home||mount.open)){
+                zoom.focus({preventScroll:true});
+                area.scrollIntoView({block:'nearest'});
+              }
+            }});
         }catch(error){
           const retry=element('button',t('重试',uiLabel('Retry')),'button');
           retry.type='button';
@@ -100,7 +128,7 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
   return sharing;
 }
 
-async function loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor,onCreate}){
+async function loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor,onCreate,onReady}){
   const status=element('p',null,'art-status');
   status.setAttribute('role','status');
   const heading=element('h2',t('梦境画作',uiLabel('Dream art')));
@@ -125,9 +153,9 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
       area.replaceChildren(status);
       enableCreation();return;
     }
-    trigger.textContent=t('查看梦境图片',uiLabel('View dream image'));
     const img=element('img');
     img.src='/api/art/'+resource(job.id)+'/image'+(temporary?'?reading='+resource(token):'');img.alt=translate('AI illustration of your dream');
+    const zoom=artworkZoom(img);
     const actions=element('div',null,'row');
     if(temporary){
       for(const intent of state.services.map?['save']:['save','share']){
@@ -136,10 +164,10 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
         actions.append(a);
       }
       status.textContent=translate('This image expires with your reading.');
-      area.replaceChildren(img,status,actions);
+      area.replaceChildren(zoom,status,actions);
     }else if(state.services.map){
       actions.append(link(img.src+'?download=1',translate('Download artwork')));
-      area.replaceChildren(img,actions);
+      area.replaceChildren(zoom,actions);
     }else{
       const share=element('button',translate('Share artwork'),'button gold');
       share.type='button';
@@ -151,7 +179,7 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
         finally{share.disabled=false;}
       });
       actions.append(share,link(img.src+'?download=1',translate('Download artwork')));
-      area.replaceChildren(img,actions);
+      area.replaceChildren(zoom,actions);
       api('gallery/mine?art='+resource(job.id)).then(({items})=>{
         if(items.some(i=>i.id===job.id&&i.post))share.textContent=translate('Manage sharing');
       }).catch(()=>{});
@@ -174,6 +202,7 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
       });
       actions.append(next);
     }
+    onReady(zoom);
   }
   async function generate(){
     trigger.disabled=true;

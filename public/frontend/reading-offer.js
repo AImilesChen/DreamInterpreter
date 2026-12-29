@@ -339,22 +339,25 @@ function previousFull(item,context){
   const bar=el('div',null,'source-top');
   bar.append(el('span',item.savedId?t('已存入私人日记',uiLabel('Saved in your journal')):t('临时解读 · 保留 24 小时',uiLabel('Temporary reading · 24 hours')),'source-label'),open);
   card.append(bar,originalCard(item,{zh,heading:true,url}));
+  const layout=el('div'),copy=el('div',null,'reading-copy');
+  layout.append(copy);
+  card.append(layout);
   const more=el('details');
   more.append(el('summary',t('完整解读',uiLabel('Full interpretation'))));
   if([2,3].includes(data.version)){
     const body=reportBody(data,null,url);
-    card.append(body.querySelector('.report-summary'));
+    copy.append(body.querySelector('.report-summary'));
     more.append(body);
   }else{
-    card.append(el('h2',t('这个梦可能意味着什么',uiLabel('What your dream may mean'))));
-    readingParagraphs(card,data.summary,true);
+    copy.append(el('h2',t('这个梦可能意味着什么',uiLabel('What your dream may mean'))));
+    readingParagraphs(copy,data.summary,true);
     for(const [key,title] of [['symbols',t('关键意象',uiLabel('Key symbols'))],['scenes',t('逐幕解读',uiLabel('Scenes and possible meanings'))],
       ['emotion',t('梦中的感受',uiLabel('How it felt'))],['questions',t('留给自己的问题',uiLabel('A reflection for daily life'))]]){
       if(data[key])more.append(el('h3',title),el('p',data[key]));
     }
   }
   const sharing=readingTools(more,item,{
-    state,url,home:true,makeOffer:()=>readingOffer(context,item.id,true),
+    state,url,home:true,layout,makeOffer:()=>readingOffer(context,item.id,true),
     markSaved(id){
       if(item.savedId===id)return;
       item.savedId=id;
@@ -363,7 +366,7 @@ function previousFull(item,context){
       void sharing?.refresh();
     }
   });
-  card.append(more);
+  copy.append(more);
   return card;
 }
 

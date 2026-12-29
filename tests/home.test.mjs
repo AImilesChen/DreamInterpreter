@@ -461,7 +461,8 @@ for(const zh of [false,true]){
       return Response.json(path.endsWith('/save')?{id:'entry',description:'Rain',updatedAt:7}:{id:'new',status:'ready'});
     };
     let saved;
-    readingTools(mount,{id:'reading',status:'ready',result:{summary:'Full'},originalDream:'Rain'},{state,home:true,markSaved:id=>{saved=id;}});
+    const layout=node('div');
+    readingTools(mount,{id:'reading',status:'ready',result:{summary:'Full'},originalDream:'Rain'},{state,layout,home:true,markSaved:id=>{saved=id;}});
     await mount.toggle();
     const nodes=mount.flatten(),area=nodes.find(n=>n.id==='dream-art');
     area.parentElement=nodes.find(n=>n.className==='reading-tools');
@@ -473,6 +474,8 @@ for(const zh of [false,true]){
     assert.equal(trigger.disabled,true);
     assert.ok(!area.flatten().some(n=>['button','a'].includes(n.tag)));
     await Promise.all([pending,trigger.click()]);
+    assert.equal(layout.firstChild,area);
+    assert.equal(trigger.hidden,true);
     assert.equal(trigger.disabled,false);
     trigger.click();
     trigger.click();
@@ -511,7 +514,8 @@ for(const zh of [false,true]){
     assert.deepEqual(requests,[['/api/journal/entry/reflections','GET'],['/api/gallery/sharing?entry=entry','GET']]);
     await mount.toggle();
     const nodes=mount.flatten();
-    assert.ok(nodes.some(n=>n.textContent===(zh?'查看梦境图片':'View dream image')));
+    assert.ok(nodes.some(n=>n.className==='art-zoom'));
+    assert.ok(!nodes.some(n=>n.textContent===(zh?'查看梦境图片':'View dream image')));
     assert.ok(nodes.some(n=>n.src==='/api/art/image/image'));
     assert.deepEqual(requests.slice(2),[['/api/art?entry=entry','GET']]);
   });

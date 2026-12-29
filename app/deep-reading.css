@@ -4,7 +4,7 @@
 .deep-reading:lang(zh) :is(h1,h2,h3){font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;font-weight:600;letter-spacing:.01em;line-height:1.4}
 .deep-reading .lead{color:#aec3da;font-size:15px;margin:12px 0 0}
 .deep-reading .reading-layout{margin-top:32px}
-.deep-reading .reading-layout.with-art{grid-template-columns:minmax(260px,29%) minmax(0,1fr)}
+.previous-full:has(.with-art){padding-inline:clamp(16px,3vw,38px)}
 .deep-reading .report-body{width:100%;max-width:72ch;overflow-wrap:anywhere}
 .deep-reading .report-body+.reading-tools{max-width:72ch}
 .deep-reading .report-body>section+section{border-top:1px solid var(--rule);padding-top:32px;margin-top:34px}
