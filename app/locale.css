@@ -29,14 +29,24 @@ header:has(> .language-picker) > .button { margin-inline-start:auto; }
 @media(max-width:720px) {
   .language-picker summary { font-size:13px; padding-inline:4px; }
 }
-@media(max-width:950px) {
-  html:is([lang="zh-Hans"],[lang="pt-BR"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header nav,html:is([lang="zh-Hans"],[lang="pt-BR"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header>.button { display:none; }
-  html:is([lang="zh-Hans"],[lang="pt-BR"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header #menu { display:block; border:0; }
-  html:is([lang="zh-Hans"],[lang="pt-BR"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header #menu[open]>div {
+.app-screen[data-staff=false] header:has(> .language-picker) > nav {
+  position:static; transform:none; white-space:nowrap;
+}
+@media(min-width:1001px) and (max-width:1200px) {
+  .app-screen[data-staff=false] header:has(> .language-picker) { padding-inline:3%; }
+  .app-screen[data-staff=false] header:has(> .language-picker) > nav { gap:16px; }
+  header:has(> .language-picker) > nav a { font-size:16px; }
+}
+@media(max-width:1000px) {
+  header:has(> .language-picker) > nav, header:has(> .language-picker) > .button { display:none; }
+  header:has(> .language-picker) #menu { display:block; border:0; }
+  header #menu summary { width:44px; min-height:44px; padding:0; justify-content:center; }
+  header #menu[open]>div {
     position:absolute; right:4%; top:96%; min-width:190px; padding:12px 18px;
+    max-height:calc(100dvh - 96px); overflow-y:auto;
     background:var(--surface); border:1px solid var(--line); border-radius:14px;
   }
-  html:is([lang="zh-Hans"],[lang="pt-BR"],[lang="fr"],[lang="es"],[lang="de"],[lang="ja"]) header #menu a { display:flex; }
+  header #menu a { display:flex; min-height:44px; }
 }
 
 :lang(zh-Hans) .flight-cards h3 { font:inherit;margin:0 }

@@ -88,3 +88,27 @@ test('Chinese plan selector preserves billing targets and localized links',()=>{
   assert.equal(translate('Continue with monthly','zh'),'选择月付');
   assert.equal(translate('Continue with monthly','en'),'Continue with monthly');
 });
+
+test('Pricing follows Dictionary in both menus and matches the localized footer',()=>{
+  const labels={en:'Pricing',zh:'价格',de:'Preise',fr:'Tarifs',es:'Precios',pt:'Preços',ja:'料金'};
+  const dictionary='<a data-target="dictionary" href="/dream-dictionary">Dictionary</a>';
+  const html='<header><a class="brand" href="/">Dream Interpreter</a><nav>'+dictionary+'</nav>'+
+    '<details id="menu"><summary>Menu</summary><div>'+dictionary+'<a data-target="signin">Account</a></div></details></header>'+
+    '<main><h1>Membership</h1></main><footer><a data-target="plans" href="/subscription">Membership</a></footer>';
+  for(const locale of localeCodes){
+    for(const [path,pricing] of [['/',false],['/subscription',true],['/subscription',false]]){
+      const $=load(localizedPage(pricing?html.replace('</main>','<div class="tiers"></div></main>'):html,{locale,path}));
+      for(const container of ['header nav','header #menu','footer']){
+        const link=$(container).find('[data-target=plans]');
+        assert.equal(link.length,1);
+        assert.equal(link.text(),labels[locale]);
+        assert.equal(link.attr('href'),localePath('/subscription',locale));
+        if(container==='footer')continue;
+        assert.equal(link.prev().attr('data-target'),'dictionary');
+        assert.equal(link.hasClass('current'),pricing);
+        assert.equal(link.attr('aria-current'),pricing?'page':undefined);
+      }
+      assert.equal($('#menu [data-target=plans]').next().attr('data-target'),'signin');
+    }
+  }
+});
