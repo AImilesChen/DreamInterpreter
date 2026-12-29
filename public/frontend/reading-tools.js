@@ -56,12 +56,22 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
         area.focus({preventScroll:true});
         area.scrollIntoView({block:'center'});
       }
-      trigger.addEventListener('click',reveal);
+      let generate;
+      trigger.disabled=true;
+      trigger.addEventListener('click',()=>{
+        if(trigger.disabled)return;
+        if(!generate)return reveal();
+        area.hidden=false;
+        trigger.setAttribute('aria-expanded','true');
+        return generate();
+      });
       const load=async()=>{
+        generate=undefined;
         area.replaceChildren();
         trigger.disabled=true;
         try{
-          await loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor:layout||tools});
+          await loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor:layout||tools,
+            onCreate:handler=>{generate=handler;}});
           // Keep the standalone report's illustrated layout for existing art.
           if(layout && area.querySelector('img')){
             layout.classList.add('with-art');
@@ -78,27 +88,27 @@ export function readingTools(mount,result,{state,url,token=result.id,markSaved,m
         }finally{trigger.disabled=false;}
       };
       if(home)mount.addEventListener('toggle',load,{once:true});
-      else void load().then(()=>{if(action==='illustrate')reveal();});
+      else void load().then(()=>{
+        if(action!=='illustrate')return;
+        // A return URL can focus the action, but cannot spend an image credit.
+        if(generate)trigger.focus();
+        else reveal();
+      });
     }
   }
   if(action==='reflect'&&state.account)reflect();
   return sharing;
 }
 
-async function loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor}){
-  const create=element('button',t('确认生成',uiLabel('Generate image')),'button gold');
-  create.type='button';
-  const status=element('p',state.imageAllowance?.tier==='free'?t('首张免费，画作会和本次解读一起存入私人日记。',uiLabel('Your first image is free. We’ll save it with this reading in your private journal.')):t('使用一次生图额度，画作和解读将存入私人日记。',uiLabel('Uses one image credit and saves the artwork with this reading in your private journal.')),'art-status');
+async function loadArt({area,trigger,createLabel,result,state,url,token,markSaved,sharing,t,makeOffer,offerAnchor,onCreate}){
+  const status=element('p',null,'art-status');
   status.setAttribute('role','status');
-  const provider=state.imageAllowance?.tier==='member'?'fal.ai':uiLabel('Cloudflare Workers AI');
-  const info=element('small',t('生成画作会将梦境描述发送给 '+provider+'。',uiLabel('Creating art sends a description of your dream to ')+provider+'. '));
-  info.append(link('/privacy-policy',t('隐私政策',uiLabel('Privacy Policy'))));
   const heading=element('h2',t('梦境画作',uiLabel('Dream art')));
   const artwork=element('div',null,'reading-art-cover');
   artwork.setAttribute('aria-hidden','true');
-  area.append(artwork,heading,create,status,info);
   const storage='illustrate-'+token;
   async function show(job,temporary=false) {
+    onCreate(undefined);
     if(job.status==='processing'){
       trigger.textContent=t('查看生图进度',uiLabel('View progress'));
       area.replaceChildren(artwork,heading,status);
@@ -112,8 +122,8 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
     if(job.status!=='ready'){
       trigger.textContent=createLabel;
       status.textContent=translate('Your illustration was not saved. No image credit was used.');
-      create.disabled=false;
-      area.replaceChildren(artwork,heading,status,create,info);return;
+      area.replaceChildren(status);
+      enableCreation();return;
     }
     trigger.textContent=t('查看梦境图片',uiLabel('View dream image'));
     const img=element('img');
@@ -166,9 +176,9 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
     }
   }
   async function generate(){
-    if(create.disabled)return;
-
-    create.disabled=true;status.textContent=t('正在准备画作…',uiLabel('Preparing your illustration…'));
+    trigger.disabled=true;
+    status.textContent=t('正在准备画作…',uiLabel('Preparing your illustration…'));
+    area.replaceChildren(status);
     try{
       const requestKey=tab.get(storage)||crypto.randomUUID();
       tab.put(storage,requestKey);
@@ -180,20 +190,22 @@ async function loadArt({area,trigger,createLabel,result,state,url,token,markSave
       await show(job);
     }catch(error){
       status.textContent=error.message;
-      create.disabled=false;
       if(error.code!=='network')tab.drop(storage);
-    }
+    }finally{trigger.disabled=false;}
   }
-  create.addEventListener('click',generate);
-  create.disabled=true;
-  if(result.temporaryArt&&result.temporaryArt.status!=='failed')await show(result.temporaryArt,true);
+  if(result.temporaryArt&&result.temporaryArt.status!=='failed')return show(result.temporaryArt,true);
   if(result.savedId){
     const data=await api('art?entry='+resource(result.savedId));
     const existing=data.items.find(a=>a.status==='processing'||a.status==='ready');
-    if(existing)await show(existing);
+    if(existing)return show(existing);
   }
-  create.disabled=false;
-  if(area.contains(create) && !state.imageAllowance?.remaining){
+  enableCreation();
+  function enableCreation(){
+    if(state.imageAllowance?.remaining){
+      trigger.textContent=createLabel;
+      onCreate(generate);
+      return;
+    }
     trigger.textContent=t('查看生图额度',uiLabel('View image credits'));
     if(state.services.stripe&&state.imageAllowance?.tier==='free'){
       const more=element('button',t('查看图片套餐',uiLabel('View image plans')),'button');

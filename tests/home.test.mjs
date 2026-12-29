@@ -306,8 +306,9 @@ test('One click sends a reading or preview, preserving consent isolation and wit
   const choice=mount('c',false,true);
   assert.equal(choice.submit.lastChild.textContent,'Interpret dream');
   assert.equal(choice.consent.confirm(null),false);
-  choice.retention.lastChild.onclick();
-  assert.equal(choice.consent.keepReading,false);
+  assert.equal(choice.consent.keepReading,true);
+  assert.equal(choice.retention.textContent,'Saved to your private journal by default.');
+  assert.equal(choice.retention.firstChild,undefined);
   assert.equal(choice.submit.lastChild.textContent,'Interpret dream');
   assert.equal(choice.consent.confirm(choice.submit),true);
   const second=mount('c',true,true);
@@ -321,6 +322,21 @@ test('One click sends a reading or preview, preserving consent isolation and wit
   const member=mount('paid',false);
   assert.equal(member.consent.confirm(member.submit),true);
   assert.equal(member.consent.keepReading,undefined);
+  for(const [lang,expected] of Object.entries({
+    en:'Saved to your private journal by default.',
+    'zh-Hans':'默认保存到私人日记。',
+    es:'Se guarda en tu diario privado de forma predeterminada.',
+    de:'Wird standardmäßig in deinem privaten Tagebuch gespeichert.',
+    'pt-BR':'Por padrão, a interpretação é salva no seu diário privado.',
+    fr:'Enregistrement par défaut dans votre journal privé.',
+    ja:'通常は非公開の夢日記に保存されます。'
+  })){
+    document.documentElement={lang};
+    const {retention,consent}=mount('free',false,true);
+    assert.equal(retention.textContent,expected,lang);
+    assert.equal(retention.firstChild,undefined);
+    assert.equal(consent.keepReading,true);
+  }
 });
 
 function editorFixture(t,zh=false,reading=null){
@@ -436,7 +452,7 @@ for(const zh of [false,true]){
       assert.deepEqual(posts,[]);
     });
   }
-  test('Only explicit image confirmation saves the dream and submits a single job '+zh,async t=>{
+  test('One image click saves the dream and submits a single job even on double click '+zh,async t=>{
     const {node}=editorFixture(t,zh);
     const mount=node('details'),state={account:{id:'owner'},services:{art:true,map:true},imageAllowance:{remaining:1,tier:'free'}};
     const requests=[];
@@ -450,16 +466,38 @@ for(const zh of [false,true]){
     const nodes=mount.flatten(),area=nodes.find(n=>n.id==='dream-art');
     area.parentElement=nodes.find(n=>n.className==='reading-tools');
     assert.equal(area.hidden,true);
-    nodes.find(n=>n.className==='button reading-art-trigger').click();
-    assert.equal(area.hidden,false);
     assert.deepEqual(requests,[]);
-    const generate=nodes.find(n=>n.textContent===(zh?'确认生成':'Generate image'));
-    await Promise.all([generate.click(),generate.click()]);
+    const trigger=nodes.find(n=>n.className==='button reading-art-trigger');
+    const pending=trigger.click();
+    assert.equal(area.hidden,false);
+    assert.equal(trigger.disabled,true);
+    assert.ok(!area.flatten().some(n=>['button','a'].includes(n.tag)));
+    await Promise.all([pending,trigger.click()]);
+    assert.equal(trigger.disabled,false);
+    trigger.click();
+    trigger.click();
     assert.equal(saved,'entry');
     assert.deepEqual(requests.map(r=>r.slice(0,2)),[['/api/interpretations/reading/save','POST'],['/api/art','POST']]);
     assert.equal(requests[1][2].entryId,'entry');
     assert.equal(requests[1][2].version,7);
+    assert.equal(requests[1][2].consent,true);
     assert.ok(area.flatten().some(n=>n.src==='/api/art/new/image'));
+  });
+  test('A return link cannot generate an image, and exhausted credits only show billing '+zh,async t=>{
+    const {node,posts}=editorFixture(t,zh);
+    for(const remaining of [0,1]){
+      const mount=node(),state={account:{id:'owner'},services:{art:true},imageAllowance:{remaining,tier:'member'}};
+      readingTools(mount,{id:'first',status:'ready',result:{summary:'Full'}},{state,action:'illustrate'});
+      await new Promise(resolve=>setImmediate(resolve));
+      const nodes=mount.next.flatten();
+      const trigger=nodes.find(n=>n.className==='button reading-art-trigger');
+      if(remaining)assert.ok(trigger.focused);
+      else{
+        await trigger.click();
+        assert.ok(nodes.some(n=>n.href?.includes('view=billing')));
+      }
+      assert.deepEqual(posts,[]);
+    }
   });
   test('Home artwork loads once on expansion and is available even with no credits '+zh,async t=>{
     const {node}=editorFixture(t,zh);

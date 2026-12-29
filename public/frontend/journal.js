@@ -69,7 +69,7 @@ function settings(state,preferences,entries){
   check.type='checkbox';
   check.checked=preferences.autoSave;
   label.append(check);
-  const hint=el('p',translate('Save new full readings here until you delete them. You can choose 24 hours for an individual reading. Saved previews stay in your account until completed or deleted.'));
+  const hint=el('p',translate('Save new full readings here until you delete them. Saved previews stay in your account until completed or deleted.'));
   hint.id='jr-save-help';
   check.setAttribute('aria-describedby',hint.id);
   check.onchange=async()=>{
