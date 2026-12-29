@@ -89,7 +89,7 @@ export function stripeAdapter(env,{live=false,worker=false,client}={}) {
         success_url:origin+'/subscription?view=pending-'+order.plan+'&order='+order.id,
         cancel_url:origin+'/subscription?view=left&order='+order.id,
         automatic_tax:{enabled:env.DREAM_STRIPE_TAX==='1'},
-        billing_address_collection:'required',adaptive_pricing:{enabled:false},allowed_payment_method_types:['card'],
+        billing_address_collection:'auto',adaptive_pricing:{enabled:false},allowed_payment_method_types:['card'],
       },{idempotencyKey:order.id});
       assert(session.livemode===live && session.id,502,'invalid_checkout','Unexpected Stripe session.');
       return {id:session.id,url:validateUrl(session.url,'checkout.stripe.com')};

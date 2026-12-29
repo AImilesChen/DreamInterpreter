@@ -127,6 +127,17 @@ test('Stripe checkout uses only the selected inclusive price, with a pinned envi
   assert.equal(request.data.subscription_data.metadata.orderId,order.id);
   assert.equal(request.data.payment_method_types,undefined);
   assert.equal(request.data.adaptive_pricing.enabled,false);
+  assert.equal(request.data.billing_address_collection,'auto');
+  assert.equal(request.data.automatic_tax.enabled,false);
+  const monthlyPrice={...price,id:'price_m',unit_amount:499,recurring:{interval:'month',interval_count:1}};
+  const monthly=stripeAdapter({...env,DREAM_STRIPE_TAX:'1'},{client:{
+    ...client,prices:{retrieve:async()=>monthlyPrice},
+  }});
+  await monthly.createCheckout({id:crypto.randomUUID(),plan:'monthly'},'sample@example.test');
+  assert.equal(request.data.billing_address_collection,'auto');
+  assert.equal(request.data.automatic_tax.enabled,true);
+  assert.equal(request.data.subscription_data.trial_period_days,undefined);
+  assert.deepEqual(request.data.line_items,[{price:'price_m',quantity:1}]);
   price.tax_behavior='exclusive';
   await assert.rejects(provider.createCheckout(order,'sample@example.test'),{code:'invalid_stripe_price'});
   price.tax_behavior='inclusive';price.livemode=true;
@@ -1957,6 +1968,7 @@ test('Zero-total Stripe Checkout grants only the verified annual trial and requi
   await adapter.createCheckout(order,'test@example.test');
   assert.equal(args.subscription_data.trial_period_days,7);
   assert.equal(args.payment_method_collection,'always');
+  assert.equal(args.billing_address_collection,'auto');
   checkout.metadata=args.metadata;
   sub.metadata=args.subscription_data.metadata;
   for(const payment of ['paid','no_payment_required']){
