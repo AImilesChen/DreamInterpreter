@@ -100,22 +100,29 @@ function settings(state,url){
     a.append(icon('chevron-right'));box.append(a);
   };
   if(state.services.stripe)row(url('billing'),uiLabel('Membership & billing'),'credit-card');
-  const details=el('details'),toggle=el('summary',translate('Privacy & AI consent'));
+  const details=el('details'),toggle=el('summary',translate('Privacy settings'));
   toggle.prepend(icon('shield-check'));toggle.append(icon('chevron-down'));
   const body=el('div',null,'privacy-controls'),consent=consentChoice(state.account);
-  const status=el('p'),withdraw=el('button',translate('Withdraw AI consent'),'button');
+  const withdraw=el('button',translate('Withdraw AI consent'));
+  withdraw.type='button';
+  const status=el('span');
   status.setAttribute('role','status');
   function refresh(){
-    const allowed=consent.allowed();
-    status.textContent=allowed?translate('You’ve agreed to send dreams to DeepSeek in China for interpretation. You can withdraw consent before your next submission.'):
-      translate('No AI consent is stored for this account in this browser. You can review how AI processing works before submitting a dream.');
-    withdraw.hidden=!allowed;
+    withdraw.hidden=!consent.allowed();
+    status.textContent='';
   }
-  withdraw.onclick=()=>{consent.withdraw();refresh();toggle.focus();};
+  withdraw.onclick=()=>{
+    consent.withdraw();
+    refresh();
+    toggle.focus();
+    status.textContent=translate('Consent withdrawn');
+  };
   details.ontoggle=refresh;
-  window.addEventListener('storage',refresh);
+  window.addEventListener('storage',event=>{
+    if(event.key===consent.key || event.key===null)refresh();
+  });
   refresh();
-  body.append(status,withdraw,link(url('privacy'),translate('Privacy policy')),link(url('contact-privacy'),translate('Privacy and account requests')));
+  body.append(link(url('privacy'),translate('Privacy policy')),link(url('contact-privacy'),translate('Privacy and account requests')),withdraw,status);
   details.append(toggle,body);box.append(details);
   row(url('contact'),uiLabel('Help & support'),'mail');
   const signout=el('button',translate('Sign out'),'account-logout');

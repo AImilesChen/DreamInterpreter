@@ -56,7 +56,7 @@ const labels={
   'Sign in':'Iniciar sesión','Sign out':'Cerrar sesión','Sign in with Google':'Iniciar sesión con Google',
   'Sign in to continue':'Inicia sesión para continuar','Sign in & continue':'Iniciar sesión y continuar',
   'My account':'Mi cuenta',Account:'Cuenta','Your account':'Tu cuenta','Account settings':'Ajustes de la cuenta',
-  'Membership & billing':'Suscripción y facturación','Privacy & AI consent':'Privacidad y uso de IA',
+  'Membership & billing':'Suscripción y facturación','Privacy settings':'Ajustes de privacidad',
   'Withdraw AI consent':'Retirar el consentimiento para el uso de IA','Review artwork':'Revisar imágenes',
   Reports:'Denuncias','Community moderation':'Moderación de la comunidad',
   'What did you dream about?':'¿Qué soñaste?','Your dream':'Tu sueño','Dream text':'Texto del sueño',

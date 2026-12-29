@@ -12,6 +12,7 @@ import {homeMetadata,homeSchema} from '../lib/home-seo.mjs';
 import {themes} from '../content/dictionary-themes.mjs';
 import {scenarios} from '../content/dream-scenarios.mjs';
 import {reports} from '../content/dream-reports.mjs';
+import {translate} from '../public/frontend/zh.js';
 import {readingConsent} from '../public/frontend/reading-consent.js';
 import {connectEditor,connectResult,resolveReading,startHomeDraft} from '../public/frontend/integration-reading.js';
 import {connectGoogle} from '../public/frontend/integration-account.js';
@@ -203,7 +204,15 @@ test('Privacy policy explains age, AI processing and withdrawal without a second
   preparePublicScreen($,'privacy',{privacy:{path:'/privacy-policy'}},{DREAM_AI_ENABLED:'1',DREAM_GOOGLE_ENABLED:'1'});
   assert.match($('#s1').next().text(),/DeepSeek in China/);
   assert.match($('article').text(),/18 or older/);
-  assert.match($('article').text(),/Account → Privacy & AI consent/);
+  assert.match($('article').text(),/Account → Privacy settings/);
+  for(const locale of ['zh','es','de','pt','fr','ja']){
+    const name=translate('Privacy settings',locale);
+    const action=translate('Withdraw AI consent',locale);
+    assert.notEqual(name,'Privacy settings',locale);
+    assert.notEqual(action,'Withdraw AI consent',locale);
+    const policy=load(localizedPage($.html(),{path:'/privacy-policy',locale}))('article').text();
+    assert.ok(policy.includes(name) && policy.includes(action),locale+' privacy instructions match the controls');
+  }
   assert.doesNotMatch($('article').text(),/use the Agree button/);
 });
 
