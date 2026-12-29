@@ -76,6 +76,7 @@ export function readingSharing(result,save,accountId,url){
     if(busy)return;
     busy=true;
     control.disabled=true;
+    control.setAttribute('aria-busy','true');
     panel.querySelector('.slot-feedback')?.remove();
     try{
       if(!entry()){
@@ -88,7 +89,7 @@ export function readingSharing(result,save,accountId,url){
     }catch(error){
       note(panel,error.message,'bad');
       void refresh();
-    }finally{busy=false;control.disabled=false;}
+    }finally{busy=false;control.disabled=false;control.removeAttribute('aria-busy');}
   }
   control.addEventListener('click',open);
   void refresh();

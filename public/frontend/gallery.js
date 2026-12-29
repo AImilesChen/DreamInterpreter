@@ -375,18 +375,26 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
     else if(changed&&basePath(location.pathname)==='/dream-art'&&new URLSearchParams(location.search).get('tab')==='mine')location.reload();
     else control?.focus();
   },{once:true});
-  document.body.append(dialog);dialog.showModal();
+  // Assemble the first view off screen. Don't open a late dialog if the
+  // reader has pressed Escape, moved on or navigated away while we fetch.
+  const waiting=new AbortController();
+  let dismissed=false;
+  const dismiss=()=>{dismissed=true;waiting.abort();};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss();},{signal:waiting.signal});
+  document.addEventListener('pointerdown',e=>{if(!control?.contains(e.target))dismiss();},{signal:waiting.signal});
+  const obsolete=()=>dismissed || (control && !control.isConnected);
   const render=async message=>{
     const {items,source}=await api('gallery/sharing?entry='+resource(entryId)).catch(error=>{
-      onItems?.(null);
+      if(!obsolete())onItems?.(null);
       throw error;
     });
+    if(obsolete())return;
     onItems?.(items);
     const existing=artId&&items.find(p=>p.artId===artId);
     const mapped=items.some(p=>p.map);
+    if(!items.length&&!message)return create(null,source,items);
     target.replaceChildren(el('h2',translate('Sharing settings')));
     if(message)target.append(el('p',translate(message)));
-    if(!items.length&&!message)return create(null,source,items);
     for(const p of items){
       const card=el('article',null,'panel art-share');
       card.append(el('small',translate({published:uiLabel('Public'),pending:uiLabel('Under review'),hidden:uiLabel('Hidden')}[p.status])),destinationNote(p),...previewParts(p));
@@ -457,12 +465,18 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
       const images=art.items.filter(a=>a.status==='ready' && !items.some(p=>p.id!==post?.id && p.artId===a.id));
       if(requestedArt && !images.some(a=>a.id===requestedArt))throw Error(translate('This image is no longer available.'));
       const reading=saved && !saved.locked && saved.result?readingText(saved.result).trim():'';
-      mapPreview(target,entry,close,async result=>{
+      if(obsolete())return;
+      const fitStory=mapPreview(target,entry,close,async result=>{
         changed=true;
+        if(!post && !items.length && onItems){
+          onItems([result]);
+          close();
+          return;
+        }
         await render(shareReceipt(result));
       },{post,reading,images,requestedArt,locked:!!source?.locked});
       dialog.scrollTop=0;
-      return;
+      return fitStory;
     }
     const [entry,art]=await Promise.all([api('journal/'+resource(entryId)),api('art?entry='+resource(entryId))]);
     const ready=art.items.filter(a=>a.status==='ready');
@@ -473,7 +487,16 @@ export async function showEntrySharing(entryId,control,artId,initialDestination,
     });
     dialog.scrollTop=0;
   }
-  try{await render();}catch(e){close();throw e;}
+  try{
+    const fitStory=await render();
+    if(obsolete())return;
+    document.body.append(dialog);
+    dialog.showModal();
+    fitStory?.();
+  }catch(e){
+    dialog.remove();
+    if(!obsolete())throw e;
+  }finally{waiting.abort();}
 }
 
 // A new share includes the newest available image. Editing a public snapshot
@@ -646,11 +669,14 @@ function mapPreview(target,entry,close,onShared,{post,reading='',images=[],saveD
   });
   target.replaceChildren(form);
   story.addEventListener('input',fitStory);
-  fitStory();
   const dialog=form.closest('dialog');
-  const resize=()=>{if(form.isConnected)fitStory();};
-  window.addEventListener('resize',resize);
-  dialog.addEventListener('close',()=>window.removeEventListener('resize',resize),{once:true});
+  function mounted(){
+    fitStory();
+    window.addEventListener('resize',fitStory);
+    dialog.addEventListener('close',()=>window.removeEventListener('resize',fitStory),{once:true});
+  }
+  if(dialog.open)mounted();
+  else return mounted;
 }
 
 export function showMapDraftSharing(reading,control,accountId,onItems,save){
@@ -661,13 +687,9 @@ export function showMapDraftSharing(reading,control,accountId,onItems,save){
   dialog.append(closeSharing(close),target);
   dialog.addEventListener('close',()=>{dialog.remove();control.focus();},{once:true});
   const draft={title:(reading.title||'').slice(0,120),description:reading.originalDream};
-  document.body.append(dialog);
-  dialog.showModal();
-  mapPreview(target,draft,close,post=>{
+  const mounted=mapPreview(target,draft,close,post=>{
     onItems([{...post,map:true}]);
-    target.replaceChildren(el('h2',translate(shareReceipt(post))),
-      link('/dream-map',translate('Open Dream Map')));
-    if(post.gallery && post.status==='published')target.append(' · ',link('/dream-art#gallery-body',translate('Community gallery')));
+    close();
   },{
     reading:!reading.locked && reading.result?readingText(reading.result).trim():'',
     images:reading.temporaryArt?.status==='ready'?[reading.temporaryArt]:[],
@@ -681,6 +703,9 @@ export function showMapDraftSharing(reading,control,accountId,onItems,save){
       return saved;
     }
   });
+  document.body.append(dialog);
+  dialog.showModal();
+  mounted();
 }
 
 function symbolPicker(){

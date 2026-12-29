@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trialNotice} from '../public/frontend/stripe-billing.js';
-import {shareSection} from '../public/frontend/gallery.js';
+import {shareSection,showEntrySharing} from '../public/frontend/gallery.js';
 import {readingOffer} from '../public/frontend/reading-offer.js';
 import {readingSharing,sharingState} from '../public/frontend/reading-sharing.js';
 
@@ -59,6 +59,25 @@ function fixture(t,zh){
   }
   return calls;
 }
+test('A dismissed sharing request cannot flash a dialog or reopen after a slow response',async t=>{
+  const calls=fixture(t,false);
+  const events=new EventTarget();
+  document.addEventListener=events.addEventListener.bind(events);
+  const mounted=[];
+  document.body={append:dialog=>mounted.push(dialog)};
+  const updates=[];
+  for(const type of ['keydown','pointerdown']){
+    const control={isConnected:true,contains:()=>false};
+    const pending=showEntrySharing('dream',control,undefined,'map',items=>updates.push(items));
+    assert.deepEqual(mounted,[]);
+    events.dispatchEvent(Object.assign(new Event(type),{key:'Escape'}));
+    await pending;
+    assert.deepEqual(mounted,[]);
+    assert.deepEqual(updates,[]);
+  }
+  assert.deepEqual(calls,Array(2).fill(['/api/gallery/sharing?entry=dream','GET']));
+});
+
 for(const zh of [true,false]){
   test('Switching to monthly clears annual trial dates and ineligible accounts see no trial '+zh,t=>{
     fixture(t,zh);

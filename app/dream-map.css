@@ -1,5 +1,6 @@
 .app-screen.inside[data-screen="map"]{background-position:center top,center top;background-size:auto,100% auto}
-.inside main.dream-map{--edge:#91b2e63b;--muted:#b7c9e2;--panel:#101f37;max-width:1260px;width:91%;padding:30px 0 45px;margin:auto;font-size:16px}
+/* Map search and globe controls stack locally, below the header menus. */
+.inside main.dream-map{isolation:isolate;--edge:#91b2e63b;--muted:#b7c9e2;--panel:#101f37;max-width:1260px;width:91%;padding:30px 0 45px;margin:auto;font-size:16px}
 .dream-map [hidden]{display:none!important}
 .dream-map button{font:inherit;color:inherit;background:none;padding:0;border:0;border-radius:10px;min-height:0;cursor:pointer}
 .dream-map button:focus-visible,.dream-map a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

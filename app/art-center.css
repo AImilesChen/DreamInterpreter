@@ -63,6 +63,12 @@ dialog.art-lightbox::backdrop{background:#030914e6}
 .sharing-toggle::after{width:22px;height:22px;left:4px;top:11px;background:#eff5ff}
 .sharing-toggle[aria-checked=true]::before{background:var(--moon);border-color:var(--moon)}
 .sharing-toggle[aria-checked=true]::after{transform:translateX(24px);background:#12233a}
+.reading-sharing .sharing-toggle[aria-busy=true]{cursor:progress}
+.sharing-toggle[aria-busy=true]::after{background:transparent;border:3px solid #ecf5ff;border-right-color:transparent;box-sizing:border-box}
+@media(prefers-reduced-motion:no-preference){
+  .sharing-toggle[aria-busy=true]::after{animation:sharing-wait .8s linear infinite}
+  @keyframes sharing-wait{to{rotate:1turn}}
+}
 .sharing-toggle:focus-visible{outline:2px solid var(--moon);outline-offset:4px}
 .reading-sharing [hidden]{display:none}
 .reading-sharing .text-action{min-height:44px;color:var(--moon);text-decoration:underline}
