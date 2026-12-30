@@ -49,8 +49,9 @@ if (mode==='build-production') {
   app('wrangler','d1','migrations','apply','DB','--local','--config','wrangler.jsonc');
 } else if (mode==='local') {
   app('wrangler','dev','--local','--ip','127.0.0.1','--port','8787','--var','DREAM_MODE:local','--config','wrangler.jsonc');
-} else if (mode==='dry-run') {
-  app('wrangler','deploy','--dry-run','--outdir','.wrangler-artifacts','--config','wrangler.jsonc');
+} else if (mode==='dry-run'||mode==='production-dry-run') {
+  // Let Wrangler manage temporary output instead of keeping per-release bundles.
+  app('wrangler','deploy','--dry-run','--config',mode==='production-dry-run'?'wrangler.production.jsonc':'wrangler.jsonc');
 } else if (mode==='config') {
   const databaseId=env.DREAM_STAGING_D1_ID;
   if (!/^[a-f0-9-]{36}$/i.test(databaseId||'') || /^0{8}-0{4}-0{4}-0{4}-/.test(databaseId)) {

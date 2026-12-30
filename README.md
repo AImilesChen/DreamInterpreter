@@ -17,6 +17,12 @@ npm run dev -- --port 3014
 
 Cloudflare 目标运行时执行 `npm run cf:build`、`npm run cf:migrate:local`、`npm run cf:preview`，打开 [Workers + D1 预览](http://127.0.0.1:8787/)。[查看 Cloudflare 发布交接](docs/CLOUDFLARE_HANDOFF.md)
 
+### 构建与本地空间
+
+正式版在项目根目录依次运行 `npm run cf:production:build` 和 `npm run cf:production:dry-run`。后者只校验打包，不上传，也不保留逐次发布的 Worker 包。预发布校验使用 `npm run cf:dry-run`。日常检查无需再手动指定版本号目录或 `--outdir`。
+
+生产资源同步完成后会清理 `public/ui/build` 里的过期指纹文件和 `public/ui/assets/collection` 里的旧版封面及缩略图，保留本轮所有脚本和分块。页面编译完成后会清理 `generated/models` 里超出当前编号的旧模型。不要同时启动多个构建。停止本地服务并完成发布后，如需释放空间可移除 `.next`、`.open-next`、`generated` 和 `public/ui`，下次预览或发布前重新构建。保留 `.wrangler` 中的数据库、配置及翻译工具。
+
 ```powershell
 npm test
 npm run build

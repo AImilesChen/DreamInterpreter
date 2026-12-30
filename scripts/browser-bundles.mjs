@@ -24,7 +24,7 @@ function clientLanguage(locale){
   }};
 }
 
-export async function browserBundles(build,routes,engine){
+export async function browserBundles(build,routes,engine,outputs){
   const clients={};
   for(const code of localeCodes){
     if(!['zh','en'].includes(code)&&!languages[code])throw Error('Missing client language '+code);
@@ -36,6 +36,8 @@ export async function browserBundles(build,routes,engine){
       plugins:[clientLanguage(code)]
     });
     const output=Object.entries(metafile.outputs);
+    // Include lazy imports as well as the entry points and their preloads.
+    for(const [path] of output)outputs.add(basename(path));
     const url=path=>'/ui/build/'+basename(path);
     const entry=name=>output.find(([,meta])=>meta.entryPoint==='public/frontend/'+name+'.js')[0];
     const script=entry('index');

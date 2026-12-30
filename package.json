@@ -34,6 +34,7 @@
     "cf:migrate:local": "node scripts/cloudflare.mjs migrate-local",
     "cf:preview": "node scripts/cloudflare.mjs local",
     "cf:dry-run": "node scripts/cloudflare.mjs dry-run",
+    "cf:production:dry-run": "node scripts/cloudflare.mjs production-dry-run",
     "cf:staging:config": "node scripts/cloudflare.mjs config",
     "cf:staging:deploy": "node scripts/cloudflare.mjs deploy-preview",
     "pretest": "npm run sync:design -- --production",

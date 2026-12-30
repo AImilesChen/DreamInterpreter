@@ -1,4 +1,6 @@
 import {browserBundles} from './browser-bundles.mjs';
+import {pruneAssets,pruneCovers} from './prune-outputs.mjs';
+import {fileURLToPath} from 'node:url';
 import {mapGuides} from '../content/map-guide/index.mjs';
 import {readFile, writeFile, mkdir, copyFile, cp, readdir} from 'node:fs/promises';
 import {load} from 'cheerio';
@@ -32,12 +34,14 @@ const source = file => new URL(file, design);
 const root = new URL('../', import.meta.url);
 const target = file => new URL(file, root);
 const assets = {};
+const outputs=new Set();
 // Keep CSS at the same depth as /ui/system/ so relative asset URLs still resolve.
 async function fingerprint(path, bytes) {
   const content = bytes ?? await readFile(target('public'+path));
   const hash = createHash('sha256').update(content).digest('hex').slice(0,16);
   const url = '/ui/build/'+path.split('/').pop().replace(/\.[^.]+$/, '.'+hash+'$&');
   await writeFile(target('public'+url),content);
+  outputs.add(url.split('/').pop());
   return url;
 }
 const routes = JSON.parse(await readFile(source('system/routes.json'), 'utf8'));
@@ -162,7 +166,7 @@ if (live) {
 
   }
   const visibleRoutes=Object.fromEntries(liveViews.map(key=>[key,{url:visibility[key].url}]));
-  assets.clients=await browserBundles(build,visibleRoutes,assets.engine);
+  assets.clients=await browserBundles(build,visibleRoutes,assets.engine,outputs);
   for (const name of ['moon-mark','lake-desktop','lake-mobile']) {
     const input=sharp(await readFile(source('assets/'+name+'.png')));
     if (name==='moon-mark') input.resize({width:160,withoutEnlargement:true});
@@ -245,5 +249,9 @@ for(let i=0;i<cards.length;i+=8){
 }
 for(const locale of localeCodes){
   await writeFile(target('public/ui/dict/'+locale+'.json'),JSON.stringify(previewCatalog(locale)));
+}
+if(live){
+  await pruneCovers(fileURLToPath(target('public/ui/assets/collection/')),works);
+  await pruneAssets(fileURLToPath(target('public/ui/build/')),outputs);
 }
 console.log('Imported', Object.keys(screens).length, 'reviewed UI states');

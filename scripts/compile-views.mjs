@@ -1,5 +1,6 @@
 // Compile only checked-in content and empty UI shells. Never connect to D1 or a provider.
 import {mkdir,writeFile} from 'node:fs/promises';
+import {pruneModels} from './prune-outputs.mjs';
 import design from '../generated/design.json' with {type:'json'};
 import publicPaths from '../generated/zh-index.json' with {type:'json'};
 import {localeCodes} from '../public/frontend/locale.js';
@@ -50,4 +51,5 @@ for(const locale of localeCodes){
   console.log(locale,Object.keys(files).length,'views');
 }
 await writeFile('generated/page-index.json',JSON.stringify(index));
+await pruneModels(directory,count);
 console.log('Compiled',count,'views');
