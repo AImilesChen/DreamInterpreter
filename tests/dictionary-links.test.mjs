@@ -60,9 +60,19 @@ test('dictionary cross-links are unique, contextual and reachable without using 
   for(const [slug,sources] of incoming)assert.ok(sources.size>=2,slug+' needs more incoming links');
   const home=load(dictionaryPage(screens));
   const reachable=new Set(targets(home('main a[href^="/dream-dictionary/"]')));
-  // A Set iterator also visits newly added items, following the graph to closure.
-  for(const source of reachable)for(const target of graph.get(source))reachable.add(target);
-  assert.deepEqual([...reachable].sort(),[...incoming.keys()].sort());
+  // Direct links from the landing page are one click away. Count only
+  // ordinary article links, without relying on search or filtered listings.
+  let frontier=[...reachable];
+  for(let depth=2;depth<=4;depth++){
+    const next=[];
+    for(const source of frontier)for(const target of graph.get(source)){
+      if(reachable.has(target))continue;
+      reachable.add(target);
+      next.push(target);
+    }
+    frontier=next;
+  }
+  assert.deepEqual([...incoming.keys()].filter(slug=>!reachable.has(slug)),[],'More than four clicks from the dictionary');
 });
 
 test('Each dictionary landing page has a localized search, directory and complete guide without client JS',()=>{
